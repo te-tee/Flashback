@@ -27,6 +27,12 @@ export function Receipts({ entries, IssueLink }) {
             </div>
             <div className="receipt-risk">{r.title}</div>
             {r.reason && <blockquote className="receipt-reason">“{r.reason}”</blockquote>}
+            {r.premortem && (
+              <details className="receipt-premortem small">
+                <summary>Signed pre-mortem</summary>
+                <p>{r.premortem.split('\n').map((line) => <span key={line} className="block">{line}</span>)}</p>
+              </details>
+            )}
             <div className="receipt-who">
               <span className="small">
                 Risk accepted · <span className="mention">@{r.byName ?? 'unknown'}</span>

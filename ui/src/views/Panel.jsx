@@ -8,6 +8,7 @@ import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import { fmtDate } from '../format.js';
+import { premortem } from '../../../src/engine/premortem.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
@@ -60,14 +61,20 @@ export default function Panel({ context }) {
     return () => sub.then((s) => s.unsubscribe());
   }, [load]);
 
+  // Feedback lands where the click happened: `at` = the finding (or 'release'), `slot` = its place in the open list, so
+  // when the card leaves the list (fixed / accepted) the message takes its spot instead of appearing off-screen at the top.
+  const openIds = useRef([]);
+  const place = useRef({});
+  const say = (n) => setNotice({ ...n, ...place.current });
   const act = async (id, fn) => {
     setBusy(id);
     setNotice(null);
+    place.current = { at: id, slot: openIds.current.indexOf(id) };
     try {
       await fn();
     } catch (e) {
       // Plain words first, a way to retry, the raw message only on request.
-      setNotice({ tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
+      say({ tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
     } finally {
       setBusy(null);
     }
@@ -79,19 +86,21 @@ export default function Panel({ context }) {
     act(f.id, async () => {
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
       setResult(r);
-      setNotice({ tone: 'success', text: `${fixed}. Recorded in the risk ledger.` });
+      say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
       if (f.fix.type === 'create-subtask' || f.fix.type === 'link-issues') refreshIssueView();
     });
-  const onAck = (f, reason) =>
+  // R7 spike: the pre-mortem card is sandbox-only until the go/no-go (the sandbox passes context.sandbox).
+  const premortemFor = (f) => (context?.sandbox ? premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null) : null);
+  const onAck = (f, reason, extra = {}) =>
     act(f.id, async () => {
-      setResult(await call('acknowledgeFinding', { findingId: f.id, reason }));
-      setNotice({ tone: 'success', text: `Risk accepted: “${f.title}”. Saved as a signed decision record with your reason.` });
+      setResult(await call('acknowledgeFinding', { findingId: f.id, reason, ...extra }));
+      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.` });
     });
   const onRelease = () =>
     act('release', async () => {
       const r = await call('markReleased');
       setResult(r.result);
-      setNotice(r.released ? { tone: 'success', text: `Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
+      say(r.released ? { tone: 'success', text: `✓ Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
       // Jira's own status pill doesn't know we transitioned the issue; ask the issue view to reload.
       if (r.released) refreshIssueView();
     });
@@ -113,12 +122,12 @@ export default function Panel({ context }) {
   if (result.incident) {
     const onLessonsSaved = (r) => {
       setResult(r.result);
-      setNotice({ tone: 'success', text: `Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
+      setNotice({ tone: 'success', text: `✓ Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
     };
     return (
       <div className="pc">
-        {notice && <Notice n={notice} />}
         {result.lessons && <LessonsWriter key={result.lessons.page?.id ?? 'new'} incidentKey={result.issueKey} lessons={result.lessons} rovoOn={rovoOn} onAsk={onAsk} onSaved={onLessonsSaved} />}
+        {notice && <Notice n={notice} />}
         <RiskBefore items={result.riskBefore} />
         {result.history?.length ? (
           <IncidentHistory items={result.history} />
@@ -135,6 +144,10 @@ export default function Panel({ context }) {
 
   const shown = result.findings.filter((f) => matchesFilter(findingStatus(f), filter));
   const open = shown.filter((f) => !f.acknowledged);
+  openIds.current = open.map((f) => f.id);
+  // a placed message: right after its card while the card is still there (errors), else in the card's old slot
+  const placedAt = notice?.at && notice.at !== 'release' ? (open.some((f) => f.id === notice.at) ? open.findIndex((f) => f.id === notice.at) + 1 : Math.max(0, Math.min(notice.slot ?? 0, open.length))) : -1;
+  const placed = placedAt >= 0 ? <Notice key="placed" n={notice} placed /> : null;
   const accepted = shown.filter((f) => f.acknowledged);
   const focusNode = hoverNode ?? selected;
   const focusIds = focusNode ? findingsForNode(focusNode, result.findings).map((f) => f.id) : [];
@@ -214,12 +227,12 @@ export default function Panel({ context }) {
         />
       )}
 
-      {notice && <Notice n={notice} />}
+      {notice && !notice.at && <Notice n={notice} />}
 
       <IntegrityBanner integrity={result.integrity} />
 
       <section className="findings">
-        {open.map((f) => (
+        {open.flatMap((f, i) => [i === placedAt ? placed : null, (
           <FindingCard
             key={f.id}
             ref={(el) => (cardRefs.current[f.id] = el)}
@@ -230,8 +243,10 @@ export default function Panel({ context }) {
             locked={!!busy}
             onFix={onFix}
             onAck={onAck}
+            premortem={premortemFor(f)}
           />
-        ))}
+        )])}
+        {placedAt === open.length && placed}
         {hidden > 0 && (
           <p className="muted small">
             {n(hidden, 'finding')} hidden by the filter. <button className="link small" onClick={() => setFilter('all')}>Show all</button>
@@ -265,6 +280,7 @@ export default function Panel({ context }) {
         </section>
       )}
 
+      {notice?.at === 'release' && <Notice n={notice} placed />}
       <footer className="foot">
         {done ? (
           <span className="muted small">This change is already {result.issue.status}.</span>
@@ -345,9 +361,14 @@ function NoArea({ onSeeded }) {
   );
 }
 
-function Notice({ n }) {
+function Notice({ n, placed = false }) {
+  const ref = useRef(null);
+  // a placed message appears where the click was; keep it in view if the list shifted under it
+  useEffect(() => {
+    if (placed) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [placed, n]);
   return (
-    <div className={`notice ${n.tone}`} role={n.tone === 'error' ? 'alert' : 'status'}>
+    <div ref={ref} className={`notice ${n.tone}${placed ? ' notice-placed' : ''}`} role={n.tone === 'error' ? 'alert' : 'status'}>
       {n.text}
       {n.retry && <> <button className="link" onClick={n.retry}>Try again</button></>}
       {n.detail && <details className="small error-detail"><summary>Details</summary>{n.detail}</details>}

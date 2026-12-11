@@ -171,7 +171,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .link { background: none; border: 0; color: var(--link); cursor: pointer; padding: 0; font: inherit; }
 
 .ack-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.ack-form textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--ds-border-input, #8590a2); border-radius: 3px; background: var(--ds-background-input, #fff); color: var(--text); resize: vertical; }
+.ack-form textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--ds-border-input, #8590a2); border-radius: 3px; background: var(--ds-background-input, var(--raised)); color: var(--text); resize: vertical; }
 
 .section-title { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--subtle); }
 .accepted-row { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
@@ -238,7 +238,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .radar-title { font-weight: 500; }
 .issue-key { font-weight: 600; }
 .radar-row > .chip { flex: none; white-space: nowrap; }
-.ledger-kind { flex: none; width: 104px; text-align: center; }
+.ledger-kind { flex: none; width: 120px; max-width: none; text-align: center; }
 .ledger-ack { background: var(--accent-bg); color: var(--accent); }
 .ledger-fix { background: var(--ok-bg); color: var(--ok); }
 .hindsight-score { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--sunken); border-radius: 8px; }
@@ -272,7 +272,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .seg button.lvl-must[aria-pressed=true] { background: var(--must-bg); color: var(--must); }
 .seg button.lvl-off[aria-pressed=true] { background: var(--neutral-bg); color: var(--subtle); }
 .field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
-.field input[type=text], .field input[type=number], .map-row input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--ds-border-input, #8590a2); border-radius: 3px; background: var(--ds-background-input, #fff); color: var(--text); }
+.field input[type=text], .field input[type=number], .map-row input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--ds-border-input, #8590a2); border-radius: 3px; background: var(--ds-background-input, var(--raised)); color: var(--text); }
 .field input[type=number] { width: 96px; }
 .fields-row { display: flex; gap: 16px; flex-wrap: wrap; }
 .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
@@ -607,3 +607,18 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 
 /* own page title under layout: blank */
 .radar-h1 { font-size: 24px; line-height: 28px; font-weight: 600; margin: 0 0 8px; color: var(--text); }
+
+/* R7 spike: pre-mortem in the accept form (sandbox only) */
+.premortem { border: 1px solid var(--accent); border-left-width: 4px; background: var(--accent-bg); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.premortem-k { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.premortem-if { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--text); }
+.premortem-reuse { margin: 0; color: var(--accent); }
+.premortem-label { font-weight: 600; font-size: 13px; margin-top: 4px; }
+/* placed feedback: lands where the click was, with a short entrance so the eye catches it */
+.notice-placed { animation: placed-in 260ms ease-out; }
+@keyframes placed-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .notice-placed { animation: none; } }
+.receipt-premortem summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.receipt-premortem p { margin: 4px 0 0; }
+/* inputs: placeholder readable in both themes (no Atlassian tokens in the sandbox) */
+.ack-form textarea::placeholder { color: var(--subtlest); opacity: 1; }

@@ -119,5 +119,6 @@ export function postmortemBody(inc, key) {
 // which it did not cause. Only the ledger changes: Replay and the risk trend stay as they are.
 export const ACCEPTED_RISKS = [
   { change: 'c-round', check: 'area-broke-before', daysBeforeRelease: 2, reason: '[demo] It only changes how the time is displayed; support will watch for confused fans after release.' },
-  { change: 'h11', check: 'area-broke-before', daysBeforeRelease: 1, reason: '[demo] The v1 booking endpoint has had no traffic for months; removing it is low risk.' },
+  // `plan` (R7 spike, sandbox only): the pre-mortem plan signed with it, so the hero's INC-19 warning offers it for reuse
+  { change: 'h11', check: 'area-broke-before', daysBeforeRelease: 1, reason: '[demo] The v1 booking endpoint has had no traffic for months; removing it is low risk.', plan: '[demo] Duplicate-seat alert on the booking dashboard → put the v1 endpoint back behind its release flag.' },
 ];

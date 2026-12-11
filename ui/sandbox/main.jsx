@@ -91,7 +91,7 @@ function Issue({ k, route }) {
       </article>
       <aside className="sb-panel" aria-label="Flashback issue panel">
         <p className="sb-panel-title">Flashback</p>
-        <Panel key={k} context={{ localId: SANDBOX_LOCAL_ID, extension: { type: 'jira:issuePanel', issue: { key: k } } }} />
+        <Panel key={k} context={{ localId: SANDBOX_LOCAL_ID, sandbox: true, extension: { type: 'jira:issuePanel', issue: { key: k } } }} />
       </aside>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { forwardRef, useState } from 'react';
 import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
+import { PREMORTEM_PLAN_MAX, premortemPlan, premortemReason, premortemText } from '../../../src/engine/premortem.js';
 
 const LEVEL = { must: 'Must fix', should: 'Review' };
 
@@ -19,7 +20,44 @@ function Evidence({ e }) {
   );
 }
 
-const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck }, ref) {
+/** R7 spike: a pre-mortem instead of a justification. One prompt (the finding above already shows the incident and the
+ *  lesson) and one question: what is the plan if it happens again. The last plan signed for this incident is pre-filled,
+ *  so the second person to hit the same warning confirms or edits instead of retyping. */
+function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
+  const last = f.lastPlan ?? null;
+  const [plan, setPlan] = useState(last?.text ?? '');
+  const checked = premortemPlan(plan);
+  const id = `pp-${f.id}`;
+  return (
+    <form
+      className="ack-form premortem-form"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (checked.error) return;
+        onAck(f, premortemReason({ incidentKey: p.incidentKey, text: checked.text }), { premortem: premortemText(p), planFor: p.incidentKey, plan: checked.text });
+      }}
+    >
+      <div className="premortem">
+        <p className="premortem-k">Pre-mortem</p>
+        <p className="premortem-if">{p.prompt}</p>
+      </div>
+      <label className="premortem-label" htmlFor={id}>What's the plan? How would you notice, and what would you do?</label>
+      {last && (
+        <p className="premortem-reuse small">
+          Pre-filled with the last plan for {p.incidentKey}{last.byName ? `, from ${last.byName}` : ''}{last.issueKey ? ` on ${last.issueKey}` : ''}. Keep it or edit it.
+        </p>
+      )}
+      <textarea id={id} aria-describedby={`${id}-h`} value={plan} onChange={(e) => setPlan(e.target.value)} rows={2} maxLength={PREMORTEM_PLAN_MAX} autoFocus placeholder="e.g. Queue-lag alert fires → switch confirmations to the backup sender" />
+      <span id={`${id}-h`} className="muted small">{checked.error ?? 'Signed with your name. The team sees this plan next to the outcome.'}</span>
+      <div className="actions">
+        <button className="btn btn-primary" type="submit" disabled={locked || !!checked.error}>{busy ? 'Saving…' : 'Sign and accept risk'}</button>
+        <button className="btn btn-subtle" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, premortem }, ref) {
   const [acking, setAcking] = useState(false);
   const [reason, setReason] = useState('');
 
@@ -55,7 +93,9 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
         </div>
       )}
 
-      {acking ? (
+      {acking && premortem ? (
+        <PremortemForm f={f} p={premortem} busy={busy} locked={locked} onAck={onAck} onCancel={() => setAcking(false)} />
+      ) : acking ? (
         <form
           className="ack-form"
           onSubmit={(ev) => {

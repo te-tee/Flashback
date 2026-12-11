@@ -13,6 +13,7 @@ import { extractLessons } from '../../src/engine/lessons.js';
 import { annotateLessons, approvalsFrom, incidentLessons, parseLessonItems, lessonsPageTitle, lessonsPageBody, lessonsLabels } from '../../src/engine/learn.js';
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
 import { appendEntry, ledgerEntries } from '../../src/engine/ledger.js';
+import { lastPlans } from '../../src/engine/premortem.js';
 import { lastRelease } from '../../src/engine/trend.js';
 import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engine/eval.js';
 import { byRisk, changeRow, ledgerForProject } from '../../src/engine/radar.js';
@@ -129,7 +130,8 @@ export function createWorld(now = Date.now()) {
     const at = iso(c.releasedDaysAgo + a.daysBeforeRelease);
     const { findings } = checkChange(asOf(contextOf(world, key), at));
     const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
-    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data' });
+    const planFor = a.plan ? (f?.evidence ?? []).find((e) => e.type === 'incident')?.key : null;
+    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(planFor ? { planFor, plan: a.plan } : {}) });
   }
   return world;
 }
@@ -278,7 +280,14 @@ export function runCheck(world, key) {
   }
   const acks = verifiedAcks(world, key);
   const result = withIntegrity(checkChange(ctx, acks.trusted), acks);
-  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, map: mapData(ctx), _ctx: ctx };
+  // R7 spike: offer the newest plan anyone signed for the finding's incident (any change in the project)
+  const plans = lastPlans([...world.acks.entries()].flatMap(([k, byFinding]) => Object.values(byFinding).map((a) => ({ ...a, issueKey: k }))));
+  const findings = result.findings.map((f) => {
+    const inc = (f.evidence ?? []).find((e) => e.type === 'incident');
+    const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
+    return last ? { ...f, lastPlan: last } : f;
+  });
+  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, findings, map: mapData(ctx), _ctx: ctx };
 }
 
 const pub = ({ _ctx, ...rest }) => rest;
@@ -320,14 +329,14 @@ export function createResolvers(world) {
       appendLedger(world, issueKey, { kind: 'fix', findingId, title: finding.title, level: finding.level, detail: done, by: YOU.accountId, byName: YOU.displayName });
       return { ...pub(runCheck(world, issueKey)), fixed: done };
     },
-    acknowledgeFinding: ({ issueKey, findingId, reason }) => {
+    acknowledgeFinding: ({ issueKey, findingId, reason, premortem, planFor, plan }) => {
       const text = String(reason ?? '').trim();
       if (text.length < 5) throw new Error('Please give a reason (at least 5 characters). It is recorded in the risk ledger.');
       if (text.length > 500) throw new Error('Reason is too long (max 500 characters).');
       const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
       if (!finding.canAcknowledge) throw new Error('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
-      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null });
+      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500) } : {}) });
       return pub(runCheck(world, issueKey));
     },
     markReleased: ({ issueKey }) => {
