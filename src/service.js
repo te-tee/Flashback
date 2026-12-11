@@ -13,6 +13,8 @@ import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlin
 const userError = (message) => Object.assign(new Error(message), { user: true });
 import { incidentLessons, checkBuiltIn } from './engine/learn.js';
 import { withSnippet } from './engine/diff.js';
+import { receiptView } from './engine/receipt.js';
+import { postedReceipts } from './receipt.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
 // Rovo actions and MCP tools. Everything goes through runCheck → checkChange.
@@ -39,8 +41,18 @@ function mapData(ctx) {
 async function incidentHistory(issue) {
   const keys = causingChangeKeys(issue.links).slice(0, 5);
   if (!keys.length) return [];
+  const posted = await postedReceipts(issue.key);
   const out = await Promise.all(
-    keys.map(async (key) => summariseLedger(key, await getLedger(key), issue.links.find((l) => l.key === key)?.summary ?? null)),
+    keys.map(async (key) => {
+      const summary = issue.links.find((l) => l.key === key)?.summary ?? null;
+      const [entries, change] = await Promise.all([getLedger(key), jira.get(route`/rest/api/3/issue/${key}?fields=resolutiondate&properties=${SYNTH}`).catch(() => null)]);
+      const h = summariseLedger(key, entries, summary);
+      if (!h) return null;
+      // R10: the same receipt the trigger posts as an internal comment, plus when (if) it was posted
+      const releasedAt = change?.properties?.[SYNTH]?.releasedAt ?? change?.fields?.resolutiondate ?? null;
+      const p = posted[key];
+      return { ...h, receipt: { ...receiptView(key, entries, summary, { releasedAt }), postedAt: p?.commentId ? p.at : null } };
+    }),
   );
   return out.filter(Boolean);
 }

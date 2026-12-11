@@ -8,6 +8,7 @@ import { asOf } from '../engine/context.js';
 import { checkChange } from '../engine/checkChange.js';
 import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck, appendLedger } from '../store.js';
 import { pickDoneTransition } from './transitions.js';
+import { markSeeded } from '../receipt.js';
 import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
 
@@ -313,7 +314,9 @@ const steps = {
     });
     await eachOnce(state, 'links', INCIDENTS, async (inc) => {
       const key = state.incidentKeys[inc.id];
-      if (inc.causedBy) {
+      if (inc.causedBy && !inc.linkLive) {
+        // R10: seeded history is old; mark it so the receipt trigger doesn't post comments dated today
+        await markSeeded(key, state.keys[inc.causedBy]).catch((e) => console.warn('receipt marker failed', e.message));
         await jira.post(route`/rest/api/3/issueLink`, {
           type: { name: state.causeLinkType },
           // Jira's API is inverted: inwardIssue gets the *outward* phrase. This makes the incident read

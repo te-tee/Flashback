@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { router } from '@forge/bridge';
+import { router, view } from '@forge/bridge';
 import { call } from '../api.js';
+import { atFromPath } from '../format.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
@@ -153,7 +154,7 @@ function Outcomes({ state, onRetry }) {
 }
 
 /** Timeline tab: the history line, or its loop view (incident → lesson → later flag). Same cached replay, no extra fetch. */
-function Timeline({ state, onRerun, openChanges, openPending }) {
+function Timeline({ state, onRerun, openChanges, openPending, initialAt }) {
   const [view, setView] = useState('timeline');
   const toggle = (
     <div className="seg view-toggle" role="group" aria-label="Timeline view">
@@ -167,15 +168,15 @@ function Timeline({ state, onRerun, openChanges, openPending }) {
   return (
     <>
       {state.data && toggle}
-      {view === 'loop' ? <Loop state={state} openChanges={openChanges} openPending={openPending} onRetry={() => onRerun()} /> : <History state={state} onRerun={onRerun} openChanges={openChanges} />}
+      {view === 'loop' ? <Loop state={state} openChanges={openChanges} openPending={openPending} onRetry={() => onRerun()} /> : <History state={state} onRerun={onRerun} openChanges={openChanges} initialAt={initialAt} />}
     </>
   );
 }
 
-function History({ state, onRerun, openChanges }) {
+function History({ state, onRerun, openChanges, initialAt }) {
   if (!state.data) return <Status state={state} what="the timeline" onRetry={() => onRerun()} />;
   const { caught, total, replays, skipped, at, trend, evaluation, timeline } = state.data;
-  const scrubber = timeline?.events?.length ? <Scrubber timeline={timeline} IssueLink={IssueLink} openChanges={openChanges} /> : null;
+  const scrubber = timeline?.events?.length ? <Scrubber key={initialAt ?? 'now'} timeline={timeline} IssueLink={IssueLink} openChanges={openChanges} initialAt={initialAt} /> : null;
   const rerun = (
     <div className="actions">
       <span className="muted small">
@@ -294,6 +295,14 @@ export default function Radar() {
   const [changes, reloadChanges] = useResolver('radarChanges', true);
   const [ledger, reloadLedger] = useResolver('radarLedger', true);
   const [replay, reloadReplay] = useResolver('radarReplay', true);
+  // R10: the incident receipt links here as …/apps/{app}/{env}/at/YYYY-MM-DD; open the scrubber at that date
+  const [initialAt, setInitialAt] = useState(null);
+  useEffect(() => {
+    Promise.resolve()
+      .then(() => view.createHistory()) // the judge sandbox's bridge has no history: stays at "now"
+      .then((h) => setInitialAt(atFromPath(h?.location?.pathname)))
+      .catch(() => {});
+  }, []);
 
   const onKey = (e) => {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -333,7 +342,7 @@ export default function Radar() {
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
         {tab === 'accuracy' && <Accuracy state={replay} onRetry={() => reloadReplay({ refresh: true })} />}
         {tab === 'timeline' && (
-          <Timeline state={replay} onRerun={() => reloadReplay({ refresh: true })} openChanges={changes.data?.changes ?? []} openPending={!changes.data && !changes.error} />
+          <Timeline state={replay} onRerun={() => reloadReplay({ refresh: true })} openChanges={changes.data?.changes ?? []} openPending={!changes.data && !changes.error} initialAt={initialAt} />
         )}
       </section>
     </div>

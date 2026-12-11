@@ -169,11 +169,11 @@ export default function Panel({ context }) {
         {notice && <Notice n={notice} />}
         <RiskBefore items={result.riskBefore} />
         {result.history?.length ? (
-          <IncidentHistory items={result.history} />
+          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} />
         ) : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
-            <p className="muted">Link this incident to the change that caused it ("is caused by"). If Flashback checked that change, you'll see who accepted which risk, and why.</p>
+            <p className="muted">Link this incident to the change that caused it ("is caused by"). When linked, Flashback posts the change's decision record here as an internal comment: who accepted which risk, and why.</p>
           </div>
         )}
       </div>

@@ -638,3 +638,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 /* a fix already done that doesn't clear the finding (a ping): a quiet line instead of the button */
 .fix-done { color: var(--ok); }
 .fix-hint { flex-basis: 100%; }
+
+/* R10 incident receipt: the part of the decision record the timeline rows don't already show */
+.receipt-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 8px; }
+.receipt-head p { margin: 0; }
+.receipt-lessons { margin: 0; padding-left: 18px; }

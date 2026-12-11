@@ -41,6 +41,8 @@ export const INCIDENTS = [
     // R8: the first lesson carries a guard, so the hero (seat_hold_minutes = 3) breaks it concretely
     lessons: ['Any change to seat-hold timing must re-check the hold is still unpaid before the seat goes back on sale (lock by order id). — guard: seat_hold_minutes >= 5', 'Load-test seat holds at on-sale traffic before release.'] },
   { id: 'i-jpy', area: tickets, daysAgo: 15, hours: 1, priority: 'High', summary: 'Tickets showed the wrong start time for Tokyo shows', causedBy: 'c-round',
+    // R10: left unlinked for the live moment. Link it "is caused by" c-round and Flashback posts the receipt.
+    linkLive: true,
     lessons: ['Date and time changes need test cases for venues outside UTC (Tokyo, Sydney).'] },
   // Learning loop: resolved last week, nobody has written the lessons yet. Caused by no TIX change, so Replay and the
   // risk trend don't move. Write its lessons in the incident panel and the hero change (booking) quotes them.

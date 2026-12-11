@@ -7,7 +7,33 @@ import { fmtDate } from '../format.js';
 
 const VERDICT_WORD = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready' };
 
-export default function IncidentHistory({ items }) {
+/** R10: what the receipt adds to the timeline below (flagged checks, lessons it went against, the comment). */
+function ReceiptHead({ r, timelinePath }) {
+  if (!r || r.empty) return null;
+  return (
+    <div className="receipt-head">
+      {r.postedAt && <span className="chip">Internal comment posted · {fmtDate(r.postedAt)}</span>}
+      {r.flagged.length > 0 && (
+        <p className="small"><strong>Flagged:</strong> {r.flagged.join(', ')}</p>
+      )}
+      {r.lessons.length > 0 && (
+        <>
+          <p className="small"><strong>Lessons it went against</strong></p>
+          <ul className="small receipt-lessons">
+            {r.lessons.map((l) => <li key={l}><q>{l}</q></li>)}
+          </ul>
+        </>
+      )}
+      {timelinePath && r.releasedAt && (
+        <button className="link small" onClick={() => router.navigate(`${timelinePath}/at/${r.releasedAt.slice(0, 10)}`)}>
+          Open the timeline at {fmtDate(r.releasedAt)} →
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function IncidentHistory({ items, radarPathFor = () => null }) {
   if (!items?.length) return null;
   return (
     <section className="history" aria-label="What Flashback recorded before this shipped">
@@ -18,6 +44,7 @@ export default function IncidentHistory({ items }) {
             <button className="link" onClick={() => router.open(`/browse/${h.key}`)}>{h.key}</button>
             {h.summary && <span className="muted"> {h.summary}</span>}
           </div>
+          <ReceiptHead r={h.receipt} timelinePath={radarPathFor(h.key)} />
           <ol className="timeline">
             <li>
               <span className="tl-date">{fmtDate(h.firstCheckedAt)}</span>Checked by Flashback before release
@@ -35,6 +62,11 @@ export default function IncidentHistory({ items }) {
                 {a.integrity === 'tampered' && <span className="small integrity-tampered"> ⚠ changed outside Flashback</span>}
               </li>
             ))}
+            {!h.release && h.receipt?.releasedAt && (
+              <li>
+                <span className="tl-date">{fmtDate(h.receipt.releasedAt)}</span>Shipped (not recorded through Flashback)
+              </li>
+            )}
             {h.release && (
               <li>
                 <span className="tl-date">{fmtDate(h.release.at)}</span>

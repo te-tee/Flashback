@@ -233,7 +233,14 @@ modules:
       name: Flashback release check
       description: Blocks this transition while Flashback has open must-fix findings on the issue.
       function: validator
+  trigger:
+    - key: flashback-receipt
+      function: receipt
+      events:
+        - avi:jira:created:issuelink
   function:
+    - key: receipt
+      handler: receipt.onIssueLinkCreated
     - key: resolver
       handler: index.handler
     - key: validator

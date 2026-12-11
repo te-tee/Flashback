@@ -42,7 +42,7 @@ function seismoPath(quakes, from = PAD, to = W - PAD) {
   return d;
 }
 
-export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
+export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = null }) {
   const start = Date.parse(timeline.start);
   const end = Date.parse(timeline.end);
   const span = Math.max(end - start, DAY);
@@ -68,7 +68,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
     return out;
   }, [events]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [t, setT] = useState(end);
+  const [t, setT] = useState(() => (initialAt ? Math.min(end, Math.max(start, Date.parse(initialAt))) : end)); // R10 deep link
   const [playing, setPlaying] = useState(false);
   const reduced = useMemo(reducedMotion, []);
   const svgRef = useRef(null);
