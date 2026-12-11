@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import BlastMap from './BlastMap.jsx';
 import { stateAt, stepFrom, daysWarned, quoteAt } from '../../../src/engine/flashback.js';
+import { parseLessonLine } from '../../../src/engine/guards.js';
 import { call } from '../api.js';
 import { filterCounts } from '../mapLinks.js';
 
@@ -159,6 +160,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
 
   // The warning moment for each caught incident: the day its cause shipped.
   const jumps = incidents.filter((i) => i.warnedAt);
+  const total = { caught: incidents.filter((i) => i.caught).length, caused: incidents.filter((i) => i.caught !== null).length, uncaused: incidents.filter((i) => i.caught === null).length };
   const months = useMemo(() => {
     const out = [];
     const d = new Date(start);
@@ -183,7 +185,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
     const id = setTimeout(() => setAnnounce(ship ? `${ship.key} ${ship.summary ?? ''}: Flashback would have said ${VERDICT[ship.verdict]}. Warned before ${st.caught} of ${st.causedTotal} incidents so far.` : ''), 400);
     return () => clearTimeout(id);
   }, [ship?.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const valueText = `${fmt(t)}. ${ship ? `Last release: ${ship.key}, ${VERDICT[ship.verdict]}.` : 'Before the first release.'} ${st.incidents} incident${st.incidents === 1 ? '' : 's'} so far; warned before ${st.caught} of ${st.causedTotal}.${st.known.now ? ` Known then ${st.known.then} of ${st.known.now} items known now.` : ''}`;
+  const valueText = `${fmt(t)}. ${ship ? `Last release: ${ship.key}, ${VERDICT[ship.verdict]}.` : 'Before the first release.'} ${st.incidents} incident${st.incidents === 1 ? '' : 's'} so far; warned before ${st.caught} of ${st.causedTotal}.${st.known.now ? ` Flashback knew ${st.known.then} things about the area that day, ${st.known.now} today.` : ''}`;
 
   return (
     <section className="fb" aria-labelledby="fb-title">
@@ -192,13 +194,18 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
           <h3 id="fb-title" className="fb-title">Your incident history, replayed</h3>
           <p className="small muted fb-sub">Drag back to the day before an incident. Only what the team knew that day counts.</p>
         </div>
+        {/* the headline is the whole history and never moves; the running count while dragging is labelled "so far" */}
         <div className="fb-score">
-          <span className="fb-score-num">{st.caught}<span className="fb-score-of">/{st.causedTotal}</span></span>
+          <span className="fb-score-num">{total.caught}<span className="fb-score-of">/{total.caused}</span></span>
           <span className="small">
             incidents caused by a release
             <br />
             had a warning first
-            {st.incidents > st.causedTotal && <span className="block muted">{st.incidents - st.causedTotal} more had no causing release, not counted</span>}
+            {t < end - DAY ? (
+              <span className="block muted">so far on {fmtShort(t)}: {st.caught} of {st.causedTotal}</span>
+            ) : (
+              total.uncaused > 0 && <span className="block muted">{total.uncaused} more had no causing release, not counted</span>
+            )}
           </span>
         </div>
       </div>
@@ -339,6 +346,31 @@ function usePagesAt(day, pageIds, active) {
   return cache[key] ?? null;
 }
 
+/**
+ * The signature moment: the cursor sits on a release that later caused an incident Flashback would have caught. Say it
+ * in one big line — how many days before, the exact warning, and that it shipped anyway — instead of leaving the judge
+ * to assemble it from the verdict chip and the findings list.
+ */
+const calloutFor = (t, ahead, findings) => (findings?.length ? ahead.find((i) => i.caught && Date.parse(i.at) > t) ?? null : null);
+
+function WarnedCallout({ t, ship, ahead, findings, IssueLink }) {
+  const inc = calloutFor(t, ahead, findings);
+  if (!inc) return null;
+  const f = findings.find((x) => x.quotes?.length) ?? findings[0];
+  const n = days(Date.parse(ship.at), Date.parse(inc.at));
+  return (
+    <div className="fb-callout" role="note">
+      <p className="fb-callout-k">
+        {n < 1 ? 'The same day as' : `${n} day${n === 1 ? '' : 's'} before`} <IssueLink k={inc.key} />, Flashback would have warned:
+      </p>
+      <p className="fb-callout-q">“{f.quotes?.[0] ?? f.title}”</p>
+      <p className="small fb-callout-foot">
+        {ship.key} shipped anyway. {n >= 1 ? `${n} day${n === 1 ? '' : 's'} later` : 'Later that day'}: {inc.summary}.
+      </p>
+    </div>
+  );
+}
+
 function QuoteAt({ quote, lessons, pagesAt }) {
   const lesson = lessons.find((l) => l.text === quote);
   const todayLines = lesson?.pageId ? lessons.filter((l) => l.pageId === lesson.pageId).map((l) => l.text) : [];
@@ -395,11 +427,12 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st, playin
         <p className="small muted fb-asof-date">
           As of {fmt(t)}
           {st.known.now > 0 && (
-            <span className="fb-known" title="Items about this area Flashback could have known on this date, and everything it knows today">
-              Known then <strong>{st.known.then}</strong> · known now <strong>{st.known.now}</strong>
+            <span className="fb-known" title="Incidents, postmortems and runbooks about this area: what existed on this date, and what exists today">
+              Flashback knew <strong>{st.known.then}</strong> things about {ship.area} that day · <strong>{st.known.now}</strong> today
             </span>
           )}
         </p>
+        <WarnedCallout t={t} ship={ship} ahead={ahead} findings={snap?.findings ?? []} IssueLink={IssueLink} />
         <p className="fb-asof-ship">
           <IssueLink k={ship.key} /> {ship.summary}
           <span className="small muted block">shipped {fmt(shipMs)} · {ship.area}{ship.source === 'reconstructed' ? ' · verdict reconstructed from what was known that day' : ' · verdict recorded at release'}</span>
@@ -426,14 +459,15 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st, playin
             <ul>
               {laterLessons.slice(0, 3).map((l) => (
                 <li key={`${l.incidentKey}|${l.text}`} className="small">
-                  “{l.text}” <span className="muted">{l.incidentKey} · {fmtShort(Date.parse(l.at))}</span>
+                  “{parseLessonLine(l.text).text}” <span className="muted">{l.incidentKey} · {fmtShort(Date.parse(l.at))}</span>
                 </li>
               ))}
             </ul>
             {laterLessons.length > 3 && <p className="small muted">+{laterLessons.length - 3} more</p>}
           </div>
         )}
-        {ahead.filter((i) => Date.parse(i.at) > t).map((i) => (
+        {/* the incident the callout already tells is not repeated here */}
+        {ahead.filter((i) => Date.parse(i.at) > t && i.key !== calloutFor(t, ahead, snap?.findings)?.key).map((i) => (
           <p key={i.key} className={`fb-ahead ${i.caught ? 'warned' : 'missed'}`}>
             {i.caught ? '⚠ ' : ''}<strong>{laterText(days(t, Date.parse(i.at)))}:</strong> <IssueLink k={i.key} /> {i.summary}
           </p>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@forge/bridge';
-import { CENTER, findingsForNode, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
+import { CENTER, findingsForNode, layoutLabels, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
 
 // The blast map (R3 ripple map): rings around the change, read from the inside out.
 //   centre: the change and the area it touches
@@ -120,6 +120,7 @@ export function buildNodes(result) {
   return [center, ...broke, ...learned, ...outer].map((n) => ({ ...n, status: n.kind === 'seal' ? 'accepted' : nodeStatus(n.id, findings) }));
 }
 
+
 function Shape({ node }) {
   const { kind } = node;
   if (kind === 'seal')
@@ -140,6 +141,8 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
   const { map, findings } = result;
   const nodes = useMemo(() => buildNodes(result), [result]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  // the compact (timeline) map draws labels at 15px in the same viewBox, so its boxes are wider
+  const labelAt = useMemo(() => layoutLabels(nodes, compact ? { charW: 8.2, lineH: 16 } : undefined), [nodes, compact]);
   const refs = useRef({});
 
   // Remember last statuses so a node that just got fixed or accepted ripples once (ties the actions to the map).
@@ -286,7 +289,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
               <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
                 <circle r="16" className="hit" />
                 <Shape node={n} />
-                <text y={n.kind === 'seal' ? 26 : 24} className="node-label">{n.label}</text>
+                <text x={labelAt.get(n.id)?.x ?? 0} y={labelAt.get(n.id)?.y ?? (n.kind === 'seal' ? 26 : 24)} textAnchor={labelAt.get(n.id)?.anchor ?? 'middle'} className="node-label">{n.label}</text>
               </g>
             </g>
           ))}

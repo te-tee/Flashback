@@ -24,8 +24,8 @@ export const CAUSING_CHANGES = [
   { id: 'c-pool', area: core, releasedDaysAgo: 206, summary: 'Shrink waiting-room server pool to cut cloud costs', description: 'Reduce the virtual queue pool from 40 to 16 instances outside on-sale hours.\n\nRollback: revert autoscaling policy queue-pool.', watchOwner: true },
   { id: 'c-sdk', area: core, releasedDaysAgo: 125, summary: 'Upgrade venue seat-map SDK to v3', description: 'Bump seatmap-sdk to 3.0 for the new stadium layouts.' },
   { id: 'c-batch', area: tickets, releasedDaysAgo: 76, summary: 'Generate QR tickets in a nightly batch job', description: 'Move QR ticket generation from the purchase request to an asynchronous nightly job with a queue.' },
-  { id: 'c-replay', area: core, releasedDaysAgo: 47, summary: 'Release expired seat holds automatically', description: 'When a fan\'s seat hold expires, put the seat straight back on sale.' },
-  { id: 'c-round', area: tickets, releasedDaysAgo: 19, summary: 'Show event start times in the venue time zone', description: 'Format ticket start times using the venue time zone instead of the server time zone.' },
+  { id: 'c-replay', area: core, releasedDaysAgo: 47, summary: 'Release expired seat holds automatically', description: 'When a fan\'s seat hold expires, put the seat straight back on sale.\n\nRollback: turn off feature flag auto-release-holds.' },
+  { id: 'c-round', area: tickets, releasedDaysAgo: 19, summary: 'Show event start times in the venue time zone', description: 'Format ticket start times using the venue time zone instead of the server time zone.\n\nRollback: revert the formatter to server time.' },
 ];
 
 export const INCIDENTS = [
@@ -52,12 +52,14 @@ export const INCIDENTS = [
 // Background history so the app has something to search (shown as "searched N items"). Third value: synthetic release
 // date (days ago), spread over ~30 weeks so the Radar risk trend has history; some ship into an area shortly after an
 // incident there, so they reconstruct as flagged without causing one (honest: not every flag ends in an incident).
-// h11 (index 11) is referenced by ACCEPTED_RISKS.
+// h11 (index 11) is referenced by ACCEPTED_RISKS. Optional fourth value: the description (default: a rollback line).
+// Three already-flagged harmless changes have no rollback plan, and two incident causes do, so "No rollback plan" is an
+// honest hygiene check (fires on incidents and non-incidents alike), not a check that only fires on the guilty.
 export const HISTORY = [
-  [core, 'Add Apple Pay to ticket checkout', 196], [core, 'Log seat-hold expiry events', 182], [core, 'Retry DNS lookups for the payment provider', 168],
+  [core, 'Add Apple Pay to ticket checkout', 196], [core, 'Log seat-hold expiry events', 182, 'Write an event when a seat hold expires, for the on-sale dashboard.'], [core, 'Retry DNS lookups for the payment provider', 168, 'Retry failed DNS lookups for the payment provider up to 3 times.'],
   [tickets, 'Ticket confirmation email template', 154], [tickets, 'Add tickets to Apple and Google Wallet', 140], [quiet, 'Redesign artist page header', 112],
   [quiet, 'Dark mode for event pages', 98], [quiet, 'Fix focus ring on "Get tickets" button', 84], [core, 'Add a 5% rollout switch for seat changes', 105],
-  [tickets, 'Transfer tickets to a friend', 56], [quiet, 'Localise price formatting', 28], [core, 'Remove legacy v1 booking endpoint', 33],
+  [tickets, 'Transfer tickets to a friend', 56, 'Fans can send a ticket to a friend by email; the old QR code stops working.'], [quiet, 'Localise price formatting', 28], [core, 'Remove legacy v1 booking endpoint', 33],
 ];
 
 // Open dependency of the "blocked-dep" change (not done), so that change gets a blocker finding.

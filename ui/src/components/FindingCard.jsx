@@ -97,7 +97,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
   return (
     <article
       ref={ref}
-      className={`finding finding-${f.level} ${mark}`}
+      className={`finding finding-${f.level} ${mark}${f.fresh ? ' is-fresh' : ''}`}
       onMouseEnter={() => onHover?.(f)}
       onMouseLeave={() => onHover?.(null)}
       onFocus={() => onHover?.(f)}
@@ -107,6 +107,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
         {/* waits for something outside this change: still blocks, but honest about it */}
         <span className={`level level-${f.level}`}>{f.waitsFor?.length && f.level === 'must' ? 'Waiting on' : LEVEL[f.level]}</span>
         <h4 className="finding-title">{f.title}</h4>
+        {f.fresh && <span className="fresh-badge" title="Written in Flashback in the last 24 hours">New lesson</span>}
       </div>
       <p className="finding-detail">{f.detail}</p>
       {f.quotes && (
@@ -115,6 +116,11 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
             <li key={q}>“{q}”</li>
           ))}
         </ul>
+      )}
+      {f.guardsHeld?.length > 0 && (
+        <p className="small guard-held" role="note">
+          ✓ {f.guardsHeld.map((g) => g.text).join(', ')} now holds{f.guardsHeld[0].actual ? ` (set to ${f.guardsHeld[0].actual})` : ''}. The rest of the lesson still applies, so it stays a review item.
+        </p>
       )}
       {f.approvedBy && <p className="muted small approved-by">Approved by {f.approvedBy.byName} in Flashback · {fmtDate(f.approvedBy.at)}</p>}
       {f.ackIgnored && <p className="small integrity-note" role="note">⚠ {f.ackIgnored.note}</p>}

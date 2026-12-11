@@ -84,3 +84,7 @@ body { background: var(--surface); }
 
 /* the sandbox frame already provides page margins */
 .sb-radar .radar { padding: 8px 4px 24px; }
+.sb-step.is-done { background: var(--ok-bg); }
+.sb-step.is-done .sb-step-k { color: var(--ok); }
+.sb-finale-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.sb-finale-links .btn { text-decoration: none; }

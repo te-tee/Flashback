@@ -43,6 +43,14 @@ test('#10: guard kept → no #10; the touched lesson still shows as #9, at the t
   assert.deepEqual(lessons.quotes, ['Every webhook retry must be idempotent (check payment_intent id before charging).']);
   const shoulds = r.findings.filter((f) => f.level === 'should');
   assert.equal(shoulds[0].id, 'lessons-learned:OPS-11');
+  // the card can say the guard now holds (the finding moved down, it isn't a new problem)
+  assert.deepEqual(lessons.guardsHeld, [{ text: 'webhook_retry_max ≤ 2', actual: '2' }]);
+});
+
+test('#9: no guardsHeld when the change does not set the guarded key', () => {
+  const ctx = withLessons([{ incidentKey: 'OPS-11', text: GUARDED, pageId: '200' }], { summary: 'Webhook retry backoff', description: 'Retry webhooks with backoff.\nRollback: disable flag.' });
+  const lessons = checkChange(ctx).findings.find((f) => f.id === 'lessons-learned:OPS-11');
+  if (lessons) assert.equal(lessons.guardsHeld, undefined);
 });
 
 test('#10: touches makes an old lesson relevant again (outside the 90-day window, no keyword overlap)', () => {
@@ -136,4 +144,14 @@ test('parseLessonItems: accepts a guard suffix, refuses a guard it cannot check,
   assert.deepEqual(parseLessonItems('Keep seat holds long enough — guard: seat_hold_minutes >= 5'), ['Keep seat holds long enough — guard: seat_hold_minutes >= 5']);
   assert.throws(() => parseLessonItems('Keep seat holds long enough — guard: be careful'), /Not a guard/);
   assert.throws(() => parseLessonItems('Short — guard: x_y >= 1'), /too short/);
+});
+
+test('#9: lessons approved in Flashback within the last day are marked fresh; older approvals are not', () => {
+  const hoursAgo = (h) => new Date(new Date(NOW) - h * 36e5).toISOString();
+  const line = 'Alert when the email queue is older than 5 minutes';
+  const at = (h) => checkChange(withLessons([{ incidentKey: 'OPS-11', text: line, approvedBy: { byName: 'Robin', at: hoursAgo(h) } }], { summary: 'Email queue change', description: 'Rollback: revert.' }))
+    .findings.find((f) => f.id === 'lessons-learned:OPS-11');
+  assert.equal(at(2).fresh, true);
+  assert.equal(at(20).fresh, true);
+  assert.equal(at(30).fresh, undefined);
 });
