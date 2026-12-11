@@ -78,6 +78,10 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
             One lesson per line: what should the next change in <strong>{area}</strong> do differently? (1 to 6)
           </label>
           <textarea id={fieldId} rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Alert when the webhook queue is older than 5 minutes" />
+          {!text.trim() && (
+            // a blank box stalls first-time users: one click fills a realistic line they can edit
+            <button type="button" className="link small lessons-example" onClick={() => setText(exampleLesson(area))}>Try an example</button>
+          )}
           <details className="small muted guard-hint">
             <summary>Make a lesson checkable (optional)</summary>
             End the line with <code>— guard: seat_hold_minutes &gt;= 5</code> and Flashback blocks any later change that
@@ -107,4 +111,9 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
       )}
     </section>
   );
+}
+
+/** A realistic first lesson to edit, not to keep as is: names the area and one measurable signal. */
+export function exampleLesson(area) {
+  return `Any change that adds a queue or background job in ${area ?? 'this area'} must alert when its oldest item is older than 5 minutes.`;
 }

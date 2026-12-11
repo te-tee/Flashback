@@ -1,6 +1,6 @@
 // The sandbox's one in-memory session: the world, its resolvers and the current page. Shared by the mock bridge
 // (what the UI components call) and the shell (what renders around them).
-import { createWorld, createResolvers } from './world.js';
+import { createWorld, createResolvers, runCheck } from './world.js';
 
 let world = createWorld();
 let resolvers = createResolvers(world);
@@ -32,6 +32,11 @@ export const session = {
   onChange(fn) {
     changeListeners.add(fn);
     return () => changeListeners.delete(fn);
+  },
+  /** Where a change stands, for the tour card: verdict, accepted risks, released. */
+  progress(key) {
+    const r = runCheck(world, key);
+    return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh) };
   },
   has: (key) => world.issues.has(key),
   issue: (key) => world.issues.get(key),

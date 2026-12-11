@@ -8,6 +8,7 @@ import { asOf } from '../engine/context.js';
 import { checkChange } from '../engine/checkChange.js';
 import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck, appendLedger } from '../store.js';
 import { pickDoneTransition } from './transitions.js';
+import { indexQuery, indexDecision } from './indexWait.js';
 import { markSeeded } from '../receipt.js';
 import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
@@ -25,6 +26,7 @@ export const STEPS = [
   { id: 'incidents', label: 'Recording past incidents' },
   { id: 'incident-links', label: 'Linking incidents to the changes that caused them' },
   { id: 'confluence', label: 'Writing runbooks and postmortems' },
+  { id: 'index', label: 'Waiting for Confluence search to see the pages' },
   { id: 'accepted-risks', label: 'Recording risks accepted before release' },
   { id: 'built-in', label: 'Marking lessons a shipped change built in' },
   { id: 'finish', label: 'Wrapping up' },
@@ -227,7 +229,7 @@ const steps = {
     const blocker = BLOCKER;
     const items = [
       ...CAUSING_CHANGES.map((c) => ({ ...c, done: true })),
-      ...HISTORY.map(([area, summary, releasedDaysAgo], i) => ({ id: `h${i}`, area, summary, releasedDaysAgo, description: 'Rollback: revert the release.', done: true })),
+      ...HISTORY.map(([area, summary, releasedDaysAgo, description], i) => ({ id: `h${i}`, area, summary, releasedDaysAgo, description: description ?? 'Rollback: revert the release.', done: true })),
       blocker,
       ...DEMO_CHANGES,
     ];
@@ -381,7 +383,31 @@ const steps = {
         body: { representation: 'storage', value: p.body },
       });
       await confluence.post(route`/wiki/rest/api/content/${created.id}/label`, p.labels.map((name) => ({ prefix: 'global', name })));
+      (state.pageIds ??= []).push(String(created.id));
+      (state.pageAreaLabels ??= []).push(...p.labels.filter((l) => l.startsWith('area-')));
     });
+  },
+
+  // Wait until CQL search returns every page just written (see indexWait.js). Polls inside the step's time budget,
+  // then yields; the UI calls again and the wait continues. Gives up after 3 minutes rather than block the demo.
+  async index(state) {
+    const cql = indexQuery(state.pageIds ?? [], state.pageAreaLabels ?? []);
+    if (!cql) return;
+    state.indexSince ??= Date.now();
+    for (;;) {
+      let found = 0;
+      try {
+        const res = await confluence.get(route`/wiki/rest/api/content/search?cql=${cql}&limit=50`);
+        found = (res.results ?? []).length;
+      } catch (e) {
+        console.warn('index wait: search failed', e.message);
+      }
+      const d = indexDecision({ found, expected: state.pageIds.length, since: state.indexSince, now: Date.now() });
+      if (d === 'ready') return;
+      if (d === 'give-up') return console.warn(`index wait: search sees ${found} of ${state.pageIds.length} pages after 3 min; continuing`);
+      if (Date.now() + 3000 > deadline) throw new Yield('waiting for Confluence search');
+      await new Promise((r) => setTimeout(r, 2500));
+    }
   },
 
   // Signed acceptances dated just before each change's synthetic release. The finding id comes from the engine itself

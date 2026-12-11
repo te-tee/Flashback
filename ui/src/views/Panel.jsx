@@ -9,12 +9,21 @@ import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
+import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
 const AREA_FROM = { component: 'Jira component', label: 'area: label', service: 'JSM service', mapping: 'admin project mapping' };
 
 const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** One extra sentence when an action changed the verdict, so progress is named instead of left to the badge. */
+export function verdictMoved(before, after) {
+  if (!before || before === after) return '';
+  if (after === 'ready') return ' Nothing left to review: this change is Ready.';
+  if (before === 'blocked' && after === 'care') return ' No must-fix left: you can release now. The review items can be fixed, or accepted with a reason.';
+  return '';
+}
 
 /**
  * Release Radar is a project page; Jira files app pages under "More". Link to it from the panel so it's one click
@@ -64,6 +73,15 @@ export default function Panel({ context }) {
   }, []);
   const [hoverFinding, setHoverFinding] = useState(null);
   const cardRefs = useRef({});
+  // A lesson written in the last day: bring its card into view once, so the write-a-lesson loop visibly closes.
+  const shownFresh = useRef(false);
+  useEffect(() => {
+    const fresh = result?.findings?.find((f) => f.fresh && !f.acknowledged);
+    if (!fresh || shownFresh.current) return;
+    shownFresh.current = true;
+    const id = setTimeout(() => cardRefs.current[fresh.id]?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 400);
+    return () => clearTimeout(id);
+  }, [result]);
 
   const load = useCallback(async () => {
     try {
@@ -115,19 +133,22 @@ export default function Panel({ context }) {
   };
   const onFix = (f) =>
     act(f.id, async () => {
+      const before = result?.verdict;
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
       setResult(r);
       // the card stays and says it itself (a ping: "✓ Pinged Robin · 11 Dec"), so no second message under it
       if (r.findings?.find((x) => x.id === f.id)?.fixCooling) return;
-      const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
+      const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.${verdictMoved(before, r.verdict)}` });
       if (['create-subtask', 'link-issues', 'set-value', 'add-label'].includes(f.fix.type)) refreshIssueView(n);
     });
   // R7 spike: the pre-mortem card is sandbox-only until the go/no-go (the sandbox passes context.sandbox).
   const premortemFor = (f) => (context?.sandbox ? premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null) : null);
   const onAck = (f, reason, extra = {}) =>
     act(f.id, async () => {
-      setResult(await call('acknowledgeFinding', { findingId: f.id, reason, ...extra }));
-      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.` });
+      const before = result?.verdict;
+      const r = await call('acknowledgeFinding', { findingId: f.id, reason, ...extra });
+      setResult(r);
+      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.${verdictMoved(before, r.verdict)}` });
     });
   const onBuiltIn = (f, changeKey, items) =>
     act(f.id, async () => {
@@ -160,7 +181,8 @@ export default function Panel({ context }) {
 
   if (result.incident) {
     const onLessonsSaved = (r) => {
-      setResult(r.result);
+      // Confluence search can lag a minute behind a new page: show what was just saved instead of "No lessons written yet"
+      setResult(withSavedLessons(r));
       setNotice({ tone: 'success', text: `✓ Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
     };
     return (
@@ -349,6 +371,17 @@ export default function Panel({ context }) {
       </footer>
     </div>
   );
+}
+
+/** The incident result after a save, with the saved lines filled in when the re-read didn't see the new page yet. */
+export function withSavedLessons(r) {
+  const res = r.result;
+  if (!res?.lessons || res.lessons.existing?.length || !r.items?.length) return res;
+  const existing = r.items.map((text) => {
+    const p = parseLessonLine(text);
+    return { text, shown: p.text, guard: p.guard ? guardText(p.guard) : null, builtIn: null, pageTitle: r.page?.title ?? null, pageUrl: r.page?.url ?? null, approvedBy: { byName: 'you', at: new Date().toISOString() } };
+  });
+  return { ...res, lessons: { ...res.lessons, existing, page: res.lessons.page ?? (r.page ? { id: r.page.id, title: r.page.title, url: r.page.url ?? null } : null) } };
 }
 
 /** Stored acceptances that failed signature checks were left out of the verdict: say so, loudly. */

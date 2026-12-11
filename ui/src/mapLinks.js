@@ -56,3 +56,36 @@ export function askPrompt(result) {
   if (result.verdict === 'care') return `${key} is "Ship with care": which risks should we review or accept before release, and why?`;
   return null;
 }
+
+/**
+ * Labels sit under their node unless that box would overlap another node or an already placed label (an incident and
+ * its postmortem side by side on neighbouring rings). Then try above, then the outward side. Inner rings place first,
+ * so the outer label is the one that moves. Box sizes are estimates from the font size (no DOM measuring).
+ * @returns {Map<id, {x, y, anchor}>} label position relative to the node
+ */
+export function layoutLabels(nodes, { charW = 6, lineH = 12 } = {}) {
+  const boxes = [];
+  const shapes = nodes.map((n) => ({ x0: n.x - 11, x1: n.x + 11, y0: n.y - 11, y1: n.y + 11, id: n.id }));
+  const hit = (b, id) => boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) || shapes.some((o) => o.id !== id && b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+  const out = new Map();
+  for (const n of nodes) {
+    if (n.kind === 'center') continue;
+    const w = String(n.label ?? '').length * charW;
+    const below = n.kind === 'seal' ? 26 : 24;
+    const side = Math.cos(n.angle ?? 0) >= 0 ? 1 : -1;
+    const options = [
+      { x: 0, y: below, anchor: 'middle' },
+      { x: 0, y: -16, anchor: 'middle' },
+      { x: side * 14, y: 4, anchor: side > 0 ? 'start' : 'end' },
+      { x: -side * 14, y: 4, anchor: side > 0 ? 'end' : 'start' },
+    ];
+    const boxOf = (o) => {
+      const x0 = n.x + o.x - (o.anchor === 'middle' ? w / 2 : o.anchor === 'end' ? w : 0);
+      return { x0, x1: x0 + w, y0: n.y + o.y - lineH + 2, y1: n.y + o.y + 2 };
+    };
+    const pick = options.find((o) => !hit(boxOf(o), n.id)) ?? options[0];
+    boxes.push(boxOf(pick));
+    out.set(n.id, pick);
+  }
+  return out;
+}

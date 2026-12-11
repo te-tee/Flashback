@@ -53,7 +53,7 @@ export function createWorld(now = Date.now()) {
   const keyOf = {};
   const items = [
     ...CAUSING_CHANGES.map((c) => ({ ...c, done: true })),
-    ...HISTORY.map(([area, summary, releasedDaysAgo], i) => ({ id: `h${i}`, area, summary, releasedDaysAgo, description: 'Rollback: revert the release.', done: true })),
+    ...HISTORY.map(([area, summary, releasedDaysAgo, description], i) => ({ id: `h${i}`, area, summary, releasedDaysAgo, description: description ?? 'Rollback: revert the release.', done: true })),
     BLOCKER,
     ...DEMO_CHANGES,
   ];

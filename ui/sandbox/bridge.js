@@ -2,6 +2,7 @@
 // in-memory world instead of a Forge resolver; router links move between sandbox pages. No network.
 import { session, go } from './session.js';
 
+const WRITES = new Set(['fixFinding', 'markBuiltIn', 'acknowledgeFinding', 'markReleased', 'saveLessons']);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function invoke(name, payload = {}) {
@@ -10,7 +11,10 @@ export async function invoke(name, payload = {}) {
   if (!fn) return { ok: false, error: `“${name}” is not available in the sandbox. Install the app to use it.` };
   try {
     // JSON round trip: the UI gets a copy, exactly like a resolver response, and can never mutate the world
-    return { ok: true, data: JSON.parse(JSON.stringify(fn({ ...payload, issueKey: session.issueKey }))) };
+    const data = JSON.parse(JSON.stringify(fn({ ...payload, issueKey: session.issueKey })));
+    // a write changes the issue page too (description, status): re-render it now, not after the panel's refresh delay
+    if (WRITES.has(name)) session.changed();
+    return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e.message, user: true }; // no network here: every error is about the input
   }

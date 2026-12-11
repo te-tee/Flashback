@@ -10,7 +10,7 @@ import './sandbox.css';
 // Routes live in the hash (#/browse/TIX-61, #/radar) so links can be shared and the back button works.
 
 const TAGLINE = 'Flashback remembers every risk you accepted, and tells you when it bites.';
-const REPO = 'https://github.com/Phyo1718/Flashback';
+const REPO = 'https://github.com/te-tee/Flashback';
 // shaped like a Forge localId so the panel's "Release Radar" link resolves (session.go maps it to #/radar)
 const SANDBOX_LOCAL_ID = 'ari:cloud:ecosystem::extension/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/static/sandbox';
 
@@ -20,7 +20,17 @@ const STEPS = [
     label: 'The change',
     sub: 'TIX-61',
     is: (r) => r.view === 'issue' && r.key === 'TIX-61',
-    todo: 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.',
+    // the card follows the change: blocked → ship with care → released (the finale is the signed release, not "all green":
+    // review items are meant to be fixed or accepted by a person, not cleared for the demo)
+    todo: (p) =>
+      p.released
+        ? 'Released. The verdict, both fixes and your accepted risk are in TIX-61’s signed ledger: if this change ever causes an incident, the incident will show exactly who accepted what. Next: replay the project’s history.'
+        : p.verdict === 'blocked'
+          ? 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.'
+          : p.accepted === 0 && p.verdict !== 'ready'
+            ? 'No must-fix left: Ship with care. The rest are review items. Pick one, click “Accept risk…” and give a reason: it becomes a signed decision record with your name.'
+            : 'Now press “Mark as released…” at the bottom of the panel. Flashback records the verdict and every decision in the ledger.',
+    done: (p) => p.released,
   },
   {
     href: '#/radar',
@@ -34,7 +44,8 @@ const STEPS = [
     label: 'Write a lesson',
     sub: 'INC-21',
     is: (r) => r.view === 'issue' && r.key === 'INC-21',
-    todo: 'INC-21 was resolved last week, but nobody wrote down what it taught. Write a lesson in the panel and save it, then go back to TIX-61: it now quotes your lesson.',
+    todo: 'INC-21 was resolved last week, but nobody wrote down what it taught. Click “Write the lessons”, type one (or click “Try an example”), review and save, then go back to TIX-61: it now quotes your lesson.',
+    done: () => session.progress('TIX-61').freshLesson,
   },
 ];
 
@@ -111,15 +122,38 @@ function StepCard({ route }) {
     );
   }
   const next = STEPS[i + 1];
+  const p = route.view === 'issue' ? session.progress(route.key) : null;
+  const todo = typeof STEPS[i].todo === 'function' ? STEPS[i].todo(p) : STEPS[i].todo;
+  const done = STEPS[i].done?.(p);
+  // after the last step: once a lesson is saved, the tour ends on TIX-61 with what to do next
+  if (route.key === 'TIX-61' && p?.freshLesson) return <Finale />;
   return (
-    <div className="sb-step">
-      <p className="sb-step-k small">Step {i + 1} of {STEPS.length} · {STEPS[i].label}</p>
-      <p className="sb-step-todo">{STEPS[i].todo}</p>
+    <div className={`sb-step${done ? ' is-done' : ''}`}>
+      <p className="sb-step-k small">Step {i + 1} of {STEPS.length} · {STEPS[i].label}{done ? ' · done ✓' : ''}</p>
+      <p className="sb-step-todo">{todo}</p>
       {next ? (
-        <a className="btn btn-primary sb-next" href={next.href}>Next: {next.label} →</a>
-      ) : (
+        <a className={`btn ${done || i > 0 ? 'btn-primary' : 'btn-subtle'} sb-next`} href={next.href}>Next: {next.label} →</a>
+      ) : session.progress('TIX-61').freshLesson ? (
         <a className="btn btn-primary sb-next" href={STEPS[0].href}>Back to TIX-61 to see your lesson →</a>
-      )}
+      ) : null}
+    </div>
+  );
+}
+
+/** End of the tour: the loop closed. Say what the judge just saw and where to go next. */
+function Finale() {
+  return (
+    <div className="sb-step is-done sb-finale">
+      <p className="sb-step-k small">Tour complete ✓</p>
+      <p className="sb-step-todo">
+        Your lesson is now on TIX-61, marked <strong>New lesson</strong>. That’s the loop: a change ships, an incident happens, the team writes the lesson once,
+        and every later change in that area is checked against it.
+      </p>
+      <p className="sb-finale-links">
+        <a className="btn btn-primary" href={REPO}>Source on GitHub</a>
+        <a className="btn btn-subtle" href="#/radar">Explore Release Radar</a>
+        <button className="btn btn-subtle" onClick={() => { session.reset(); window.location.hash = '#/browse/TIX-61'; }}>Start over</button>
+      </p>
     </div>
   );
 }

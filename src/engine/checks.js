@@ -46,6 +46,8 @@ function lessonState(lessons, ctx) {
   return { active: lessons.filter((l) => !quiet.has(l)), builtIn: [...quiet], reopened: broke };
 }
 
+const isFresh = (at, now) => !!at && new Date(now) - new Date(at) >= 0 && new Date(now) - new Date(at) < DAY;
+
 /** Latest approval among an incident's lessons (M12 learning loop), or null. */
 const approvedBy = (lessons) => lessons.map((l) => l.approvedBy).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null;
 
@@ -195,6 +197,13 @@ export function lessonsLearned(ctx) {
     const shared = [...keywords(`${inc.summary} ${lessons.map((l) => l.text).join(' ')}`)].filter((w) => changeWords.has(w));
     if (age > ctx.config.windowDays && shared.length < 2 && !touched && !reopened) continue;
     if (tasks.some((t) => t.includes(`lesson ${inc.key.toLowerCase()}`)) && !reopened) continue;
+    // guards this change now satisfies (e.g. after the one-click "Set seat_hold_minutes to 5"): say so on the card, so a
+    // finding that moved from must-fix to review reads as progress, not as a new problem
+    const held = lessons
+      .filter((l) => l.guard?.type === 'value')
+      .map((l) => ({ l, r: evalGuard(l.guard, change) }))
+      .filter(({ r }) => r.applies && !r.broken)
+      .map(({ l, r }) => ({ text: guardText(l.guard), ...(r.actual != null ? { actual: r.actual } : {}) }));
     findings.push({
       checkId: 'lessons-learned',
       instance: inc.key,
@@ -210,7 +219,10 @@ export function lessonsLearned(ctx) {
           ? `"${inc.summary}" (${age} days ago). Lessons the team approved after it:`
           : `"${inc.summary}" (${age} days ago). The postmortem says:`,
       ...(approvedBy(lessons) ? { approvedBy: approvedBy(lessons) } : {}),
+      // written in Flashback within the last day: the panel marks it "New" (closes the write-a-lesson loop visibly)
+      ...(isFresh(approvedBy(lessons)?.at, ctx.now) ? { fresh: true } : {}),
       quotes: lessons.map((l) => l.text),
+      ...(held.length ? { guardsHeld: held } : {}),
       evidence: [ref('incident', inc), ...(reopened ? [ref('incident', reopened.incident)] : []), ...(lessons[0].pageId ? [{ type: 'page', key: lessons[0].pageId, label: lessons[0].pageTitle, url: lessons[0].pageUrl }] : [])],
       // lets the panel offer "Mark built in…" on exactly these lesson lines
       lessonLines: lessons.map((l) => l.raw),

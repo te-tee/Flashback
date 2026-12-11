@@ -55,3 +55,17 @@ test('ask prompt: per verdict, none when ready', () => {
   assert.equal(askPrompt({ verdict: 'ready', issue: { key: 'PAY-62' } }), null);
   assert.equal(askPrompt(null), null);
 });
+
+test('map labels: an incident and its postmortem side by side do not overlap; the outer label moves', async () => {
+  const { layoutLabels } = await import('../ui/src/mapLinks.js');
+  // INC-17 (ring 2) and "Postmortem INC-17" (ring 3) at nearly the same height, 60px apart: both labels under = overlap
+  const nodes = [
+    { id: 'INC-17', kind: 'incident', label: 'INC-17', x: 200, y: 200, angle: Math.PI },
+    { id: 'p1', kind: 'postmortem', label: 'Postmortem INC-17', x: 140, y: 196, angle: Math.PI },
+    { id: 'far', kind: 'incident', label: 'INC-9', x: 500, y: 60, angle: 0 },
+  ];
+  const at = layoutLabels(nodes);
+  assert.deepEqual(at.get('INC-17'), { x: 0, y: 24, anchor: 'middle' });
+  assert.notDeepEqual(at.get('p1'), { x: 0, y: 24, anchor: 'middle' });
+  assert.deepEqual(at.get('far'), { x: 0, y: 24, anchor: 'middle' }, 'a label with room stays under its node');
+});
