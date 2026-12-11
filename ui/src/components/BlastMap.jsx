@@ -141,8 +141,8 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
   const { map, findings } = result;
   const nodes = useMemo(() => buildNodes(result), [result]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  // the compact (timeline) map draws labels at 15px in the same viewBox, so its boxes are wider
-  const labelAt = useMemo(() => layoutLabels(nodes, compact ? { charW: 8.2, lineH: 16 } : undefined), [nodes, compact]);
+  // the compact (timeline) map draws labels at 13px in the same viewBox, so its boxes are wider
+  const labelAt = useMemo(() => layoutLabels(nodes, compact ? { charW: 7.2, lineH: 15 } : undefined), [nodes, compact]);
   const refs = useRef({});
 
   // Remember last statuses so a node that just got fixed or accepted ripples once (ties the actions to the map).

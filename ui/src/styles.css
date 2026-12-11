@@ -220,7 +220,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 
 /* last, so it wins over every animation above */
 /* Release Radar (project page) */
-.radar { max-width: 1200px; padding: 24px 40px 48px; } /* blank layout: the app sets its own page margins */
+.radar { width: 100%; box-sizing: border-box; max-width: 1200px; padding: 24px 40px 48px; } /* blank layout: the app sets its own page margins */
 @media (max-width: 600px) { .radar { padding: 16px 16px 32px; } }
 .radar-intro { margin: 0; }
 .block { display: block; }
@@ -399,7 +399,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-chart { position: relative; user-select: none; touch-action: none; }
 .fb-chart svg { width: 100%; height: auto; display: block; cursor: ew-resize; overflow: visible; }
 .fb-grid { stroke: var(--border); stroke-dasharray: 2 4; }
-.fb-axis { font-size: 10px; fill: var(--subtlest); }
+.fb-axis { font-size: 12px; fill: var(--subtlest); }
 .fb-line { fill: none; stroke-linejoin: round; }
 .fb-line-past { stroke: var(--text); stroke-width: 1.6; }
 .fb-line-future { stroke: var(--border); stroke-width: 1.2; }
@@ -416,10 +416,10 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 @keyframes fb-warn { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.8); } }
 .fb-inc path { fill: var(--neutral-hover); transition: fill 200ms ease; }
 .fb-inc.past path { fill: var(--must-bold); }
-.fb-inc-label { font-size: 10px; font-weight: 600; fill: var(--must); text-anchor: middle; }
+.fb-inc-label { font-size: 12px; font-weight: 600; fill: var(--must); text-anchor: middle; }
 .fb-handle line { stroke: var(--brand); stroke-width: 2; }
 .fb-handle-tag { fill: var(--brand); }
-.fb-handle-date { font-size: 10.5px; font-weight: 600; fill: var(--ds-text-inverse, #fff); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.fb-handle-date { font-size: 11.5px; font-weight: 600; fill: var(--ds-text-inverse, #fff); text-anchor: middle; font-variant-numeric: tabular-nums; }
 .fb-knob { position: absolute; top: 0; width: 44px; height: 100%; transform: translateX(-50%); cursor: ew-resize; border-radius: 8px; }
 .fb-knob:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .fb-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
@@ -511,7 +511,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 /* R3 critique fixes */
 .fb-moments { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: -4px; }
 .fb-jump { font-weight: 600; font-variant-numeric: tabular-nums; }
-.map-compact .node-label { font-size: 15px; }
+.map-compact .node-label { font-size: 13px; }
 .map-compact .area-label { font-size: 16px; }
 .map-compact .change-label { font-size: 14px; }
 .lg-ring { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--brand); }
@@ -523,27 +523,27 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 /* R4 incident family tree */
 .ft { background: var(--raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 .ft-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
-.ft-cols text { font-size: 10.5px; font-weight: 600; fill: var(--subtlest); text-transform: uppercase; letter-spacing: .04em; transform: translateY(12px); }
+.ft-cols text { font-size: 11.5px; font-weight: 600; fill: var(--subtlest); text-transform: uppercase; letter-spacing: .04em; transform: translateY(12px); }
 .ft-node { cursor: pointer; outline: none; transition: opacity 200ms ease; }
 .ft-node rect { fill: var(--sunken); stroke: var(--border); stroke-width: 1; transition: stroke 150ms ease; }
 .ft-node:hover rect { stroke: var(--subtle); }
 .ft-node:focus-visible rect { stroke: var(--focus); stroke-width: 2; }
 .ft-node.active rect { stroke: var(--subtle); }
-.ft-key { font-size: 11.5px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
-.ft-sub { font-size: 10.5px; fill: var(--subtle); }
+.ft-key { font-size: 13px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+.ft-sub { font-size: 12px; fill: var(--subtle); }
 .ft-incident rect { fill: var(--must-bg); stroke: var(--must-bold); }
 .ft-incident .ft-key { fill: var(--must); }
 .ft-lesson .ft-sub { font-style: italic; }
 .ft-learner rect { fill: var(--ds-background-information, #e9f2ff); stroke: var(--brand); }
 .ft-learner.open rect { stroke-width: 2; }
-.ft-none { font-size: 10.5px; fill: var(--subtlest); font-style: italic; }
+.ft-none { font-size: 12px; fill: var(--subtlest); font-style: italic; }
 .ft-edge { fill: none; stroke: var(--subtlest); stroke-width: 1.4; transition: opacity 200ms ease; }
 .ft-edge-cause { stroke: var(--must-bold); }
 .ft-edge-flag { stroke: var(--brand); stroke-width: 1.8; }
 .ft-edge-area { stroke-dasharray: 4 3; stroke-width: 1.4; }
 .ft-arrowhead { fill: var(--subtlest); }
 .ft-loop path { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 1 3; stroke-linecap: round; transition: opacity 200ms ease; }
-.ft-loop text { font-size: 10.5px; fill: var(--subtle); text-anchor: middle; }
+.ft-loop text { font-size: 11.5px; fill: var(--subtle); text-anchor: middle; }
 .ft .dim { opacity: .38; }
 .ft-loop.dim { opacity: .3; }
 .ft-cards { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 8px; }

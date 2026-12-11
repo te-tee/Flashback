@@ -3,6 +3,7 @@ import BlastMap from './BlastMap.jsx';
 import { stateAt, stepFrom, daysWarned, quoteAt } from '../../../src/engine/flashback.js';
 import { parseLessonLine } from '../../../src/engine/guards.js';
 import { call } from '../api.js';
+import { useWidth } from './useWidth.js';
 import { filterCounts } from '../mapLinks.js';
 
 // R2 timeline (R6 noun; was "scrubber"/"seismograph"): the project's history as one line. Releases are ticks under the line, incidents are quakes,
@@ -10,7 +11,7 @@ import { filterCounts } from '../mapLinks.js';
 // only what was known that day: the warning Flashback would have given lights up before the quake.
 // Hand-drawn SVG, no chart dependency. Keyboard: the handle is a slider (←/→ event by event, Shift = a week).
 
-const W = 720;
+const MIN_W = 720; // narrowest layout; wider pages get a wider chart at 1 unit = 1 px (text never grows)
 const H = 196;
 const PAD = 18;
 const BASE = 92; // timeline baseline
@@ -35,7 +36,7 @@ function burst(dx, amp) {
   return -amp * env * Math.sin(dx * 1.25 + 0.6);
 }
 
-function seismoPath(quakes, from = PAD, to = W - PAD) {
+function seismoPath(quakes, from, to) {
   let d = '';
   for (let x = from; x <= to; x += 1.5) {
     const y = BASE + noise(x) * 1.4 + quakes.reduce((s, q) => s + burst(x - q.x, q.amp), 0);
@@ -48,27 +49,28 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
   const start = Date.parse(timeline.start);
   const end = Date.parse(timeline.end);
   const span = Math.max(end - start, DAY);
+  const [chartRef, W] = useWidth(MIN_W);
   const xOf = (ms) => PAD + ((ms - start) / span) * (W - 2 * PAD);
   const tOf = (x) => Math.min(end, Math.max(start, start + ((x - PAD) / (W - 2 * PAD)) * span));
 
   const events = useMemo(() => timeline.events.map((e) => ({ ...e, ms: Date.parse(e.at) })), [timeline]);
   const ships = events.filter((e) => e.type === 'ship');
   const incidents = events.filter((e) => e.type === 'incident');
-  const quakes = useMemo(() => incidents.map((i) => ({ x: xOf(i.ms), amp: i.serious ? 46 : 26 })), [events]); // eslint-disable-line react-hooks/exhaustive-deps
-  const path = useMemo(() => seismoPath(quakes), [quakes]);
-  // Incident labels closer than ~34 units stack upwards so keys never overlap.
+  const quakes = useMemo(() => incidents.map((i) => ({ x: xOf(i.ms), amp: i.serious ? 46 : 26 })), [events, W]); // eslint-disable-line react-hooks/exhaustive-deps
+  const path = useMemo(() => seismoPath(quakes, PAD, W - PAD), [quakes, W]);
+  // Incident labels closer than ~44 px stack upwards so keys never overlap.
   const lift = useMemo(() => {
     const out = {};
     let lastX = -Infinity;
     let level = 0;
     for (const i of incidents) {
       const x = xOf(i.ms);
-      level = x - lastX < 34 ? level + 1 : 0;
-      out[i.key] = level * 12;
+      level = x - lastX < 44 ? level + 1 : 0;
+      out[i.key] = level * 14;
       lastX = x;
     }
     return out;
-  }, [events]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [events, W]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [t, setT] = useState(() => (initialAt ? Math.min(end, Math.max(start, Date.parse(initialAt))) : end)); // R10 deep link
   const [playing, setPlaying] = useState(false);
@@ -227,7 +229,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
         ))}
       </div>
 
-      <div className="fb-chart">
+      <div className="fb-chart" ref={chartRef}>
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} onPointerDown={onDown} onPointerMove={onMove} aria-hidden="true">
           <defs>
             <clipPath id="fb-past"><rect x="0" y="0" width={Math.max(0, hx)} height={H} /></clipPath>

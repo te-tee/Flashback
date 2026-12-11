@@ -1,20 +1,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { familyTree } from '../../../src/engine/flashback.js';
 import { fmtDate } from '../format.js';
+import { useWidth } from './useWidth.js';
 
 // Loop view (R4; R6 noun, was "family tree"): incident → lesson → later flag as one picture. Each row is one incident: the change that caused it, the
 // lesson the team wrote, and the later changes Flashback flagged because of it. When one of those later changes went
 // on to cause an incident itself, a loop-back arc joins it to that incident's row. Hand-drawn SVG; below 600px the
 // same data renders as cards. Select a node to see its whole family; issue keys in the detail open the issue.
 
-const W = 800; // nodes end at 780; the loop-back arcs run down the right margin
-const NODE_W = 160;
+const MIN_W = 800; // narrowest layout: nodes end at 780; the loop-back arcs run down the right margin
+const NODE_W = 160; // widths at MIN_W; a wider chart scales boxes and gaps, never the text (see dims)
 const LESSON_W = 180;
-const NODE_H = 40;
+const NODE_H = 46;
 const GAP_Y = 10; // between stacked learners
 const ROW_GAP = 40; // between families, room for the loop-back arc
 const TOP = 30;
 const COL = { cause: 0, incident: 200, lesson: 400, learner: 620 };
+
+/** Geometry for a chart `width` px wide (viewBox = width, so 1 unit = 1 px): boxes, columns and how much text fits. */
+export function dims(width) {
+  const W = Math.max(MIN_W, Math.round(width));
+  const k = W / MIN_W;
+  return {
+    W,
+    NODE_W: Math.round(NODE_W * k),
+    LESSON_W: Math.round(LESSON_W * k),
+    COL: Object.fromEntries(Object.entries(COL).map(([c, x]) => [c, Math.round(x * k)])),
+    // characters of 12px subtitle text that fit in a box `w` wide (≈6.6 px a character, 11 px padding each side)
+    fit: (w) => Math.max(12, Math.floor((w - 22) / 6.6)),
+  };
+}
 const VERDICT = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready' };
 
 const trunc = (s = '', n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -63,8 +78,8 @@ function Node({ x, y, w = NODE_W, kind, title, sub, label, active, dim, onSelect
     >
       <title>{label}</title>
       <rect width={w} height={NODE_H} rx="7" />
-      <text x="10" y="16" className="ft-key">{title}</text>
-      <text x="10" y="31" className="ft-sub">{sub}</text>
+      <text x="11" y="19" className="ft-key">{title}</text>
+      <text x="11" y="36" className="ft-sub">{sub}</text>
     </g>
   );
 }
@@ -72,7 +87,7 @@ function Node({ x, y, w = NODE_W, kind, title, sub, label, active, dim, onSelect
 const POP_KIND = { cause: 'Change that caused it', incident: 'Incident', lesson: 'What the team learned', ghost: 'No lesson written', learner: 'Flagged later', more: 'Also flagged' };
 
 /** Small card next to the clicked box: what it is, in full, and a way to open it. */
-function Popover({ pop, height, onOpen, onClose }) {
+function Popover({ pop, height, onOpen, onClose, d }) {
   const ref = useRef(null);
   useEffect(() => {
     (ref.current?.querySelector('.ft-pop-open') ?? ref.current?.querySelector('.pop-close'))?.focus();
@@ -87,6 +102,7 @@ function Popover({ pop, height, onOpen, onClose }) {
   }, [pop, onClose]);
   const { kind, f, item } = pop;
   const below = pop.y + NODE_H + 160 < height || pop.y < 120;
+  const { W, COL } = d;
   const left = ((pop.x + pop.w / 2) / W) * 100;
   const tx = pop.x >= COL.learner ? '-80%' : pop.x <= COL.cause ? '-20%' : '-50%';
   const style = below
@@ -218,6 +234,9 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
   const [selected, setSel] = useState(null);
   const [pop, setPop] = useState(null);
   const lastNode = useRef(null);
+  const [chartRef, chartW] = useWidth(MIN_W);
+  const d = dims(chartW);
+  const { W, NODE_W, LESSON_W, COL, fit } = d;
   const closePop = React.useCallback((refocus) => {
     setPop(null);
     if (refocus) lastNode.current?.focus();
@@ -249,7 +268,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
           </p>
         </div>
       </div>
-      <div className="ft-chart">
+      <div className="ft-chart" ref={chartRef}>
         <svg viewBox={`0 0 ${W} ${height}`} role="group" aria-label="The loop: incident, lesson, later flag. Select a node to follow its loop.">
           <defs>
             <marker id="ft-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -290,13 +309,13 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
                 ))}
                 {f.more > 0 && <path className={`ft-edge ft-edge-flag ft-edge-area${dim ? ' dim' : ''}`} d={curve(fromX, r.mid, COL.learner, r.learnerY[f.learners.length] + NODE_H / 2)} markerEnd="url(#ft-arrow)" />}
                 {f.cause ? (
-                  <Node x={COL.cause} y={top} kind="cause" title={f.cause.key} sub={trunc(f.cause.summary, 26)} label={`${f.cause.key} ${f.cause.summary}, caused ${f.incident.key}`} active={on} dim={dim} onSelect={pick('cause', COL.cause, top, NODE_W, f.cause)} />
+                  <Node x={COL.cause} y={top} kind="cause" title={f.cause.key} w={NODE_W} sub={trunc(f.cause.summary, fit(NODE_W))} label={`${f.cause.key} ${f.cause.summary}, caused ${f.incident.key}`} active={on} dim={dim} onSelect={pick('cause', COL.cause, top, NODE_W, f.cause)} />
                 ) : (
                   <text x={COL.cause + 10} y={r.mid + 4} className={`ft-none${dim ? ' dim' : ''}`}>No linked cause</text>
                 )}
-                <Node x={COL.incident} y={top} kind="incident" title={f.incident.key} sub={trunc(f.incident.summary, 26)} label={`Incident ${f.incident.key} ${f.incident.summary}`} active={on} dim={dim} onSelect={pick('incident', COL.incident, top, NODE_W, f.incident)} />
+                <Node x={COL.incident} y={top} kind="incident" title={f.incident.key} w={NODE_W} sub={trunc(f.incident.summary, fit(NODE_W))} label={`Incident ${f.incident.key} ${f.incident.summary}`} active={on} dim={dim} onSelect={pick('incident', COL.incident, top, NODE_W, f.incident)} />
                 {hasLesson ? (
-                  <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson" title="Lesson" sub={`“${trunc(f.lesson.text, 28)}”`} label={`Lesson from ${f.incident.key}: ${f.lesson.text}`} active={on} dim={dim} onSelect={pick('lesson', COL.lesson, top, LESSON_W)} />
+                  <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson" title="Lesson" sub={`“${trunc(f.lesson.text, fit(LESSON_W) - 2)}”`} label={`Lesson from ${f.incident.key}: ${f.lesson.text}`} active={on} dim={dim} onSelect={pick('lesson', COL.lesson, top, LESSON_W)} />
                 ) : anyLearner ? (
                   <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson ghost" title="No lesson written" sub="area broke, so flagged" label={`${f.incident.key}: no lesson written; later changes were flagged because the area broke`} active={on} dim={dim} onSelect={pick('ghost', COL.lesson, top, LESSON_W)} />
                 ) : (
@@ -306,6 +325,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
                   <Node
                     x={COL.learner}
                     y={r.learnerY[f.learners.length]}
+                    w={NODE_W}
                     kind="learner more"
                     title={`+${f.more} more`}
                     sub="area broke, so flagged"
@@ -322,7 +342,8 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
                     y={r.learnerY[i]}
                     kind={l.open ? 'learner open' : 'learner'}
                     title={l.open ? `${l.key} · open` : l.key}
-                    sub={trunc(l.summary, 26)}
+                    w={NODE_W}
+                    sub={trunc(l.summary, fit(NODE_W))}
                     label={`${l.key} ${l.summary}, flagged because of ${f.incident.key}${l.open ? ', still open' : ''}`}
                     active={on}
                     dim={dim}
@@ -347,7 +368,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
             );
           })}
         </svg>
-        {pop && <Popover pop={pop} height={height} onOpen={onOpen} onClose={closePop} />}
+        {pop && <Popover pop={pop} height={height} onOpen={onOpen} onClose={closePop} d={d} />}
       </div>
       <ul className="ft-cards">
         {tree.families.map((f) => (
