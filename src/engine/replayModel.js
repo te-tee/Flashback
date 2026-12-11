@@ -5,7 +5,7 @@ import { asOf } from './context.js';
 import { checkChange, DEFAULT_CONFIG } from './checkChange.js';
 import { evaluate, acceptedOutcomes, OUTCOME_DAYS, whatIfWindows } from './eval.js';
 import { buildTrend, lastRelease } from './trend.js';
-import { buildTimeline, snapshotOf, learnedFromFindings } from './flashback.js';
+import { buildTimeline, snapshotOf, learnedFromFindings, knowledgeOf } from './flashback.js';
 import { replayIncident, summariseReplays } from './replay.js';
 import { replayRow } from './radar.js';
 
@@ -41,6 +41,8 @@ export function shipPoint({ key, summary = null, releasedAt, entries = [], ctx =
     learnedFrom: past ? learnedFromFindings(past.findings) : [],
     // R4 what-if: which checks fire as of the release day at each recent-incident window (ids only, small)
     fired: ctxAt ? whatIfGrid(ctxAt) : null,
+    // R11: what is known about the area today, dated (merged per area into the timeline, not kept per ship)
+    knowledge: knowledgeOf(ctx),
     synthetic,
   };
 }

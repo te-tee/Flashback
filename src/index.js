@@ -3,7 +3,7 @@ import { releaseGate } from './engine/gate.js';
 import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey } from './service.js';
 import { runNextStep, seedStatus } from './seed/seed.js';
 import { getConfig } from './store.js';
-import { radarChanges, radarLedger, radarReplay } from './radar.js';
+import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
 import { runAsApp, runAsUser } from './data/http.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons } from './lessons.js';
@@ -48,6 +48,7 @@ resolver.define('seedNext', safe(async (req) => runNextStep({ restart: !!req.pay
 resolver.define('radarChanges', safe(async (req) => radarChanges(projectKeyOf(req))));
 resolver.define('radarLedger', safe(async (req) => radarLedger(projectKeyOf(req))));
 resolver.define('radarReplay', safe(async (req) => radarReplay(projectKeyOf(req), { refresh: !!req.payload?.refresh })));
+resolver.define('pageTextAt', safe(async (req) => pageTextAt(req.payload?.pageIds, req.payload?.at)));
 resolver.define('getConfig', safe(async () => getConfig()));
 resolver.define('runbookByline', safe(async (req) => runbookByline(req.context?.extension?.content?.id)));
 // Admin-only resolvers: jira:adminPage is only rendered for Jira admins; refuse calls from any other module.

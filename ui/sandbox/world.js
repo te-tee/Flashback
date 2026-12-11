@@ -430,6 +430,8 @@ export function createResolvers(world) {
       const { replays, skipped } = replayRows(pairs, ctxOf, (k) => world.issues.get(k)?.releasedAt ?? null);
       return assembleReplay({ pairs, ships, replays, skipped, config: world.config, limit: 25 });
     },
+    // R11: sandbox pages have one version, written when the sandbox opened, so every text is "as of today" (as in Jira)
+    pageTextAt: ({ pageIds }) => Object.fromEntries((Array.isArray(pageIds) ? pageIds : []).slice(0, 6).map((id) => [String(id), { status: 'today' }])),
   };
   return r;
 }

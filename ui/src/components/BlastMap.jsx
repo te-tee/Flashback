@@ -69,7 +69,7 @@ export function buildNodes(result) {
 
   // ring 2, what broke: incidents
   const broke = placeRing(
-    map.incidents.map((i) => ({ id: i.key, kind: 'incident', label: i.key, title: i.summary, open: `/browse/${i.key}`, parent: CENTER })),
+    map.incidents.map((i) => ({ id: i.key, kind: 'incident', label: i.key, title: i.summary, open: `/browse/${i.key}`, parent: CENTER, ...(i.later ? { later: i.at } : {}) })),
     'broke',
     -Math.PI / 2,
   );
@@ -82,7 +82,7 @@ export function buildNodes(result) {
       const inc = p.incidentKey ?? p.title.match(/[A-Z][A-Z0-9]+-\d+/)?.[0];
       const onMap = inc && angleOf.has(inc);
       const k = onMap ? (pmCount.set(inc, (pmCount.get(inc) ?? 0) + 1), pmCount.get(inc) - 1) : 0;
-      return { id: p.id, kind: p.kind ?? 'page', label: pageLabel(p), title: p.title, url: p.url, parent: onMap ? inc : CENTER, want: onMap ? angleOf.get(inc) + 0.3 + k * MIN_GAP : null };
+      return { id: p.id, kind: p.kind ?? 'page', label: pageLabel(p), title: p.title, url: p.url, parent: onMap ? inc : CENTER, want: onMap ? angleOf.get(inc) + 0.3 + k * MIN_GAP : null, ...(p.later ? { later: p.at } : {}) };
     }),
     'learned',
     Math.PI / 2,
@@ -216,7 +216,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
     // Roving tabindex: one Tab stop for the whole map, arrows move inside it.
     tabIndex: (selected ? selected === n.id : i === 0) ? 0 : -1,
     'aria-pressed': selected === n.id,
-    'aria-label': `${KIND[n.kind] ?? 'Item'} ${n.label}: ${STATUS[n.status]}. ${findingsForNode(n.id, findings).length} ${findingsForNode(n.id, findings).length === 1 ? 'finding' : 'findings'}.`,
+    'aria-label': `${KIND[n.kind] ?? 'Item'} ${n.label}: ${n.later ? `learned later, ${fmtDay(n.later)}` : STATUS[n.status]}. ${findingsForNode(n.id, findings).length} ${findingsForNode(n.id, findings).length === 1 ? 'finding' : 'findings'}.`,
     onClick: (e) => {
       e.stopPropagation();
       stopTour();
@@ -281,7 +281,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           {nodes.slice(1).map((n, j) => (
             // Position on the outer <g>, animation on the inner one: the CSS `pop` transform would otherwise
             // replace the SVG translate and stack every node at (0,0).
-            <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}`}>
+            <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
               {changed.has(n.id) && <circle key={`rip-${n.status}`} r="10" className={`ripple ripple-${n.status}`} />}
               <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
                 <circle r="16" className="hit" />
@@ -331,11 +331,13 @@ function Popover({ node, findings, onClose }) {
   return (
     <div className="popover" style={style} role="region" aria-label={`${KIND[node.kind]} ${node.label}`}>
       <div className="pop-head">
-        <span className={`pop-kind st-text-${node.status}`}>{KIND[node.kind]} · {STATUS[node.status]}</span>
+        <span className={`pop-kind st-text-${node.status}`}>{KIND[node.kind]} · {node.later ? 'Learned later' : STATUS[node.status]}</span>
         <button className="pop-close" onClick={onClose} aria-label="Close">×</button>
       </div>
       <div className="pop-title">{node.kind === 'center' ? `${node.label} ${node.title ?? ''}` : node.title}</div>
-      {node.seal ? (
+      {node.later ? (
+        <p className="muted small">Not known yet on this date: {node.kind === 'incident' ? 'happened' : 'written or reviewed'} {fmtDay(node.later)}.</p>
+      ) : node.seal ? (
         <div className="pop-seal">
           {node.seal.reason && <blockquote className="receipt-reason">“{node.seal.reason}”</blockquote>}
           <p className="muted small">Decision record · <span className="mention">@{node.seal.byName ?? 'unknown'}</span> · {fmtDay(node.seal.at)}. Signed in the ledger.</p>

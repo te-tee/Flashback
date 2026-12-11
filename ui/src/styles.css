@@ -643,3 +643,13 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .receipt-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 8px; }
 .receipt-head p { margin: 0; }
 .receipt-lessons { margin: 0; padding-left: 18px; }
+
+/* R11 known then · known now: what the team couldn't have known on the cursor date is greyed, never hidden */
+.node-pos.later { opacity: .32; filter: grayscale(1); }
+.node-pos.later .node-label { font-style: italic; }
+.fb-known { display: block; text-transform: none; letter-spacing: normal; font-weight: 400; margin-top: 2px; }
+.fb-quote-note { font-style: normal; font-size: 11px; color: var(--subtle); }
+.fb-later { margin-top: 8px; opacity: .6; }
+.fb-later ul { margin: 2px 0 0; padding-left: 18px; }
+.fb-later li { font-style: italic; }
+.fb-later p { margin: 0; }

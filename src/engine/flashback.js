@@ -35,6 +35,56 @@ export function snapshotOf(ctxAt, result) {
   };
 }
 
+// R11 known then · known now: everything Flashback knows today about an area, each item dated by when it became
+// knowable (same rules as asOf: an incident when it happened, a lesson when written or else at its incident, a page when
+// created or last reviewed). The scrubber splits it at the cursor date.
+const MAX_KNOW = { incidents: 30, lessons: 30, pages: 20 };
+const CLIP = 220;
+const clip = (s) => (s && s.length > CLIP ? `${s.slice(0, CLIP - 1)}…` : s);
+const later = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
+
+/** Dated knowledge of one change's area, from the live (today) context. */
+export function knowledgeOf(ctx) {
+  if (!ctx?.area) return null;
+  const incidentAt = new Map((ctx.incidents ?? []).map((i) => [i.key, i.occurredAt]));
+  return {
+    incidents: (ctx.incidents ?? []).filter((i) => i.occurredAt).map(({ key, summary, serious, occurredAt }) => ({ key, summary, serious: !!serious, at: occurredAt })),
+    lessons: (ctx.lessons ?? [])
+      .map((l) => ({ incidentKey: l.incidentKey, text: clip(l.text), pageId: l.pageId ?? null, at: l.writtenAt ?? incidentAt.get(l.incidentKey) ?? null }))
+      .filter((l) => l.at && l.text),
+    pages: (ctx.pages ?? [])
+      .map((p) => ({ id: p.id, title: p.title, kind: p.kind, url: p.url ?? null, incidentKey: p.incidentKey ?? null, at: later(!p.reviewedFromText ? p.createdAt : null, p.lastReviewedAt) }))
+      .filter((p) => p.at),
+  };
+}
+
+/** One knowledge list per area from every ship's `knowledge` (deduped, oldest first, capped). */
+export function mergeKnowledge(ships) {
+  const out = {};
+  for (const s of ships) {
+    if (!s.area || !s.knowledge) continue;
+    const k = (out[s.area] ??= { incidents: new Map(), lessons: new Map(), pages: new Map() });
+    for (const i of s.knowledge.incidents) k.incidents.set(i.key, i);
+    for (const l of s.knowledge.lessons) k.lessons.set(`${l.incidentKey}|${l.text}`, l);
+    for (const p of s.knowledge.pages) k.pages.set(p.id, p);
+  }
+  const byAt = (a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  return Object.fromEntries(
+    Object.entries(out).map(([area, k]) => [area, Object.fromEntries(Object.entries(k).map(([type, m]) => [type, [...m.values()].sort(byAt).slice(-MAX_KNOW[type])]))]),
+  );
+}
+
+/** Split an area's knowledge at `t`: what was knowable that day, and what was learned after. */
+export function knowledgeAt(knowledge, t) {
+  const empty = { incidents: [], lessons: [], pages: [] };
+  if (!knowledge) return { knownThen: empty, learnedLater: empty, known: { then: 0, now: 0 } };
+  const split = (pick) => Object.fromEntries(Object.keys(empty).map((type) => [type, (knowledge[type] ?? []).filter((x) => pick(x.at <= t))]));
+  const knownThen = split((past) => past);
+  const learnedLater = split((past) => !past);
+  const count = (k) => k.incidents.length + k.lessons.length + k.pages.length;
+  return { knownThen, learnedLater, known: { then: count(knownThen), now: count(knownThen) + count(learnedLater) } };
+}
+
 /**
  * One sorted list of ship and incident events.
  * @param ships   shippedPoints(): { key, summary, releasedAt, verdict, source, area, areaIncidents, snapshot? }
@@ -95,6 +145,7 @@ export function buildTimeline(ships, replays, { now } = {}) {
     start: new Date(Date.parse(first) - pad).toISOString(),
     end,
     events,
+    knowledge: mergeKnowledge(ships), // R11: per area, dated, split at the cursor by stateAt
   };
 }
 
@@ -113,6 +164,8 @@ export function stateAt(timeline, t) {
     causedTotal: caused.length,
     // incidents no shipped change is linked to as cause: on the timeline for context, never in the score
     uncaused: incidentsSoFar.filter((e) => e.caught === null).map((e) => e.key),
+    // R11: the last release's area, split at `t` (knownThen lit, learnedLater greyed, counter "known then N · known now M")
+    ...knowledgeAt(ship?.area ? timeline.knowledge?.[ship.area] : null, t),
   };
 }
 
@@ -136,6 +189,9 @@ export function fitResult(result, maxBytes = 200 * 1024) {
   const size = () => JSON.stringify(result).length;
   const withSnap = (result.timeline?.events ?? []).filter((e) => e.snapshot);
   while (withSnap.length && size() > maxBytes) withSnap.shift().snapshot = null;
+  // R11: still too big → keep the dates (counter stays right), drop lesson text oldest first
+  const lessons = Object.values(result.timeline?.knowledge ?? {}).flatMap((k) => k.lessons ?? []);
+  while (lessons.length && size() > maxBytes) lessons.shift().text = null;
   return result;
 }
 
@@ -198,4 +254,27 @@ export function familyTree(timeline, openChanges = []) {
     lessonsUsed: families.filter((f) => f.lesson).length,
     openFlagged: new Set(families.flatMap((f) => f.learners.filter((l) => l.open).map((l) => l.key))).size,
   };
+}
+
+/**
+ * R11: the page version that was current at `t`, from a Confluence versions list ({ number, createdAt }, any order).
+ * null when the page had no version yet (its text can only be shown "as of today").
+ */
+export function versionAt(versions = [], t) {
+  return [...versions].filter((v) => v?.createdAt && v.createdAt <= t).sort((a, b) => b.number - a.number)[0] ?? null;
+}
+
+/**
+ * A quoted lesson as the page read at the cursor: same position in that version's lesson list. `then` is null when that
+ * version doesn't have the lesson yet; `asOfToday` when no version from that date is known.
+ * @param quote       today's lesson text
+ * @param todayLines  today's lessons of the page, in order
+ * @param pageAt      { status: 'version'|'current'|'today', lessons?: string[], number?, createdAt? } or undefined
+ */
+export function quoteAt(quote, todayLines = [], pageAt) {
+  if (!pageAt || pageAt.status === 'today') return { text: quote, asOfToday: true };
+  if (pageAt.status === 'current') return { text: quote, version: pageAt.number, since: pageAt.createdAt };
+  const i = todayLines.indexOf(quote);
+  const then = i >= 0 ? (pageAt.lessons ?? [])[i] ?? null : null;
+  return { text: then ?? quote, version: pageAt.number, since: pageAt.createdAt, changed: then !== null && then !== quote, missing: then === null };
 }

@@ -1,6 +1,8 @@
 import { runCheck } from './service.js';
 import { gatherContext, searchJql, jqlQuote, SYNTH, findIncidents } from './data/gather.js';
-import { jira, route } from './data/http.js';
+import { jira, confluence, route } from './data/http.js';
+import { versionAt } from './engine/flashback.js';
+import { extractLessons } from './engine/lessons.js';
 import { getConfig, getReplayCache, setReplayCache, verifiedLedger } from './store.js';
 import { LEDGER_PROP } from './engine/ledger.js';
 import { replayIncident } from './engine/replay.js';
@@ -135,7 +137,7 @@ async function shippedPoints(projectKey, ctxOf) {
 export async function radarReplay(projectKey, { refresh = false } = {}) {
   if (!refresh) {
     const cached = await getReplayCache(projectKey);
-    if (cached?.evaluation?.whatIf && cached?.timeline) return cached; // older caches lack the scorecard / timeline / what-if: rebuild once
+    if (cached?.evaluation?.whatIf && cached?.timeline?.knowledge) return cached; // older caches lack the scorecard / timeline / what-if / R11 knowledge: rebuild once
   }
   // one gatherContext per change, shared by the replay and the trend
   const ctxs = new Map();
@@ -151,4 +153,35 @@ export async function radarReplay(projectKey, { refresh = false } = {}) {
   const result = fitResult(assembleReplay({ pairs, ships, replays, skipped, config, limit: MAX_SHIPS }));
   await setReplayCache(projectKey, result);
   return result;
+}
+
+const MAX_PAGES_AT = 6;
+
+/**
+ * R11: how each page read at `at` (the scrubber's cursor). Confluence v2 versions API; asUser, so only pages the viewer
+ * can read. A page with no version from that date comes back as "today" and the UI labels its text that way.
+ */
+export async function pageTextAt(pageIds, at) {
+  const t = new Date(at);
+  if (Number.isNaN(t.getTime())) throw new Error('Invalid date');
+  const iso = t.toISOString();
+  const ids = [...new Set((Array.isArray(pageIds) ? pageIds : []).map(String))].filter((id) => /^\d{1,20}$/.test(id)).slice(0, MAX_PAGES_AT);
+  const out = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const res = await confluence.get(route`/wiki/api/v2/pages/${id}/versions?limit=50&sort=-modified-date`);
+        const versions = (res?.results ?? []).map((v) => ({ number: v.number, createdAt: v.createdAt }));
+        const v = versionAt(versions, iso);
+        if (!v) return [id, { status: 'today' }];
+        const latest = Math.max(...versions.map((x) => x.number));
+        if (v.number === latest) return [id, { status: 'current', number: v.number, createdAt: v.createdAt }];
+        const page = await confluence.get(route`/wiki/api/v2/pages/${id}?version=${v.number}&body-format=storage`);
+        return [id, { status: 'version', number: v.number, createdAt: v.createdAt, lessons: extractLessons(page?.body?.storage?.value ?? '') }];
+      } catch (e) {
+        console.warn('page version lookup failed', id, e.message);
+        return [id, { status: 'today' }];
+      }
+    }),
+  );
+  return Object.fromEntries(out);
 }
