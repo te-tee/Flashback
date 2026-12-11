@@ -6,11 +6,16 @@ import { createWorld, createResolvers } from '../ui/sandbox/world.js';
 const fresh = () => createResolvers(createWorld(Date.parse('2026-12-03T10:00:00Z')));
 const ids = (r) => r.findings.map((f) => `${f.id}/${f.level}`);
 
-test('sandbox: hero TIX-61 is blocked with 1 must-fix + 4 to review, signed acks verify', () => {
+test('sandbox: hero TIX-61 is blocked, the broken lesson first (3 vs ≥ 5), signed acks verify', () => {
   const r = fresh();
   const c = r.getCheck({ issueKey: 'TIX-61' });
   assert.equal(c.verdict, 'blocked');
-  assert.deepEqual(ids(c), ['owner-not-involved/must', 'lessons-learned:INC-19/should', 'lessons-learned:INC-17/should', 'area-broke-before/should', 'stale-runbook/should']);
+  assert.deepEqual(ids(c), ['lesson-broken:INC-19/must', 'owner-not-involved/must', 'lessons-learned:INC-17/should', 'area-broke-before/should', 'stale-runbook/should']);
+  const hero = c.findings[0];
+  assert.equal(hero.title, 'seat_hold_minutes = 3 breaks the lesson from INC-19 (needs ≥ 5)');
+  assert.equal(hero.guard.matched, 'seat_hold_minutes = 3');
+  // R8 built in: INC-17's "5% rollout" lesson is built in by the rollout-switch change (h8), so only the load-test lesson is quoted
+  assert.deepEqual(c.findings.find((f) => f.id === 'lessons-learned:INC-17').quotes, ['Any change to seat availability must be load-tested at on-sale traffic before release.']);
   assert.equal(c.integrity.status, 'ok');
   assert.equal(c._ctx, undefined); // internal context never reaches the UI
 });
@@ -37,11 +42,15 @@ test('sandbox: one-click fix and accepting a risk change the verdict; blocked ch
   assert.equal(r.markReleased({ issueKey: 'TIX-61' }).released, false);
   const fixed = r.fixFinding({ issueKey: 'TIX-61', findingId: 'owner-not-involved' });
   assert.match(fixed.fixed, /reviewer/);
-  assert.equal(fixed.verdict, 'care');
+  assert.equal(fixed.verdict, 'blocked', 'the broken lesson still blocks');
+  const set = r.fixFinding({ issueKey: 'TIX-61', findingId: 'lesson-broken:INC-19' });
+  assert.equal(set.fixed, 'Set seat_hold_minutes from 3 to 5 in the description');
+  assert.equal(set.verdict, 'care');
+  assert.ok(set.findings.some((f) => f.id === 'lessons-learned:INC-19'), 'guard kept → the lesson is still shown to review');
   const acked = r.acknowledgeFinding({ issueKey: 'TIX-61', findingId: 'stale-runbook', reason: 'Runbook reviewed in standup today' });
   assert.equal(acked.acceptedRisks.length, 1);
   assert.throws(() => r.acknowledgeFinding({ issueKey: 'TIX-61', findingId: 'stale-runbook', reason: 'no' }), /at least 5/);
-  assert.equal(r.radarLedger().filter((e) => e.issueKey === 'TIX-61').length, 2); // fix + ack, both recorded
+  assert.equal(r.radarLedger().filter((e) => e.issueKey === 'TIX-61').length, 3); // 2 fixes + ack, all recorded
 });
 
 test('sandbox: lessons written on INC-21 are quoted on TIX-61 straight away (learning loop)', () => {
@@ -69,6 +78,34 @@ test('sandbox: the 2 incidents with no causing release are listed, not scored (7
 
 test('sandbox: several fixes in a row all succeed (each one appends to the same ledger)', () => {
   const r = fresh();
-  for (const id of ['area-broke-before', 'owner-not-involved', 'stale-runbook', 'lessons-learned:INC-19']) assert.ok(r.fixFinding({ issueKey: 'TIX-61', findingId: id }).fixed);
+  for (const id of ['area-broke-before', 'owner-not-involved', 'stale-runbook', 'lesson-broken:INC-19', 'lessons-learned:INC-19']) assert.ok(r.fixFinding({ issueKey: 'TIX-61', findingId: id }).fixed);
   assert.equal(r.getCheck({ issueKey: 'TIX-61' }).verdict, 'care'); // INC-17's lesson is still to review
+});
+
+test('sandbox: mark a lesson built in → it stops flagging; a non-Done change or wrong project is refused', () => {
+  const r = fresh();
+  const before = r.getCheck({ issueKey: 'TIX-61' });
+  const f = before.findings.find((x) => x.id === 'lessons-learned:INC-17');
+  assert.deepEqual(f.lessonLines.length, 1);
+  assert.throws(() => r.markBuiltIn({ issueKey: 'TIX-61', findingId: f.id, changeKey: 'TIX-63' }), /isn't done/);
+  assert.throws(() => r.markBuiltIn({ issueKey: 'TIX-61', findingId: f.id, changeKey: 'INC-19' }), /not found/);
+  const done = [...Array(80).keys()].map((n) => `TIX-${n}`).find((k) => { try { return r.getCheck({ issueKey: k }).issue.statusCategory === 'done'; } catch { return false; } });
+  assert.ok(done, 'a Done change exists in the fixture');
+  const after = r.markBuiltIn({ issueKey: 'TIX-61', findingId: f.id, changeKey: done });
+  assert.match(after.builtIn, new RegExp(`Marked 1 lesson from INC-17 as built in by ${done}`));
+  assert.ok(!after.findings.some((x) => x.id === 'lessons-learned:INC-17'));
+  assert.ok(r.radarLedger().length >= 2);
+});
+
+test('sandbox: pinging a blocker records it; the card then shows "pinged" instead of the button (no spam)', () => {
+  const r = fresh();
+  const before = r.getCheck({ issueKey: 'TIX-63' }).findings.find((f) => f.checkId === 'unfinished-dependency');
+  assert.deepEqual(before.waitsFor.length, 1);
+  assert.match(before.fix.label, /^Ping TIX-\d+'s assignee$/);
+  assert.equal(before.fixCooling, undefined);
+  const res = r.fixFinding({ issueKey: 'TIX-63', findingId: 'unfinished-dependency' });
+  const after = res.findings.find((f) => f.checkId === 'unfinished-dependency');
+  assert.equal(res.verdict, 'blocked', 'a ping does not clear the dependency');
+  assert.equal(after.fixCooling, true);
+  assert.match(after.lastFix.detail, /^Pinged the assignee of TIX-\d+/);
 });

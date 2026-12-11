@@ -38,8 +38,11 @@ export const INCIDENTS = [
   { id: 'i-stuck', area: tickets, daysAgo: 70, hours: 6, priority: 'Highest', summary: '4,000 fans had no QR tickets for 6 hours', causedBy: 'c-batch',
     lessons: ['Nightly ticket jobs must page on-call when the dead-letter queue is not empty.', 'Document manual re-run steps in the e-tickets runbook.'] },
   { id: 'i-double', area: core, daysAgo: 40, hours: 4, priority: 'Highest', summary: 'Same seat sold to two fans: 312 duplicate tickets at the gate', causedBy: 'c-replay',
-    lessons: ['Any change to seat-hold timing must re-check the hold is still unpaid before the seat goes back on sale (lock by order id).', 'Load-test seat holds at on-sale traffic before release.'] },
+    // R8: the first lesson carries a guard, so the hero (seat_hold_minutes = 3) breaks it concretely
+    lessons: ['Any change to seat-hold timing must re-check the hold is still unpaid before the seat goes back on sale (lock by order id). — guard: seat_hold_minutes >= 5', 'Load-test seat holds at on-sale traffic before release.'] },
   { id: 'i-jpy', area: tickets, daysAgo: 15, hours: 1, priority: 'High', summary: 'Tickets showed the wrong start time for Tokyo shows', causedBy: 'c-round',
+    // R10: left unlinked for the live moment. Link it "is caused by" c-round and Flashback posts the receipt.
+    linkLive: true,
     lessons: ['Date and time changes need test cases for venues outside UTC (Tokyo, Sydney).'] },
   // Learning loop: resolved last week, nobody has written the lessons yet. Caused by no TIX change, so Replay and the
   // risk trend don't move. Write its lessons in the incident panel and the hero change (booking) quotes them.
@@ -53,7 +56,7 @@ export const INCIDENTS = [
 export const HISTORY = [
   [core, 'Add Apple Pay to ticket checkout', 196], [core, 'Log seat-hold expiry events', 182], [core, 'Retry DNS lookups for the payment provider', 168],
   [tickets, 'Ticket confirmation email template', 154], [tickets, 'Add tickets to Apple and Google Wallet', 140], [quiet, 'Redesign artist page header', 112],
-  [quiet, 'Dark mode for event pages', 98], [quiet, 'Fix focus ring on "Get tickets" button', 84], [core, 'Limit ticket purchases to 6 per fan', 105],
+  [quiet, 'Dark mode for event pages', 98], [quiet, 'Fix focus ring on "Get tickets" button', 84], [core, 'Add a 5% rollout switch for seat changes', 105],
   [tickets, 'Transfer tickets to a friend', 56], [quiet, 'Localise price formatting', 28], [core, 'Remove legacy v1 booking endpoint', 33],
 ];
 
@@ -66,7 +69,7 @@ export const DEMO_CHANGES = [
     id: 'hero',
     area: core,
     summary: 'Shorten seat hold from 10 to 3 minutes before Friday\'s stadium on-sale',
-    description: 'Fans hold seats too long during big on-sales. Cut the seat hold to 3 minutes so seats return to sale faster.\n\nRollback: set feature flag seat_hold_minutes back to 10.',
+    description: 'Fans hold seats too long during big on-sales. Cut the seat hold to 3 minutes so seats return to sale faster.\n\nseat_hold_minutes = 3\n\nRollback: set feature flag seat_hold_minutes back to 10.',
     hero: true,
   },
   {
@@ -119,5 +122,12 @@ export function postmortemBody(inc, key) {
 // which it did not cause. Only the ledger changes: Replay and the risk trend stay as they are.
 export const ACCEPTED_RISKS = [
   { change: 'c-round', check: 'area-broke-before', daysBeforeRelease: 2, reason: '[demo] It only changes how the time is displayed; support will watch for confused fans after release.' },
-  { change: 'h11', check: 'area-broke-before', daysBeforeRelease: 1, reason: '[demo] The v1 booking endpoint has had no traffic for months; removing it is low risk.' },
+  // `plan` (R7 spike, sandbox only): the pre-mortem plan signed with it, so the hero's INC-19 warning offers it for reuse
+  { change: 'h11', check: 'area-broke-before', daysBeforeRelease: 1, reason: '[demo] The v1 booking endpoint has had no traffic for months; removing it is low risk.', plan: '[demo] Duplicate-seat alert on the booking dashboard → put the v1 endpoint back behind its release flag.' },
+];
+
+// R8 built in: lessons a shipped change now enforces, marked a few days ago (after the area's latest incident, so they
+// stay quiet). i-sdk's "5% rollout" lesson is built in by h8; the hero then quotes only the load-test lesson for INC-17.
+export const BUILT_IN = [
+  { incident: 'i-sdk', lesson: 1, change: 'h8', daysAgo: 3, note: '[demo] Seat changes now ship behind the 5% rollout switch.' },
 ];

@@ -1,5 +1,6 @@
 import { jira, route } from './data/http.js';
-import { textToAdf, mentionAdf } from './data/adf.js';
+import { textToAdf, mentionAdf, replaceFirstText } from './data/adf.js';
+import { replaceValue } from './engine/guards.js';
 
 // One-click fixes. The resolver re-runs the engine and passes the server-side finding here, so a client
 // can never ask us to perform an arbitrary action, only the fix the engine itself proposed.
@@ -44,6 +45,7 @@ export async function applyFix(ctx, finding) {
       return `Created ${created.key}: ${fix.payload.summary}`;
     }
     case 'ping': {
+      const done = [];
       for (const key of fix.payload.keys) {
         const dep = await jira.get(route`/rest/api/3/issue/${key}?fields=assignee`);
         const a = dep.fields.assignee;
@@ -51,9 +53,22 @@ export async function applyFix(ctx, finding) {
           ? mentionAdf(a.accountId, a.displayName, `${issue.key} is waiting on this issue to ship.`)
           : textToAdf(`${issue.key} is waiting on this issue to ship.`);
         await jira.post(route`/rest/api/3/issue/${key}/comment`, { body });
+        done.push(a ? `${a.displayName} on ${key}` : `${key} (no assignee, comment left)`);
       }
-      return `Pinged assignees of ${fix.payload.keys.join(', ')}`;
+      return `Pinged ${done.join(', ')}`;
     }
+    case 'set-value': {
+      // R8: change only the guarded number in the description; refuse if the line is no longer there as written
+      const { key, from, to } = fix.payload;
+      const res = await jira.get(route`/rest/api/3/issue/${issue.key}?fields=description`);
+      const next = replaceFirstText(res.fields?.description, (t) => replaceValue(t, key, to));
+      if (!next) throw Object.assign(new Error(`Couldn't find "${key} = ${from}" in the description any more. Edit it by hand.`), { user: true });
+      await jira.put(route`/rest/api/3/issue/${issue.key}`, { fields: { description: next } });
+      return `Set ${key} from ${from} to ${to} in the description`;
+    }
+    case 'add-label':
+      await jira.put(route`/rest/api/3/issue/${issue.key}`, { update: { labels: [{ add: fix.payload.label }] } });
+      return `Added label ${fix.payload.label}`;
     default:
       throw new Error('This finding has no automatic fix');
   }

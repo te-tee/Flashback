@@ -36,7 +36,8 @@ test('buildTimeline: an incident with no shipped cause is context only (caught =
 
 test('stateAt: last ship before t and a running catch count over caused incidents only', () => {
   const t = buildTimeline(ships, replays, { now: d(80) });
-  assert.deepEqual(stateAt(t, d(0)), { ship: null, lastIncident: null, incidents: 0, caught: 0, causedTotal: 0, uncaused: [] });
+  const empty = { incidents: [], lessons: [], pages: [] };
+  assert.deepEqual(stateAt(t, d(0)), { ship: null, lastIncident: null, incidents: 0, caught: 0, causedTotal: 0, uncaused: [], knownThen: empty, learnedLater: empty, known: { then: 0, now: 0 } });
   const mid = stateAt(t, d(51));
   assert.equal(mid.ship.key, 'TIX-4');
   assert.equal(mid.caught, 0);

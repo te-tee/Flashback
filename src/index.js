@@ -1,9 +1,9 @@
 import Resolver from '@forge/resolver';
 import { releaseGate } from './engine/gate.js';
-import { runCheck, publicResult, fixFinding, acknowledgeFinding, markReleased, getLedger, assertIssueKey } from './service.js';
+import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey } from './service.js';
 import { runNextStep, seedStatus } from './seed/seed.js';
 import { getConfig } from './store.js';
-import { radarChanges, radarLedger, radarReplay } from './radar.js';
+import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
 import { runAsApp, runAsUser } from './data/http.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons } from './lessons.js';
@@ -31,13 +31,15 @@ const safe = (fn) => async (req) => {
     return { ok: true, data: await fn(req) };
   } catch (e) {
     console.error(e);
-    return { ok: false, error: e.message ?? String(e) };
+    // `user`: the person can fix it (bad input, stale state); the panel shows the sentence instead of "Jira may be slow"
+    return { ok: false, error: e.message ?? String(e), ...(e.user ? { user: true } : {}) };
   }
 };
 
 resolver.define('getCheck', safe(async (req) => publicResult(await runCheck(issueKeyOf(req)))));
 resolver.define('fixFinding', safe(async (req) => fixFinding(issueKeyOf(req), String(req.payload.findingId), req.context.accountId)));
 resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(issueKeyOf(req), String(req.payload.findingId), req.payload.reason, req.context.accountId)));
+resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
 resolver.define('saveLessons', safe(async (req) => saveLessons(issueKeyOf(req), req.payload?.items, req.context.accountId)));
 resolver.define('getLedger', safe(async (req) => getLedger(req.payload?.issueKey ? assertIssueKey(req.payload.issueKey) : issueKeyOf(req))));
@@ -46,6 +48,7 @@ resolver.define('seedNext', safe(async (req) => runNextStep({ restart: !!req.pay
 resolver.define('radarChanges', safe(async (req) => radarChanges(projectKeyOf(req))));
 resolver.define('radarLedger', safe(async (req) => radarLedger(projectKeyOf(req))));
 resolver.define('radarReplay', safe(async (req) => radarReplay(projectKeyOf(req), { refresh: !!req.payload?.refresh })));
+resolver.define('pageTextAt', safe(async (req) => pageTextAt(req.payload?.pageIds, req.payload?.at)));
 resolver.define('getConfig', safe(async () => getConfig()));
 resolver.define('runbookByline', safe(async (req) => runbookByline(req.context?.extension?.content?.id)));
 // Admin-only resolvers: jira:adminPage is only rendered for Jira admins; refuse calls from any other module.

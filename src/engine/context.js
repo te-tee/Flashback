@@ -50,7 +50,10 @@ export function asOf(ctx, at) {
     pages,
     // Lessons approved in Flashback (M12) know when they were written; leave them out before that moment.
     // Other postmortem lessons have no reliable date and are assumed written soon after their incident.
-    lessons: (ctx.lessons ?? []).filter((l) => known.has(l.incidentKey) && (!l.writtenAt || l.writtenAt < t)),
+    // R8: a built-in mark made after `t` didn't exist yet, so it can't quiet the lesson in the replay
+    lessons: (ctx.lessons ?? [])
+      .filter((l) => known.has(l.incidentKey) && (!l.writtenAt || l.writtenAt < t))
+      .map((l) => (l.builtIn && l.builtIn.at >= t ? (({ builtIn, ...rest }) => rest)(l) : l)),
     approximations,
   };
 }

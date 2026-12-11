@@ -1,4 +1,5 @@
 import { runbookStatus } from './runbook.js';
+import { parseLessonLine, changeValues, evalGuard, guardText, keepingValue } from './guards.js';
 // Each check is a pure function (ctx) => finding | finding[] | null.
 // ctx is built by gatherContext() (live data) or asOf() (Hindsight replay); see ./context.js for the shape.
 
@@ -15,14 +16,35 @@ const recentSeriousIncidents = (ctx) =>
     (i) => i.serious && i.resolved && daysBetween(i.occurredAt, ctx.now) <= ctx.config.windowDays && i.occurredAt <= ctx.now,
   );
 
+// Lessons per incident. `text` is shown (guard/touches suffix removed), `raw` is the stored line (approval keys use it).
 const lessonsByIncident = (ctx) => {
   const map = new Map();
   for (const l of ctx.lessons ?? []) {
+    const p = parseLessonLine(l.text);
     if (!map.has(l.incidentKey)) map.set(l.incidentKey, []);
-    map.get(l.incidentKey).push(l);
+    map.get(l.incidentKey).push({ ...l, raw: l.text, text: p.text, guard: p.guard, touches: p.touches });
   }
   return map;
 };
+
+/** The change as guards see it: `key = N` values from summary + description, subtask summaries, labels. */
+const changeOf = (issue) => ({
+  values: changeValues(`${issue.summary ?? ''}\n${issue.description ?? ''}`),
+  subtasks: (issue.subtasks ?? []).map((s) => s.summary),
+  labels: issue.labels ?? [],
+});
+
+/**
+ * R8 built in: a lesson marked built in (by a Done change) stops flagging, unless the area broke again afterwards.
+ * @returns { active: lessons still to quote, builtIn: lessons quietly retired, reopened: { lesson, incident } | null }
+ */
+function lessonState(lessons, ctx) {
+  const builtIn = lessons.filter((l) => l.builtIn && l.builtIn.at <= ctx.now);
+  const after = (l) => ctx.incidents.filter((i) => i.occurredAt > l.builtIn.at && i.occurredAt <= ctx.now).sort((a, b) => (a.occurredAt < b.occurredAt ? -1 : 1))[0];
+  const broke = builtIn.map((l) => ({ lesson: l, incident: after(l) })).find((x) => x.incident) ?? null;
+  const quiet = new Set(broke ? [] : builtIn);
+  return { active: lessons.filter((l) => !quiet.has(l)), builtIn: [...quiet], reopened: broke };
+}
 
 /** Latest approval among an incident's lessons (M12 learning loop), or null. */
 const approvedBy = (lessons) => lessons.map((l) => l.approvedBy).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null;
@@ -79,6 +101,8 @@ export function activeFire(ctx) {
     title: shipped ? `Open incident in ${ctx.area.name} after release` : `Active incident in ${ctx.area.name}`,
     detail,
     evidence: open.map((i) => ref('incident', i)),
+    // clears by itself when the incident is resolved: the card says "Waiting on", not "Must fix" (still blocks)
+    ...(shipped ? {} : { waitsFor: open.map((i) => i.key) }),
     fix: null,
   };
 }
@@ -132,7 +156,8 @@ export function unfinishedDependency(ctx) {
     title: `Depends on unfinished work`,
     detail: deps.map((d) => `${d.key} "${d.summary}" is ${d.status}`).join('; ') + '.',
     evidence: deps.map((d) => ref('issue', d)),
-    fix: { type: 'ping', label: 'Ping assignee', payload: { keys: deps.map((d) => d.key) }, clears: false },
+    waitsFor: deps.map((d) => d.key),
+    fix: { type: 'ping', label: `Ping ${deps.length > 1 ? 'their assignees' : `${deps[0].key}'s assignee`}`, payload: { keys: deps.map((d) => d.key) }, clears: false },
   };
 }
 
@@ -156,25 +181,39 @@ export function lessonsLearned(ctx) {
   const byIncident = lessonsByIncident(ctx);
   const changeWords = keywords(`${ctx.issue.summary} ${ctx.issue.description ?? ''}`);
   const findings = [];
+  const reportedBroken = ctx.config.levels?.['lesson-broken'] === 'off' ? new Set() : new Set(brokenLessons(ctx).map((b) => b.inc.key));
+  const change = changeOf(ctx.issue);
   for (const inc of ctx.incidents) {
-    const lessons = byIncident.get(inc.key);
-    if (!lessons || inc.occurredAt > ctx.now) continue;
+    const all = byIncident.get(inc.key);
+    if (!all || inc.occurredAt > ctx.now || reportedBroken.has(inc.key)) continue;
+    const { active: lessons, reopened } = lessonState(all, ctx);
+    if (!lessons.length) continue; // every lesson built in and the area hasn't broken since: quiet
     const age = daysBetween(inc.occurredAt, ctx.now);
-    if (age > ctx.config.lessonsWindowDays) continue;
+    // a lesson whose key this change sets is relevant at any age within the lessons window
+    const touched = lessons.some((l) => [...l.touches, ...(l.guard?.type === 'value' ? [l.guard.key] : [])].some((k) => change.values.has(k)));
+    if (age > ctx.config.lessonsWindowDays && !reopened) continue;
     const shared = [...keywords(`${inc.summary} ${lessons.map((l) => l.text).join(' ')}`)].filter((w) => changeWords.has(w));
-    if (age > ctx.config.windowDays && shared.length < 2) continue;
-    if (tasks.some((t) => t.includes(`lesson ${inc.key.toLowerCase()}`))) continue;
+    if (age > ctx.config.windowDays && shared.length < 2 && !touched && !reopened) continue;
+    if (tasks.some((t) => t.includes(`lesson ${inc.key.toLowerCase()}`)) && !reopened) continue;
     findings.push({
       checkId: 'lessons-learned',
       instance: inc.key,
       matchedOn: shared,
-      title: `${inc.key} already taught us something about ${ctx.area.name}`,
-      detail: lessons.every((l) => l.approvedBy)
-        ? `"${inc.summary}" (${age} days ago). Lessons the team approved after it:`
-        : `"${inc.summary}" (${age} days ago). The postmortem says:`,
+      ...(touched ? { top: true } : {}),
+      ...(reopened ? { forceLevel: 'must', top: true, reopened: { builtIn: reopened.lesson.builtIn, incident: { key: reopened.incident.key, summary: reopened.incident.summary } } } : {}),
+      title: reopened
+        ? `${inc.key}'s lesson was marked built in, and ${ctx.area.name} broke again`
+        : `${inc.key} already taught us something about ${ctx.area.name}`,
+      detail: reopened
+        ? `Marked built in by ${reopened.lesson.builtIn.changeKey} on ${reopened.lesson.builtIn.at.slice(0, 10)}, then ${reopened.incident.key} "${reopened.incident.summary}". Check the fix still holds:`
+        : lessons.every((l) => l.approvedBy)
+          ? `"${inc.summary}" (${age} days ago). Lessons the team approved after it:`
+          : `"${inc.summary}" (${age} days ago). The postmortem says:`,
       ...(approvedBy(lessons) ? { approvedBy: approvedBy(lessons) } : {}),
       quotes: lessons.map((l) => l.text),
-      evidence: [ref('incident', inc), ...(lessons[0].pageId ? [{ type: 'page', key: lessons[0].pageId, label: lessons[0].pageTitle, url: lessons[0].pageUrl }] : [])],
+      evidence: [ref('incident', inc), ...(reopened ? [ref('incident', reopened.incident)] : []), ...(lessons[0].pageId ? [{ type: 'page', key: lessons[0].pageId, label: lessons[0].pageTitle, url: lessons[0].pageUrl }] : [])],
+      // lets the panel offer "Mark built in…" on exactly these lesson lines
+      lessonLines: lessons.map((l) => l.raw),
       fix: {
         type: 'create-subtask',
         label: 'Turn lessons into a checklist',
@@ -185,7 +224,63 @@ export function lessonsLearned(ctx) {
   return findings.length ? findings : null;
 }
 
+/** Guards of in-scope lessons that this change breaks, oldest incident first. Shared by #10 and #9 (no double report). */
+function brokenLessons(ctx) {
+  const change = changeOf(ctx.issue);
+  const out = [];
+  const byIncident = lessonsByIncident(ctx);
+  for (const inc of ctx.incidents) {
+    const lessons = byIncident.get(inc.key);
+    if (!lessons || inc.occurredAt > ctx.now || daysBetween(inc.occurredAt, ctx.now) > ctx.config.lessonsWindowDays) continue;
+    for (const l of lessons) {
+      if (!l.guard) continue;
+      // subtask / label guards only bind changes that touch the lesson's keys (else every change in the area would need them)
+      if (l.guard.type !== 'value' && !l.touches.some((k) => change.values.has(k))) continue;
+      const r = evalGuard(l.guard, change);
+      if (r.applies && r.broken) out.push({ inc, lesson: l, result: r });
+    }
+  }
+  return out;
+}
+
+/** #10 Lesson broken — the change breaks a guard the team wrote on a lesson ("3 min breaks seat_hold_minutes ≥ 5"). */
+export function lessonBroken(ctx) {
+  const hits = brokenLessons(ctx);
+  if (!hits.length) return null;
+  const seen = new Set();
+  return hits
+    .filter((h) => !seen.has(h.inc.key) && seen.add(h.inc.key))
+    .map(({ inc, lesson: l, result: r }) => {
+      const g = guardText(l.guard);
+      const who = l.approvedBy ? ` (approved by ${l.approvedBy.byName})` : '';
+      const head = l.guard.type === 'value'
+        ? `${l.guard.key} = ${r.actual} breaks the lesson from ${inc.key} (needs ${g.slice(l.guard.key.length + 1)})`
+        : `Missing ${g}, required by the lesson from ${inc.key}`;
+      return {
+        checkId: 'lesson-broken',
+        instance: inc.key,
+        top: true,
+        title: head,
+        detail: `"${inc.summary}". The lesson${who}: "${l.text}"`,
+        guard: { text: g, ...(r.matched ? { matched: r.matched } : {}), ...(r.actual ? { actual: r.actual } : {}) },
+        ...(l.approvedBy ? { approvedBy: l.approvedBy } : {}),
+        evidence: [ref('incident', inc), ...(l.pageId ? [{ type: 'page', key: l.pageId, label: l.pageTitle, url: l.pageUrl }] : [])],
+        ...fixFor(l.guard, changeOf(ctx.issue).values.get(l.guard.key), ctx),
+      };
+    });
+}
+
+/** One-click fix for a broken value guard: rewrite just that number in the description. Subtask/label guards: add them. */
+function fixFor(g, v, ctx) {
+  const to = keepingValue(g, v);
+  if (to !== null) return { fix: { type: 'set-value', label: `Set ${g.key} to ${to}`, payload: { key: g.key, from: v.n, to } } };
+  if (g.type === 'label') return { fix: { type: 'add-label', label: `Add label ${g.label}`, payload: { label: g.label } } };
+  if (g.type === 'subtask') return { fix: { type: 'create-subtask', label: 'Create the subtask', payload: { summary: `Lesson: ${g.pattern.replace(/[\\^$.*+?()[\]{}|]/g, ' ').replace(/\s+/g, ' ').trim()} (required by a lesson)`.slice(0, 250), description: `Required by a lesson guard: ${guardText(g)}.` } } };
+  return {};
+}
+
 export const CHECKS = {
+  'lesson-broken': lessonBroken,
   'active-fire': activeFire,
   'unfinished-dependency': unfinishedDependency,
   'owner-not-involved': ownerNotInvolved,
@@ -198,7 +293,8 @@ export const CHECKS = {
 export const CHECK_META = {
   'active-fire': { name: 'Active fire', defaultLevel: 'must' },
   'unfinished-dependency': { name: 'Unfinished dependency', defaultLevel: 'must' },
-  'owner-not-involved': { name: 'Owner not involved', defaultLevel: 'should', escalatesWith: ['area-broke-before', 'lessons-learned'] },
+  'owner-not-involved': { name: 'Owner not involved', defaultLevel: 'should', escalatesWith: ['area-broke-before', 'lessons-learned', 'lesson-broken'] },
+  'lesson-broken': { name: 'Lesson broken', defaultLevel: 'must' },
   'lessons-learned': { name: 'Lessons learned', defaultLevel: 'should' },
   'area-broke-before': { name: 'Area broke before', defaultLevel: 'should' },
   'stale-runbook': { name: 'Stale runbook', defaultLevel: 'should' },

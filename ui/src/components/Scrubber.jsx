@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import BlastMap from './BlastMap.jsx';
-import { stateAt, stepFrom, daysWarned } from '../../../src/engine/flashback.js';
+import { stateAt, stepFrom, daysWarned, quoteAt } from '../../../src/engine/flashback.js';
+import { call } from '../api.js';
 import { filterCounts } from '../mapLinks.js';
 
-// R2 Time scrubber: the project's history as a seismograph. Releases are ticks under the line, incidents are quakes,
+// R2 timeline (R6 noun; was "scrubber"/"seismograph"): the project's history as one line. Releases are ticks under the line, incidents are quakes,
 // arcs join an incident to the change that caused it. Drag the handle back to any day and the blast map rebuilds with
 // only what was known that day: the warning Flashback would have given lights up before the quake.
 // Hand-drawn SVG, no chart dependency. Keyboard: the handle is a slider (←/→ event by event, Shift = a week).
@@ -11,7 +12,7 @@ import { filterCounts } from '../mapLinks.js';
 const W = 720;
 const H = 196;
 const PAD = 18;
-const BASE = 92; // seismograph baseline
+const BASE = 92; // timeline baseline
 const TICK_Y = 124;
 const AXIS_Y = 166;
 const DAY = 864e5;
@@ -42,7 +43,7 @@ function seismoPath(quakes, from = PAD, to = W - PAD) {
   return d;
 }
 
-export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
+export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = null }) {
   const start = Date.parse(timeline.start);
   const end = Date.parse(timeline.end);
   const span = Math.max(end - start, DAY);
@@ -68,7 +69,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
     return out;
   }, [events]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [t, setT] = useState(end);
+  const [t, setT] = useState(() => (initialAt ? Math.min(end, Math.max(start, Date.parse(initialAt))) : end)); // R10 deep link
   const [playing, setPlaying] = useState(false);
   const reduced = useMemo(reducedMotion, []);
   const svgRef = useRef(null);
@@ -182,7 +183,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
     const id = setTimeout(() => setAnnounce(ship ? `${ship.key} ${ship.summary ?? ''}: Flashback would have said ${VERDICT[ship.verdict]}. Warned before ${st.caught} of ${st.causedTotal} incidents so far.` : ''), 400);
     return () => clearTimeout(id);
   }, [ship?.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const valueText = `${fmt(t)}. ${ship ? `Last release: ${ship.key}, ${VERDICT[ship.verdict]}.` : 'Before the first release.'} ${st.incidents} incident${st.incidents === 1 ? '' : 's'} so far; warned before ${st.caught} of ${st.causedTotal}.`;
+  const valueText = `${fmt(t)}. ${ship ? `Last release: ${ship.key}, ${VERDICT[ship.verdict]}.` : 'Before the first release.'} ${st.incidents} incident${st.incidents === 1 ? '' : 's'} so far; warned before ${st.caught} of ${st.causedTotal}.${st.known.now ? ` Known then ${st.known.then} of ${st.known.now} items known now.` : ''}`;
 
   return (
     <section className="fb" aria-labelledby="fb-title">
@@ -202,7 +203,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
         </div>
       </div>
 
-      <div className="fb-controls" role="group" aria-label="Flashback controls">
+      <div className="fb-controls" role="group" aria-label="Timeline controls">
         <button className="btn btn-primary fb-play" onClick={play} aria-pressed={!reduced ? playing : undefined}>
           {reduced ? 'Next event →' : playing ? '❚❚ Pause' : t >= end - DAY ? '▶ Play the last months' : '▶ Play'}
         </button>
@@ -298,17 +299,72 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
       </div>
 
       <p className="sr-only" aria-live="polite">{announce}</p>
-      <AsOf t={t} ship={ship} shipMs={shipMs} ahead={ahead} IssueLink={IssueLink} atEnd={t >= end - DAY} nowBlocked={nowBlocked} st={st} />
+      <AsOf t={t} ship={ship} shipMs={shipMs} ahead={ahead} IssueLink={IssueLink} atEnd={t >= end - DAY} nowBlocked={nowBlocked} st={st} playing={playing} />
     </section>
   );
 }
 
-function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st }) {
+const MAP_MAX = 8; // per ring, same cap as the stored snapshot
+
+/**
+ * R11: the as-of map plus the rest of the area's knowledge: items known by `t` lit, items learned after `t` greyed.
+ * Snapshot items stay first (they are what the verdict was built from).
+ */
+export function mapAt(snapMap, st) {
+  const add = (base, extra, idOf) => {
+    const seen = new Set(base.map(idOf));
+    return [...base, ...extra.filter((x) => !seen.has(idOf(x)) && seen.add(idOf(x)))].slice(0, MAP_MAX);
+  };
+  const laterOf = (xs) => xs.map((x) => ({ ...x, later: true }));
+  return {
+    ...snapMap,
+    incidents: add(snapMap.incidents, [...st.knownThen.incidents, ...laterOf(st.learnedLater.incidents)], (i) => i.key),
+    pages: add(snapMap.pages, [...st.knownThen.pages, ...laterOf(st.learnedLater.pages)], (p) => String(p.id)),
+  };
+}
+
+/** Lesson text as the page read on the cursor day (Confluence page versions), once the cursor rests. */
+function usePagesAt(day, pageIds, active) {
+  const [cache, setCache] = useState({});
+  const key = `${day}|${pageIds.join(',')}`;
+  useEffect(() => {
+    if (!active || !pageIds.length || cache[key]) return undefined;
+    const id = setTimeout(() => {
+      call('pageTextAt', { pageIds, at: `${day}T23:59:59.999Z` })
+        .then((r) => setCache((c) => ({ ...c, [key]: r })))
+        .catch(() => setCache((c) => ({ ...c, [key]: {} }))); // unknown → every quote says "text as of today"
+    }, 500);
+    return () => clearTimeout(id);
+  }, [key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  return cache[key] ?? null;
+}
+
+function QuoteAt({ quote, lessons, pagesAt }) {
+  const lesson = lessons.find((l) => l.text === quote);
+  const todayLines = lesson?.pageId ? lessons.filter((l) => l.pageId === lesson.pageId).map((l) => l.text) : [];
+  const q = pagesAt ? quoteAt(quote, todayLines, lesson?.pageId ? pagesAt[lesson.pageId] : undefined) : null;
+  return (
+    <span className="fb-quote">
+      “{q?.text ?? quote}”
+      {q?.asOfToday && <span className="fb-quote-note"> text as of today</span>}
+      {q?.changed && <span className="fb-quote-note"> as the page read then (v{q.version}, {fmtShort(Date.parse(q.since))})</span>}
+      {q?.missing && <span className="fb-quote-note"> added to the page after v{q.version}; text as of today</span>}
+    </span>
+  );
+}
+
+function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st, playing }) {
   const snap = ship?.snapshot;
   const result = useMemo(
-    () => (snap?.map?.area ? { issue: { key: ship.key, summary: ship.summary }, map: snap.map, findings: snap.findings.map((f) => ({ ...f, acknowledged: null })) } : null),
-    [ship?.key, snap], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (snap?.map?.area ? { issue: { key: ship.key, summary: ship.summary }, map: mapAt(snap.map, st), findings: snap.findings.map((f) => ({ ...f, acknowledged: null })) } : null),
+    [ship?.key, snap, st.known.then], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const lessons = useMemo(() => [...st.knownThen.lessons, ...st.learnedLater.lessons].filter((l) => l.text), [ship?.key, st.known.then]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quoted = new Set((snap?.findings ?? []).slice(0, 3).map((f) => f.quotes?.[0]).filter(Boolean));
+  const pageIds = [...new Set(lessons.filter((l) => quoted.has(l.text) && l.pageId).map((l) => String(l.pageId)))].sort();
+  const day = new Date(t).toISOString().slice(0, 10);
+  const pagesAt = usePagesAt(day, pageIds, !playing && !atEnd);
+  const laterLessons = st.learnedLater.lessons.filter((l) => l.text);
   const [selected, setSelected] = useState(null);
   const [lit, setLit] = useState(null);
   useEffect(() => setSelected(null), [ship?.key]);
@@ -336,7 +392,14 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st }) {
   return (
     <div className="fb-asof">
       <div className="fb-asof-text">
-        <p className="small muted fb-asof-date">As of {fmt(t)}</p>
+        <p className="small muted fb-asof-date">
+          As of {fmt(t)}
+          {st.known.now > 0 && (
+            <span className="fb-known" title="Items about this area Flashback could have known on this date, and everything it knows today">
+              Known then <strong>{st.known.then}</strong> · known now <strong>{st.known.now}</strong>
+            </span>
+          )}
+        </p>
         <p className="fb-asof-ship">
           <IssueLink k={ship.key} /> {ship.summary}
           <span className="small muted block">shipped {fmt(shipMs)} · {ship.area}{ship.source === 'reconstructed' ? ' · verdict reconstructed from what was known that day' : ' · verdict recorded at release'}</span>
@@ -350,12 +413,25 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st }) {
               <li key={f.id} tabIndex={0} aria-label={`${f.level === 'must' ? 'Must fix' : 'Review'}: ${f.title}. Highlights its evidence on the map.`} className={`fb-finding fb-finding-${f.level}`} onMouseEnter={() => setLit(f.evidence.map((e) => e.key))} onMouseLeave={() => setLit(null)} onFocus={() => setLit(f.evidence.map((e) => e.key))} onBlur={() => setLit(null)}>
                 <span className={`fb-level fb-level-${f.level}`}>{f.level === 'must' ? 'Must fix' : 'Review'}</span>
                 <strong>{f.title}</strong>
-                {f.quotes?.[0] && <span className="fb-quote">“{f.quotes[0]}”</span>}
+                {f.quotes?.[0] && <QuoteAt quote={f.quotes[0]} lessons={lessons} pagesAt={pagesAt} />}
               </li>
             ))}
           </ul>
         ) : (
           <p className="small muted">Nothing in the team's history pointed at this change.</p>
+        )}
+        {laterLessons.length > 0 && (
+          <div className="fb-later">
+            <p className="small muted">Learned later, not known on {fmtShort(t)}:</p>
+            <ul>
+              {laterLessons.slice(0, 3).map((l) => (
+                <li key={`${l.incidentKey}|${l.text}`} className="small">
+                  “{l.text}” <span className="muted">{l.incidentKey} · {fmtShort(Date.parse(l.at))}</span>
+                </li>
+              ))}
+            </ul>
+            {laterLessons.length > 3 && <p className="small muted">+{laterLessons.length - 3} more</p>}
+          </div>
         )}
         {ahead.filter((i) => Date.parse(i.at) > t).map((i) => (
           <p key={i.key} className={`fb-ahead ${i.caught ? 'warned' : 'missed'}`}>

@@ -1,7 +1,8 @@
-import { runCheck, acknowledgeFinding, assertIssueKey, publicResult } from './service.js';
+import { runCheck, acknowledgeFinding, markBuiltIn, assertIssueKey, publicResult } from './service.js';
 import { replayOne, radarReplay } from './radar.js';
 import { jira, route, runAsApp, runAsUser } from './data/http.js';
-import { checkOut, explainOut, findFinding, evaluationOut } from './engine/toolResult.js';
+import { checkOut, explainOut, findFinding, evaluationOut, diffOut } from './engine/toolResult.js';
+import { snippetValues } from './engine/diff.js';
 import { lessonsMaterial, saveLessons } from './lessons.js';
 
 // Rovo agent actions = MCP tools (the same action modules are listed by rovo:agent and rovo:mcp).
@@ -61,6 +62,14 @@ export const checkChangeTool = tool('check-change', async (payload, context) => 
   return withAccess(payload, context, key, async () => checkOut(await runCheck(key)));
 });
 
+// R9: a coding agent passes the config change or diff it is about to ship; same engine, the snippet's values count.
+export const checkDiffTool = tool('check-diff', async (payload, context) => {
+  const key = issueKeyOf(payload);
+  const snippet = String(payload.snippet ?? payload.diff ?? '');
+  if (!snippet.trim()) return { error: 'Pass the config change or diff as "snippet" (lines like seat_hold_minutes = 3).' };
+  return withAccess(payload, context, key, async () => diffOut(await runCheck(key, { snippet }), snippetValues(snippet)));
+});
+
 export const explainFindingTool = tool('explain-finding', async (payload, context) => {
   const key = issueKeyOf(payload);
   return withAccess(payload, context, key, async () => explainOut(await runCheck(key), payload.finding));
@@ -80,7 +89,20 @@ export const acknowledgeFindingTool = tool('acknowledge-finding', async (payload
     const f = findFinding(before.findings ?? [], payload.finding);
     if (!f) return { error: `No finding matches "${payload.finding}" on ${key}.` };
     const after = publicResult(await acknowledgeFinding(key, f.id, payload.reason, accountId, { via: 'AI assistant' }));
-    return { recorded: `Accepted "${f.title}" on ${key}. Recorded in the risk ledger with your name and reason.`, ...checkOut(after) };
+    return { recorded: `Accepted "${f.title}" on ${key}. Saved as a signed decision record with your reason.`, ...checkOut(after) };
+  });
+});
+
+export const markBuiltInTool = tool('mark-built-in', async (payload, context) => {
+  const key = issueKeyOf(payload);
+  const accountId = accountIdOf(payload, context);
+  if (!accountId) return { error: 'Flashback could not identify who is marking this, so nothing was recorded.' };
+  return withAccess(payload, context, key, async () => {
+    const before = await runCheck(key);
+    const f = findFinding((before.findings ?? []).filter((x) => x.lessonLines?.length), payload.finding);
+    if (!f) return { error: `No lessons finding matches "${payload.finding}" on ${key}.` };
+    const after = await markBuiltIn(key, f.id, payload.changeKey, null, accountId, { via: 'AI assistant' });
+    return { recorded: after.builtIn, ...checkOut(publicResult(after)) };
   });
 });
 

@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG } from './engine/checkChange.js';
 import { LEDGER_PROP, ACKS_PROP, appendEntry, ledgerEntries } from './engine/ledger.js';
 import { signAck, signEntry, sealLedger, verifyLedger, verifyAcks } from './engine/integrity.js';
 import { ledgerHmac } from './integrityKey.js';
+import { RECEIPTS_PROP } from './engine/receipt.js';
 import { jira, jiraApp, route } from './data/http.js';
 
 // Shared state lives in Jira, not Forge KVS: KVS is per installation, and Flashback runs under both the Jira
@@ -82,7 +83,7 @@ export const getLedger = async (issueKey) => verifiedLedger(issueKey, await read
 
 /** Remove an issue's acknowledgements and ledger (used only when resetting the demo). */
 export async function clearIssueData(issueKey) {
-  for (const prop of [ACKS_PROP, LEDGER_PROP]) {
+  for (const prop of [ACKS_PROP, LEDGER_PROP, RECEIPTS_PROP]) {
     await jiraApp.del(route`/rest/api/3/issue/${issueKey}/properties/${prop}`).catch((e) => (notFound(e) ? null : Promise.reject(e)));
   }
 }

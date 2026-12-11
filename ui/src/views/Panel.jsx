@@ -8,7 +8,11 @@ import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import { fmtDate } from '../format.js';
+import { premortem } from '../../../src/engine/premortem.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
+
+// R6: say where an "area" comes from, so the word is never a mystery.
+const AREA_FROM = { component: 'Jira component', label: 'area: label', service: 'JSM service', mapping: 'admin project mapping' };
 
 const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -20,6 +24,26 @@ export function radarPath(context, issueKey) {
   const m = String(context?.localId ?? '').match(/extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//);
   const project = String(issueKey ?? '').split('-')[0];
   return m && project ? `/jira/software/projects/${project}/apps/${m[1]}/${m[2]}` : null;
+}
+
+// A confirmation survives the panel reload that Jira's view.refresh() causes: kept for 20 s, shown once. Browser storage
+// is only a convenience here (if it is blocked, the message is simply not repeated).
+const KEPT = 'flashback.keptNotice';
+function keepNotice(issueKey, n) {
+  try {
+    if (issueKey && n) sessionStorage.setItem(KEPT, JSON.stringify({ issueKey, at: Date.now(), n: { tone: n.tone, text: n.text, at: n.at, slot: n.slot } }));
+  } catch {}
+}
+function takeKeptNotice(issueKey) {
+  try {
+    const raw = sessionStorage.getItem(KEPT);
+    if (!raw) return null;
+    sessionStorage.removeItem(KEPT);
+    const k = JSON.parse(raw);
+    return k.issueKey === issueKey && Date.now() - k.at < 20000 ? k.n : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function Panel({ context }) {
@@ -45,6 +69,9 @@ export default function Panel({ context }) {
     try {
       setError(null);
       setResult(await call('getCheck'));
+      // a confirmation written just before Jira reloaded the issue view (and this panel with it) is shown once more
+      const kept = takeKeptNotice(context?.extension?.issue?.key);
+      if (kept) setNotice(kept);
     } catch (e) {
       setError(e.message);
     }
@@ -57,40 +84,64 @@ export default function Panel({ context }) {
     return () => sub.then((s) => s.unsubscribe());
   }, [load]);
 
+  // Feedback lands where the click happened: `at` = the finding (or 'release'), `slot` = its place in the open list, so
+  // when the card leaves the list (fixed / accepted) the message takes its spot instead of appearing off-screen at the top.
+  const openIds = useRef([]);
+  const place = useRef({});
+  const say = (n) => {
+    const placed = { ...n, ...place.current };
+    setNotice(placed);
+    return placed;
+  };
   const act = async (id, fn) => {
     setBusy(id);
     setNotice(null);
+    place.current = { at: id, slot: openIds.current.indexOf(id) };
     try {
       await fn();
     } catch (e) {
       // Plain words first, a way to retry, the raw message only on request.
-      setNotice({ tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
+      say(e.user ? { tone: 'error', text: e.message } : { tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
     } finally {
       setBusy(null);
     }
   };
 
   // Jira's own issue view (subtask list, linked issues) doesn't see our REST writes; ask it to reload.
-  const refreshIssueView = () => setTimeout(() => Promise.resolve().then(() => view.refresh()).catch(() => {}), 1500);
+  // `keep`: the confirmation to show again after the reload (view.refresh() reloads this panel too)
+  const refreshIssueView = (keep) => {
+    if (!context?.sandbox) keepNotice(context?.extension?.issue?.key, keep); // the sandbox never reloads the panel
+    setTimeout(() => Promise.resolve().then(() => view.refresh()).catch(() => {}), 1500);
+  };
   const onFix = (f) =>
     act(f.id, async () => {
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
       setResult(r);
-      setNotice({ tone: 'success', text: `${fixed}. Recorded in the risk ledger.` });
-      if (f.fix.type === 'create-subtask' || f.fix.type === 'link-issues') refreshIssueView();
+      // the card stays and says it itself (a ping: "✓ Pinged Robin · 11 Dec"), so no second message under it
+      if (r.findings?.find((x) => x.id === f.id)?.fixCooling) return;
+      const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
+      if (['create-subtask', 'link-issues', 'set-value', 'add-label'].includes(f.fix.type)) refreshIssueView(n);
     });
-  const onAck = (f, reason) =>
+  // R7 spike: the pre-mortem card is sandbox-only until the go/no-go (the sandbox passes context.sandbox).
+  const premortemFor = (f) => (context?.sandbox ? premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null) : null);
+  const onAck = (f, reason, extra = {}) =>
     act(f.id, async () => {
-      setResult(await call('acknowledgeFinding', { findingId: f.id, reason }));
-      setNotice({ tone: 'success', text: `Risk accepted: “${f.title}”. Recorded in the signed ledger with your name and reason.` });
+      setResult(await call('acknowledgeFinding', { findingId: f.id, reason, ...extra }));
+      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.` });
+    });
+  const onBuiltIn = (f, changeKey, items) =>
+    act(f.id, async () => {
+      const { builtIn, ...r } = await call('markBuiltIn', { findingId: f.id, changeKey, items });
+      setResult(r);
+      say({ tone: 'success', text: `✓ ${builtIn}` });
     });
   const onRelease = () =>
     act('release', async () => {
       const r = await call('markReleased');
       setResult(r.result);
-      setNotice(r.released ? { tone: 'success', text: `Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
+      const n = say(r.released ? { tone: 'success', text: `✓ Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
       // Jira's own status pill doesn't know we transitioned the issue; ask the issue view to reload.
-      if (r.released) refreshIssueView();
+      if (r.released) refreshIssueView(n);
     });
 
   if (error)
@@ -110,19 +161,19 @@ export default function Panel({ context }) {
   if (result.incident) {
     const onLessonsSaved = (r) => {
       setResult(r.result);
-      setNotice({ tone: 'success', text: `Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
+      setNotice({ tone: 'success', text: `✓ Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
     };
     return (
       <div className="pc">
-        {notice && <Notice n={notice} />}
         {result.lessons && <LessonsWriter key={result.lessons.page?.id ?? 'new'} incidentKey={result.issueKey} lessons={result.lessons} rovoOn={rovoOn} onAsk={onAsk} onSaved={onLessonsSaved} />}
+        {notice && <Notice n={notice} />}
         <RiskBefore items={result.riskBefore} />
         {result.history?.length ? (
-          <IncidentHistory items={result.history} />
+          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} />
         ) : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
-            <p className="muted">Link this incident to the change that caused it ("is caused by"). If Flashback checked that change, you'll see who accepted which risk, and why.</p>
+            <p className="muted">Link this incident to the change that caused it ("is caused by"). When linked, Flashback posts the change's decision record here as an internal comment: who accepted which risk, and why.</p>
           </div>
         )}
       </div>
@@ -132,6 +183,10 @@ export default function Panel({ context }) {
 
   const shown = result.findings.filter((f) => matchesFilter(findingStatus(f), filter));
   const open = shown.filter((f) => !f.acknowledged);
+  openIds.current = open.map((f) => f.id);
+  // a placed message: right after its card while the card is still there (errors), else in the card's old slot
+  const placedAt = notice?.at && notice.at !== 'release' ? (open.some((f) => f.id === notice.at) ? open.findIndex((f) => f.id === notice.at) + 1 : Math.max(0, Math.min(notice.slot ?? 0, open.length))) : -1;
+  const placed = placedAt >= 0 ? <Notice key="placed" n={notice} placed /> : null;
   const accepted = shown.filter((f) => f.acknowledged);
   const focusNode = hoverNode ?? selected;
   const focusIds = focusNode ? findingsForNode(focusNode, result.findings).map((f) => f.id) : [];
@@ -154,7 +209,9 @@ export default function Panel({ context }) {
     if (!matchesFilter(findingStatus(first), filter)) setFilter('all');
     setTimeout(() => cardRefs.current[first.id]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   };
-  const lit = hoverFinding ? nodesForFinding(hoverFinding) : null;
+  // look the hovered finding up again by id: after an accept the stored object is stale and would miss the new decision record
+  const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
+  const lit = hovered ? nodesForFinding(hovered) : null;
   const done = result.issue.statusCategory === 'done';
   const s = result.searched;
 
@@ -166,7 +223,10 @@ export default function Panel({ context }) {
         <div className="quiet">
           <Verdict verdict="ready" compact />
           <span>Nothing in Jira, JSM or Confluence says this change is risky.</span>
-          <span className="muted small">Checked {s.incidents} incidents, {s.pages} pages in {result.map.area.name}.</span>
+          <span className="muted small">
+            Checked {s.incidents} incidents, {s.pages} pages in {result.map.area.name}
+            {AREA_FROM[result.map.area.source] ? ` (${AREA_FROM[result.map.area.source]})` : ''}.
+          </span>
         </div>
       </div>
     );
@@ -180,6 +240,7 @@ export default function Panel({ context }) {
           <div className="head-title">{done ? shippedCopy(result) : verdictCopy(result)}</div>
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
+            {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
           </div>
         </div>
         <div className="head-actions">
@@ -205,12 +266,12 @@ export default function Panel({ context }) {
         />
       )}
 
-      {notice && <Notice n={notice} />}
+      {notice && !notice.at && <Notice n={notice} />}
 
       <IntegrityBanner integrity={result.integrity} />
 
       <section className="findings">
-        {open.map((f) => (
+        {open.flatMap((f, i) => [i === placedAt ? placed : null, (
           <FindingCard
             key={f.id}
             ref={(el) => (cardRefs.current[f.id] = el)}
@@ -221,8 +282,11 @@ export default function Panel({ context }) {
             locked={!!busy}
             onFix={onFix}
             onAck={onAck}
+            onBuiltIn={onBuiltIn}
+            premortem={premortemFor(f)}
           />
-        ))}
+        )])}
+        {placedAt === open.length && placed}
         {hidden > 0 && (
           <p className="muted small">
             {n(hidden, 'finding')} hidden by the filter. <button className="link small" onClick={() => setFilter('all')}>Show all</button>
@@ -248,7 +312,7 @@ export default function Panel({ context }) {
               <div>
                 <div>{f.title}</div>
                 <div className="muted small">
-                  Accepted by <strong>{f.acknowledged.byName}</strong> on {fmtDate(f.acknowledged.at)}: “{f.acknowledged.reason}”
+                  Decision record · <span className="mention">@{f.acknowledged.byName ?? 'unknown'}</span> · {fmtDate(f.acknowledged.at)}: “{f.acknowledged.reason}”
                 </div>
               </div>
             </div>
@@ -256,6 +320,7 @@ export default function Panel({ context }) {
         </section>
       )}
 
+      {notice?.at === 'release' && <Notice n={notice} placed />}
       <footer className="foot">
         {done ? (
           <span className="muted small">This change is already {result.issue.status}.</span>
@@ -336,9 +401,14 @@ function NoArea({ onSeeded }) {
   );
 }
 
-function Notice({ n }) {
+function Notice({ n, placed = false }) {
+  const ref = useRef(null);
+  // a placed message appears where the click was; keep it in view if the list shifted under it
+  useEffect(() => {
+    if (placed) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [placed, n]);
   return (
-    <div className={`notice ${n.tone}`} role={n.tone === 'error' ? 'alert' : 'status'}>
+    <div ref={ref} className={`notice ${n.tone}${placed ? ' notice-placed' : ''}`} role={n.tone === 'error' ? 'alert' : 'status'}>
       {n.text}
       {n.retry && <> <button className="link" onClick={n.retry}>Try again</button></>}
       {n.detail && <details className="small error-detail"><summary>Details</summary>{n.detail}</details>}

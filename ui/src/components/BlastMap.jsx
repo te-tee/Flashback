@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@forge/bridge';
 import { CENTER, findingsForNode, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
-import { initials } from '../receipts.js';
 
 // The blast map (R3 ripple map): rings around the change, read from the inside out.
 //   centre: the change and the area it touches
 //   ring 2, what broke: incidents in that area
 //   ring 3, what we learned: postmortems (each hanging off its incident) and runbooks
-//   ring 4, who: the owner, other open changes, and a seal for every accepted risk (who + why)
+//   ring 4, who: the owner, other open changes, and a decision-record icon for every accepted risk (who + why)
 // Nodes light up by what the checks found, so the depth of the search is visible, not just the conclusion.
 // It is also the way in: select a node to see its findings; hover a finding and its evidence lights up here.
 // Guided tour (demo moment): Play steps through each flagged node — select, popover, linked findings highlighted.
@@ -59,7 +58,7 @@ const pageLabel = (p) => {
 
 const short = (s, n = 22) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-const KIND = { incident: 'Incident', runbook: 'Runbook', postmortem: 'Postmortem', page: 'Confluence page', person: 'Person', change: 'Change', center: 'This change', seal: 'Accepted risk' };
+const KIND = { incident: 'Incident', runbook: 'Runbook', postmortem: 'Postmortem', page: 'Confluence page', person: 'Person', change: 'Change', center: 'This change', seal: 'Decision record' };
 const STATUS = { must: 'Must fix', should: 'Review', accepted: 'Accepted', fine: 'Checked' };
 const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -70,7 +69,7 @@ export function buildNodes(result) {
 
   // ring 2, what broke: incidents
   const broke = placeRing(
-    map.incidents.map((i) => ({ id: i.key, kind: 'incident', label: i.key, title: i.summary, open: `/browse/${i.key}`, parent: CENTER })),
+    map.incidents.map((i) => ({ id: i.key, kind: 'incident', label: i.key, title: i.summary, open: `/browse/${i.key}`, parent: CENTER, ...(i.later ? { later: i.at } : {}) })),
     'broke',
     -Math.PI / 2,
   );
@@ -83,7 +82,7 @@ export function buildNodes(result) {
       const inc = p.incidentKey ?? p.title.match(/[A-Z][A-Z0-9]+-\d+/)?.[0];
       const onMap = inc && angleOf.has(inc);
       const k = onMap ? (pmCount.set(inc, (pmCount.get(inc) ?? 0) + 1), pmCount.get(inc) - 1) : 0;
-      return { id: p.id, kind: p.kind ?? 'page', label: pageLabel(p), title: p.title, url: p.url, parent: onMap ? inc : CENTER, want: onMap ? angleOf.get(inc) + 0.3 + k * MIN_GAP : null };
+      return { id: p.id, kind: p.kind ?? 'page', label: pageLabel(p), title: p.title, url: p.url, parent: onMap ? inc : CENTER, want: onMap ? angleOf.get(inc) + 0.3 + k * MIN_GAP : null, ...(p.later ? { later: p.at } : {}) };
     }),
     'learned',
     Math.PI / 2,
@@ -109,9 +108,8 @@ export function buildNodes(result) {
     who.push({
       id: sealId(f),
       kind: 'seal',
-      label: short(f.acknowledged.byName ?? 'Accepted', 14),
-      initials: initials(f.acknowledged.byName),
-      title: `${f.acknowledged.byName ?? 'Someone'} accepted “${f.title}”`,
+      label: 'Decision',
+      title: `Risk accepted: “${f.title}”`,
       seal: { byName: f.acknowledged.byName, reason: f.acknowledged.reason, at: f.acknowledged.at, risk: f.title },
       parent: target ?? CENTER,
       want: target ? placed.get(target).angle : null,
@@ -127,9 +125,9 @@ function Shape({ node }) {
   if (kind === 'seal')
     return (
       <>
-        <circle r="11" className="seal-disc" />
-        <text y="3.5" className="seal-initials">{node.initials}</text>
-        <path d="M5,-13 l3,3 l5,-6" className="seal-check" />
+        {/* decision record: a page with a check mark (R6: an icon, not a person's initials) */}
+        <path d="M-8,-11 h11 l5,5 v17 h-16 Z" className="seal-disc" />
+        <path d="M-4,1 l3,3 l6,-7" className="seal-check" />
       </>
     );
   if (kind === 'person') return <circle r="9" />;
@@ -218,7 +216,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
     // Roving tabindex: one Tab stop for the whole map, arrows move inside it.
     tabIndex: (selected ? selected === n.id : i === 0) ? 0 : -1,
     'aria-pressed': selected === n.id,
-    'aria-label': `${KIND[n.kind] ?? 'Item'} ${n.label}: ${STATUS[n.status]}. ${findingsForNode(n.id, findings).length} ${findingsForNode(n.id, findings).length === 1 ? 'finding' : 'findings'}.`,
+    'aria-label': `${KIND[n.kind] ?? 'Item'} ${n.label}: ${n.later ? `learned later, ${fmtDay(n.later)}` : STATUS[n.status]}. ${findingsForNode(n.id, findings).length} ${findingsForNode(n.id, findings).length === 1 ? 'finding' : 'findings'}.`,
     onClick: (e) => {
       e.stopPropagation();
       stopTour();
@@ -259,7 +257,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           <ellipse cx={CX} cy={CY} rx={R.who * ELLIPSE} ry={R.who} className="wave" />
           <ellipse cx={CX} cy={CY} rx={R.who * ELLIPSE} ry={R.who} className="wave wave-2" />
           {['broke', 'learned', 'who'].map((k, i) => (
-            <ellipse key={k} cx={CX} cy={CY} rx={R[k] * ELLIPSE} ry={R[k]} className={`ring ring-${i + 1}`} style={{ '--d': `${i * 160}ms` }} />
+            <ellipse key={k} cx={CX} cy={CY} rx={R[k] * ELLIPSE} ry={R[k]} className={`ring ring-${i + 1}`} />
           ))}
           {nodes.slice(1).map((n) => {
             const from = byId.get(n.parent) ?? nodes[0];
@@ -272,11 +270,10 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
                 x2={n.x}
                 y2={n.y}
                 className={`spoke spoke-${n.status}${n.kind === 'seal' ? ' spoke-seal' : ''}${n.parent !== CENTER ? ' spoke-chain' : ''}${dim(n.id) ? ' dim' : ''}${lit ? ' lit' : ''}`}
-                style={{ '--d': `${300 + n.ring * 180}ms` }}
               />
             );
           })}
-          <g className={`node node-area st-${nodes[0].status}${dim(CENTER) ? ' dim' : ''}${selected === CENTER ? ' selected' : ''}${tour && selected === CENTER ? ' touring' : ''}`} style={{ '--d': '150ms' }} {...nodeProps(nodes[0], 0)}>
+          <g className={`node node-area st-${nodes[0].status}${dim(CENTER) ? ' dim' : ''}${selected === CENTER ? ' selected' : ''}${tour && selected === CENTER ? ' touring' : ''}`} {...nodeProps(nodes[0], 0)}>
             <ellipse cx={CX} cy={CY} rx={R.center * ELLIPSE * 0.62} ry={R.center * 0.62} />
             <text x={CX} y={CY - 8} className="area-label">{short(map.area.name, 20)}</text>
             <text x={CX} y={CY + 10} className="change-label">{result.issue.key}</text>
@@ -284,9 +281,9 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           {nodes.slice(1).map((n, j) => (
             // Position on the outer <g>, animation on the inner one: the CSS `pop` transform would otherwise
             // replace the SVG translate and stack every node at (0,0).
-            <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}`}>
+            <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
               {changed.has(n.id) && <circle key={`rip-${n.status}`} r="10" className={`ripple ripple-${n.status}`} />}
-              <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} style={{ '--d': `${420 + n.ring * 200 + j * 40}ms` }} {...nodeProps(n, j + 1)}>
+              <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
                 <circle r="16" className="hit" />
                 <Shape node={n} />
                 <text y={n.kind === 'seal' ? 26 : 24} className="node-label">{n.label}</text>
@@ -306,7 +303,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-7" y="-9" width="14" height="18" rx="2" /></svg>Page
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" /></svg>Person
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-8" y="-8" width="16" height="16" rx="3" /></svg>Change
-            <svg viewBox="-13 -13 26 26" aria-hidden="true" className="key-seal"><circle r="10" /></svg>Accepted by
+            <svg viewBox="-13 -13 26 26" aria-hidden="true" className="key-seal"><path d="M-8,-11 h11 l5,5 v17 h-16 Z" /></svg>Decision record
             <span className="ring-key">Rings, inside out: what broke · what we learned · who</span>
           </span>
         </span>
@@ -334,14 +331,16 @@ function Popover({ node, findings, onClose }) {
   return (
     <div className="popover" style={style} role="region" aria-label={`${KIND[node.kind]} ${node.label}`}>
       <div className="pop-head">
-        <span className={`pop-kind st-text-${node.status}`}>{KIND[node.kind]} · {STATUS[node.status]}</span>
+        <span className={`pop-kind st-text-${node.status}`}>{KIND[node.kind]} · {node.later ? 'Learned later' : STATUS[node.status]}</span>
         <button className="pop-close" onClick={onClose} aria-label="Close">×</button>
       </div>
       <div className="pop-title">{node.kind === 'center' ? `${node.label} ${node.title ?? ''}` : node.title}</div>
-      {node.seal ? (
+      {node.later ? (
+        <p className="muted small">Not known yet on this date: {node.kind === 'incident' ? 'happened' : 'written or reviewed'} {fmtDay(node.later)}.</p>
+      ) : node.seal ? (
         <div className="pop-seal">
           {node.seal.reason && <blockquote className="receipt-reason">“{node.seal.reason}”</blockquote>}
-          <p className="muted small">Accepted by {node.seal.byName ?? 'unknown'} · {fmtDay(node.seal.at)}. Recorded in the signed risk ledger.</p>
+          <p className="muted small">Decision record · <span className="mention">@{node.seal.byName ?? 'unknown'}</span> · {fmtDay(node.seal.at)}. Signed in the ledger.</p>
         </div>
       ) : findings.length ? (
         <ul className="pop-findings">

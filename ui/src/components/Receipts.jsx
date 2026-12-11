@@ -1,8 +1,8 @@
 import React from 'react';
-import { receipts, initials } from '../receipts.js';
+import { receipts } from '../receipts.js';
 
-// R3 risk receipts: every accepted risk as a receipt, stamped with how it turned out (same join as the scorecard).
-// The stamp is the point: "who accepted that risk" becomes "and here is what happened next".
+// Outcomes (R3, renamed in R6): every decision record for an accepted risk, stamped with how it turned out (same join
+// as the scorecard). Blameless: the person is a mention on the record, never counted or ranked.
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const STAMP_ICON = { bit: '✕', nearby: '!', held: '✓', watching: '◔', pending: '…' };
@@ -12,13 +12,13 @@ export function Receipts({ entries, IssueLink }) {
   if (!list.length) return null;
   return (
     <section className="receipts" aria-labelledby="receipts-title">
-      <h3 id="receipts-title" className="section-title">Risk receipts</h3>
-      <p className="small muted">{tally}. Outcome = incidents in the same area within 30 days of release. Receipts are for calibrating the team's judgement, not for blame.</p>
+      <h3 id="receipts-title" className="section-title">Outcomes</h3>
+      <p className="small muted">{tally}. Outcome = incidents in the same area within 30 days of release. Outcomes calibrate the team's judgement; they are not for blame.</p>
       <ul className="receipt-grid">
         {list.map((r, i) => (
           <li key={`${r.issueKey}-${r.at}-${i}`} className={`receipt receipt-${r.stamp.kind}${r.integrity === 'tampered' ? ' receipt-tampered' : ''}`}>
             <div className="receipt-top">
-              <span className="receipt-label">Risk accepted</span>
+              <span className="receipt-label">Decision record</span>
               <span className="receipt-date">{fmtDate(r.at)}</span>
             </div>
             <div className="receipt-change">
@@ -27,10 +27,15 @@ export function Receipts({ entries, IssueLink }) {
             </div>
             <div className="receipt-risk">{r.title}</div>
             {r.reason && <blockquote className="receipt-reason">“{r.reason}”</blockquote>}
+            {r.premortem && (
+              <details className="receipt-premortem small">
+                <summary>Signed pre-mortem</summary>
+                <p>{r.premortem.split('\n').map((line) => <span key={line} className="block">{line}</span>)}</p>
+              </details>
+            )}
             <div className="receipt-who">
-              <span className="avatar" aria-hidden="true">{initials(r.byName)}</span>
               <span className="small">
-                Accepted by <strong>{r.byName ?? 'Unknown'}</strong>
+                Risk accepted · <span className="mention">@{r.byName ?? 'unknown'}</span>
                 {r.via ? ` via ${r.via}` : ''}
               </span>
             </div>

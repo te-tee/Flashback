@@ -76,3 +76,11 @@ body { background: var(--surface); }
   .sb-steps strong { font-size: 12px; }
 }
 .sb-main { overflow-x: clip; } /* nothing visible sticks out; the scrubber handle hit area at the right edge would widen the page on phones */
+
+/* R6 repositioning line: in the header on wide screens, at the top of the note on phones */
+.sb-tagline { color: var(--subtle); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-tagline-narrow { display: none; }
+@media (max-width: 760px) { .sb-tagline { display: none; } .sb-tagline-narrow { display: inline; } }
+
+/* the sandbox frame already provides page margins */
+.sb-radar .radar { padding: 8px 4px 24px; }
