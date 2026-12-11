@@ -12,14 +12,14 @@ export async function invoke(name, payload = {}) {
     // JSON round trip: the UI gets a copy, exactly like a resolver response, and can never mutate the world
     return { ok: true, data: JSON.parse(JSON.stringify(fn({ ...payload, issueKey: session.issueKey }))) };
   } catch (e) {
-    return { ok: false, error: e.message };
+    return { ok: false, error: e.message, user: true }; // no network here: every error is about the input
   }
 }
 
 export const view = {
   theme: { enable: async () => {} },
   getContext: async () => ({ extension: { type: 'jira:issuePanel', issue: { key: session.issueKey } } }),
-  refresh: async () => {},
+  refresh: async () => session.changed(),
 };
 export const router = { navigate: (p) => go(p), open: (p) => go(p) };
 export const events = { on: async () => ({ unsubscribe() {} }) };

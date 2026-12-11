@@ -44,3 +44,25 @@ export function mentionAdf(accountId, displayName, text) {
     ],
   };
 }
+
+/**
+ * Apply `fn(text) → newText | null` to the first ADF text node it changes; returns a new doc, or null if none matched.
+ * Used by the R8 "set value" fix to change one number in the description without touching anything else.
+ */
+export function replaceFirstText(doc, fn) {
+  let done = false;
+  const walk = (node) => {
+    if (done || !node || typeof node !== 'object') return node;
+    if (node.type === 'text' && typeof node.text === 'string') {
+      const next = fn(node.text);
+      if (next !== null && next !== node.text) {
+        done = true;
+        return { ...node, text: next };
+      }
+      return node;
+    }
+    return node.content ? { ...node, content: node.content.map(walk) } : node;
+  };
+  const out = walk(doc);
+  return done ? out : null;
+}

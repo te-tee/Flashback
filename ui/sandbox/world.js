@@ -5,15 +5,16 @@
 // It mirrors src/data/gather.js (context shape) and src/seed/seed.js (keys, watchers, links, pages, accepted risks).
 // Issue keys follow the order the seed creates them in, so they match the demo video (hero = TIX-61).
 
-import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, SYNTH_NOTE, runbooks, postmortemBody } from '../../src/seed/scenario.js';
+import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, SYNTH_NOTE, runbooks, postmortemBody } from '../../src/seed/scenario.js';
 import { DEMO_LABEL } from '../../src/engine/labels.js';
 import { checkChange, DEFAULT_CONFIG } from '../../src/engine/checkChange.js';
 import { asOf } from '../../src/engine/context.js';
 import { extractLessons } from '../../src/engine/lessons.js';
-import { annotateLessons, approvalsFrom, incidentLessons, parseLessonItems, lessonsPageTitle, lessonsPageBody, lessonsLabels } from '../../src/engine/learn.js';
+import { annotateLessons, approvalsFrom, builtInsFrom, checkBuiltIn, incidentLessons, parseLessonItems, lessonsPageTitle, lessonsPageBody, lessonsLabels } from '../../src/engine/learn.js';
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
 import { appendEntry, ledgerEntries } from '../../src/engine/ledger.js';
 import { lastPlans } from '../../src/engine/premortem.js';
+import { replaceValue } from '../../src/engine/guards.js';
 import { lastRelease } from '../../src/engine/trend.js';
 import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engine/eval.js';
 import { byRisk, changeRow, ledgerForProject } from '../../src/engine/radar.js';
@@ -133,6 +134,11 @@ export function createWorld(now = Date.now()) {
     const planFor = a.plan ? (f?.evidence ?? []).find((e) => e.type === 'incident')?.key : null;
     if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(planFor ? { planFor, plan: a.plan } : {}) });
   }
+  // R8 built-in marks on the incidents' ledgers (as seed.js 'built-in')
+  for (const b of BUILT_IN) {
+    const inc = INCIDENTS.find((i) => i.id === b.incident);
+    appendLedger(world, keyOf[b.incident], { kind: 'builtin', items: [inc.lessons[b.lesson]], changeKey: keyOf[b.change], note: b.note, by: OWNER.accountId, byName: OWNER.displayName, at: iso(b.daysAgo), via: 'demo data' });
+  }
   return world;
 }
 
@@ -192,6 +198,7 @@ function incidentsIn(world, area) {
       synthetic: true,
       status: 'Done',
       lessonApprovals: world.ledgers.has(i.key) ? approvalsFrom(ledgerOf(world, i.key)) : null,
+      lessonBuiltIns: world.ledgers.has(i.key) ? builtInsFrom(ledgerOf(world, i.key)) : null,
     }));
 }
 
@@ -245,7 +252,7 @@ export function contextOf(world, key) {
     ...base,
     incidents,
     pages: pages.filter((p) => p.kind !== 'other'),
-    lessons: annotateLessons(lessons, new Map(pages.map((p) => [p.id, p])), approvals),
+    lessons: annotateLessons(lessons, new Map(pages.map((p) => [p.id, p])), approvals, new Map(incidents.filter((x) => x.lessonBuiltIns?.size).map((x) => [x.key, x.lessonBuiltIns]))),
     related: related.map((r) => ({ key: r.key, summary: r.summary, status: statusOf(r).status })),
     searched: { issues: 1 + related.length + base.issue.links.length + base.issue.subtasks.length, incidents: incidents.length, pages: pages.length, people: people.size },
   };
@@ -312,6 +319,15 @@ function fix(world, key, finding) {
     }
     case 'ping':
       return `Pinged the assignee of ${f.payload.keys.join(', ')} (in the sandbox nobody is notified)`;
+    case 'set-value': {
+      const next = replaceValue(i.description, f.payload.key, f.payload.to);
+      if (next === null) throw new Error(`Couldn't find "${f.payload.key} = ${f.payload.from}" in the description any more.`);
+      i.description = next;
+      return `Set ${f.payload.key} from ${f.payload.from} to ${f.payload.to} in the description`;
+    }
+    case 'add-label':
+      i.labels.push(f.payload.label);
+      return `Added label ${f.payload.label}`;
     default:
       throw new Error('This finding has no automatic fix');
   }
@@ -328,6 +344,20 @@ export function createResolvers(world) {
       const done = fix(world, issueKey, finding);
       appendLedger(world, issueKey, { kind: 'fix', findingId, title: finding.title, level: finding.level, detail: done, by: YOU.accountId, byName: YOU.displayName });
       return { ...pub(runCheck(world, issueKey)), fixed: done };
+    },
+    markBuiltIn: ({ issueKey, findingId, changeKey, items }) => {
+      const check = runCheck(world, issueKey);
+      const finding = check.findings.find((f) => f.id === findingId);
+      if (!finding?.lessonLines?.length || !finding.instance) throw new Error('Only a lessons finding can be marked built in. Refresh to see the current state.');
+      const key = String(changeKey ?? '').trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9]*-\d+$/.test(key)) throw new Error('Name the change as an issue key, for example TIX-12.');
+      const it = world.issues.get(key);
+      const change = it && !it.labels.includes('incident') ? { key, done: !!it.done, project: key.split('-')[0] } : null;
+      const { items: chosen, error } = checkBuiltIn({ lines: finding.lessonLines, pick: Array.isArray(items) ? items : null, change, project: issueKey.split('-')[0] });
+      if (error) throw new Error(error);
+      appendLedger(world, finding.instance, { kind: 'builtin', items: chosen, changeKey: key, by: YOU.accountId, byName: YOU.displayName });
+      const n = chosen.length;
+      return { ...pub(runCheck(world, issueKey)), builtIn: `Marked ${n} lesson${n > 1 ? 's' : ''} from ${finding.instance} as built in by ${key}. Flashback stops flagging ${n > 1 ? 'them' : 'it'} unless ${check._ctx.area?.name ?? 'the area'} breaks again.` };
     },
     acknowledgeFinding: ({ issueKey, findingId, reason, premortem, planFor, plan }) => {
       const text = String(reason ?? '').trim();

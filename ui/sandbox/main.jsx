@@ -20,7 +20,7 @@ const STEPS = [
     label: 'The change',
     sub: 'TIX-61',
     is: (r) => r.view === 'issue' && r.key === 'TIX-61',
-    todo: 'TIX-61 wants to shorten the seat hold before Friday’s stadium on-sale. Flashback blocks it. Read why in the panel, then click “Add Robin Ito (demo) as reviewer” and watch the verdict change.',
+    todo: 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.',
   },
   {
     href: '#/radar',
@@ -56,6 +56,8 @@ function useRoute() {
 }
 
 function Issue({ k, route }) {
+  const [, rerender] = useState(0);
+  useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   const i = session.issue(k);
   session.setIssue(k);
   const incident = i.labels.includes('incident');

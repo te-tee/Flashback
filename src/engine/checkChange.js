@@ -51,7 +51,10 @@ export function checkChange(ctx, acks = {}) {
 
   const fired = new Set(raw.map((f) => f.checkId));
   const findings = raw.map((f) => {
-    const { level, escalatedBy } = effectiveLevel(f.checkId, fired, config.levels);
+    const eff = effectiveLevel(f.checkId, fired, config.levels);
+    // a finding can raise itself to must (R8: a built-in lesson whose area broke again); never lowers
+    const level = f.forceLevel === 'must' ? 'must' : eff.level;
+    const escalatedBy = eff.escalatedBy;
     const id = findingId(f);
     const ack = acks[id] && (level !== 'must' || config.allowMustAcknowledge) ? acks[id] : null;
     return { id, ...f, level, escalatedBy, acknowledged: ack, canAcknowledge: level !== 'must' || config.allowMustAcknowledge };
@@ -61,7 +64,8 @@ export function checkChange(ctx, acks = {}) {
   const verdict = verdictOfLevels(open.map((f) => f.level));
 
   const order = { must: 0, should: 1 };
-  findings.sort((a, b) => !!a.acknowledged - !!b.acknowledged || order[a.level] - order[b.level]);
+  // within a level, `top` findings first (R8: a broken lesson guard is the hero finding, owner-missing below it)
+  findings.sort((a, b) => !!a.acknowledged - !!b.acknowledged || order[a.level] - order[b.level] || !!b.top - !!a.top);
 
   return {
     verdict,

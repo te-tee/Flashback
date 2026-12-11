@@ -57,6 +57,7 @@ modules:
         - explain-finding
         - replay-incident
         - acknowledge-finding
+        - mark-built-in
         - draft-lessons
         - save-lessons
         - evaluate-project
@@ -68,6 +69,7 @@ modules:
         - explain-finding
         - replay-incident
         - acknowledge-finding
+        - mark-built-in
         - draft-lessons
         - save-lessons
         - evaluate-project
@@ -139,6 +141,29 @@ modules:
           type: string
           required: true
           description: The user's own reason for accepting the risk, in their words (at least 5 characters).
+    - key: mark-built-in
+      name: Mark lessons as built in
+      function: rovo-mark-built-in
+      actionVerb: UPDATE
+      description: >
+        Marks a lessons finding's lessons as built in by a Done change in the same project, signed with the user's
+        name. Flashback stops flagging them until the area breaks again. Only call when the user asked and named it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the change that shows the lessons finding, for example TIX-61.
+        finding:
+          title: Finding
+          type: string
+          required: true
+          description: Which lessons finding, by its number in the list, its id, or words from its title.
+        changeKey:
+          title: Change that built it in
+          type: string
+          required: true
+          description: The Done Jira issue that now enforces the lesson, for example TIX-52.
     - key: draft-lessons
       name: Gather facts to draft incident lessons
       function: rovo-draft-lessons
@@ -157,8 +182,8 @@ modules:
       function: rovo-save-lessons
       actionVerb: UPDATE
       description: >
-        Saves the lessons the user approved for a resolved incident to its Confluence lessons page under their name and
-        records it in the ledger. Only call after the user approved the final text.
+        Saves the user-approved lessons of a resolved incident to its lessons page under their name. A lesson may end
+        with " — guard: key >= N" so later changes are checked. Only call after the user approved the final text.
       inputs:
         incidentKey:
           title: Incident key
@@ -209,6 +234,8 @@ modules:
       handler: rovo.draftLessonsTool
     - key: rovo-save-lessons
       handler: rovo.saveLessonsTool
+    - key: rovo-mark-built-in
+      handler: rovo.markBuiltInTool
 resources:
   - key: ui
     path: ui/dist
@@ -233,6 +260,13 @@ permissions:
     - read:page:confluence
     - write:page:confluence
 app:
+  rovo:
+    tag: flashbk
+    description: Pre-release risk check from your incident history, lessons and accepted risks
+    keywords:
+      - release-risk
+      - incidents
+      - lessons
   runtime:
     name: nodejs24.x
     memoryMB: 256

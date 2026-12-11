@@ -6,6 +6,7 @@ let world = createWorld();
 let resolvers = createResolvers(world);
 let issueKey = 'TIX-61';
 const listeners = new Set();
+const changeListeners = new Set();
 
 export const session = {
   get issueKey() {
@@ -23,6 +24,14 @@ export const session = {
   onReset(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);
+  },
+  // view.refresh() from the panel: the issue page re-reads the world (Jira reloading its own issue view)
+  changed() {
+    changeListeners.forEach((fn) => fn());
+  },
+  onChange(fn) {
+    changeListeners.add(fn);
+    return () => changeListeners.delete(fn);
   },
   has: (key) => world.issues.has(key),
   issue: (key) => world.issues.get(key),

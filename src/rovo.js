@@ -1,4 +1,4 @@
-import { runCheck, acknowledgeFinding, assertIssueKey, publicResult } from './service.js';
+import { runCheck, acknowledgeFinding, markBuiltIn, assertIssueKey, publicResult } from './service.js';
 import { replayOne, radarReplay } from './radar.js';
 import { jira, route, runAsApp, runAsUser } from './data/http.js';
 import { checkOut, explainOut, findFinding, evaluationOut } from './engine/toolResult.js';
@@ -81,6 +81,19 @@ export const acknowledgeFindingTool = tool('acknowledge-finding', async (payload
     if (!f) return { error: `No finding matches "${payload.finding}" on ${key}.` };
     const after = publicResult(await acknowledgeFinding(key, f.id, payload.reason, accountId, { via: 'AI assistant' }));
     return { recorded: `Accepted "${f.title}" on ${key}. Saved as a signed decision record with your reason.`, ...checkOut(after) };
+  });
+});
+
+export const markBuiltInTool = tool('mark-built-in', async (payload, context) => {
+  const key = issueKeyOf(payload);
+  const accountId = accountIdOf(payload, context);
+  if (!accountId) return { error: 'Flashback could not identify who is marking this, so nothing was recorded.' };
+  return withAccess(payload, context, key, async () => {
+    const before = await runCheck(key);
+    const f = findFinding((before.findings ?? []).filter((x) => x.lessonLines?.length), payload.finding);
+    if (!f) return { error: `No lessons finding matches "${payload.finding}" on ${key}.` };
+    const after = await markBuiltIn(key, f.id, payload.changeKey, null, accountId, { via: 'AI assistant' });
+    return { recorded: after.builtIn, ...checkOut(publicResult(after)) };
   });
 });
 

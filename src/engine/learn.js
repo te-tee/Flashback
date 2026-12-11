@@ -7,6 +7,7 @@
 // leaves them out for changes that shipped earlier.
 
 import { LESSONS_LABEL, LESSONS_LABELS } from './labels.js';
+import { parseLessonLine, guardText } from './guards.js';
 export { LESSONS_LABEL };
 export const MIN_ITEM = 8;
 export const MAX_ITEM = 300;
@@ -30,7 +31,10 @@ export function parseLessonItems(input) {
   }
   if (!items.length) throw new Error('Write at least one lesson (one per line).');
   if (items.length > MAX_ITEMS) throw new Error(`Keep it to ${MAX_ITEMS} lessons or fewer; the best ones get acted on.`);
-  const short = items.find((t) => t.length < MIN_ITEM);
+  // R8: a line may end with "— guard: …" / "— touches: …"; a guard Flashback can't check is refused, not silently dropped
+  const badGuard = items.map(parseLessonLine).find((p) => p.guardError);
+  if (badGuard) throw new Error(badGuard.guardError);
+  const short = items.find((t) => parseLessonLine(t).text.length < MIN_ITEM);
   if (short) throw new Error(`"${short}" is too short to act on. Say what to do differently (at least ${MIN_ITEM} characters).`);
   const long = items.find((t) => t.length > MAX_ITEM);
   if (long) throw new Error(`One lesson is over ${MAX_ITEM} characters. Split it, or keep the action and drop the story.`);
@@ -70,14 +74,47 @@ export function approvalsFrom(entries = []) {
   return map;
 }
 
-/** Lessons from Flashback's companion pages carry when they were written and, if the ledger vouches, who approved. */
-export function annotateLessons(lessons, pagesById, approvalsByIncident) {
+/**
+ * R8: which lesson lines were marked built in, from the incident's verified ledger (`kind: 'builtin'` entries).
+ * Tampered entries don't count. The latest entry per line wins (a later mark can name a newer change).
+ * @returns {Map<string, {byName, at, changeKey, note}>}
+ */
+export function builtInsFrom(entries = []) {
+  const map = new Map();
+  const ok = entries.filter((e) => e.kind === 'builtin' && Array.isArray(e.items) && e.changeKey && e.integrity !== 'tampered').sort((a, b) => (a.at < b.at ? -1 : 1));
+  for (const e of ok) for (const t of e.items) map.set(t, { byName: e.byName ?? 'Unknown', at: e.at, changeKey: e.changeKey, ...(e.note ? { note: e.note } : {}) });
+  return map;
+}
+
+/**
+ * Lessons from Flashback's companion pages carry when they were written and, if the ledger vouches, who approved.
+ * Any quoted lesson (companion page or postmortem) can carry a built-in mark.
+ */
+export function annotateLessons(lessons, pagesById, approvalsByIncident, builtInsByIncident = new Map()) {
   return lessons.map((l) => {
+    const builtIn = builtInsByIncident.get(l.incidentKey)?.get(l.text) ?? null;
+    const withBuiltIn = builtIn ? { ...l, builtIn } : l;
     const page = pagesById.get(l.pageId);
-    if (!LESSONS_LABELS.some((x) => page?.labels?.includes(x))) return l;
+    if (!LESSONS_LABELS.some((x) => page?.labels?.includes(x))) return withBuiltIn;
     const approvedBy = approvalsByIncident.get(l.incidentKey)?.get(l.text) ?? null;
-    return { ...l, writtenAt: page.createdAt ?? null, ...(approvedBy ? { approvedBy } : {}) };
+    return { ...withBuiltIn, writtenAt: page.createdAt ?? null, ...(approvedBy ? { approvedBy } : {}) };
   });
+}
+
+/**
+ * Validate a "mark built in" request. Pure: the caller supplies the change's facts.
+ * @param lines   lesson lines the finding quotes (finding.lessonLines)
+ * @param pick    lines the person chose (default: all)
+ * @param change  { key, done, project } of the change named as the fix, or null if it doesn't exist
+ * @returns { items, error }
+ */
+export function checkBuiltIn({ lines = [], pick, change, project }) {
+  const items = (pick?.length ? pick : lines).filter((t) => lines.includes(t));
+  if (!items.length) return { items, error: 'Pick at least one lesson that this finding quotes.' };
+  if (!change) return { items, error: 'That change was not found. Name the change that built the lesson in, e.g. TIX-12.' };
+  if (project && change.project !== project) return { items, error: `${change.key} is not in this project.` };
+  if (!change.done) return { items, error: `${change.key} isn't done yet. Mark a lesson built in once the change that enforces it has shipped.` };
+  return { items, error: null };
 }
 
 const clip = (s, n) => {
@@ -120,7 +157,11 @@ export function incidentLessons(ctx) {
     resolved: ctx.issue.statusCategory === 'done' || !!self?.resolved,
     existing: (ctx.lessons ?? [])
       .filter((l) => l.incidentKey === key)
-      .map(({ text, pageTitle, pageUrl, approvedBy }) => ({ text, pageTitle, pageUrl: pageUrl ?? null, approvedBy: approvedBy ?? null })),
+      .map(({ text, pageTitle, pageUrl, approvedBy, builtIn }) => {
+        // `text` stays the stored line (the writer edits it as is); `shown` drops the guard suffix for reading
+        const p = parseLessonLine(text);
+        return { text, shown: p.text, guard: p.guard ? guardText(p.guard) : null, builtIn: builtIn ?? null, pageTitle, pageUrl: pageUrl ?? null, approvedBy: approvedBy ?? null };
+      }),
     page: page ? { id: page.id, title: page.title, url: page.url ?? null, spaceKey: page.spaceKey ?? null } : null,
   };
 }

@@ -4,7 +4,13 @@ import { extractLessons, stripTags } from '../engine/lessons.js';
 import { areaFromLabels } from '../engine/runbook.js';
 import { getConfig, verifiedLedger } from '../store.js';
 import { LEDGER_PROP } from '../engine/ledger.js';
-import { annotateLessons, approvalsFrom } from '../engine/learn.js';
+
+/** What an incident's verified ledger says about its lessons: who approved them (M12), which are built in (R8). */
+function ledgerFacts(key, doc) {
+  const { entries } = verifiedLedger(key, doc);
+  return { lessonApprovals: approvalsFrom(entries), lessonBuiltIns: builtInsFrom(entries) };
+}
+import { annotateLessons, approvalsFrom, builtInsFrom } from '../engine/learn.js';
 
 // Builds the normalised context (see engine/context.js) for one change, from live Jira/JSM/Confluence data.
 // REST is the primary path; every call runs asUser.
@@ -93,7 +99,7 @@ export async function findIncidents(area, config) {
       causedBy: [...new Set([...causedBy, ...(synth?.causedBy ?? [])])],
       synthetic: !!synth,
       status: f.status?.name,
-      lessonApprovals: i.properties?.[LEDGER_PROP] ? approvalsFrom(verifiedLedger(i.key, i.properties[LEDGER_PROP]).entries) : null,
+      ...(i.properties?.[LEDGER_PROP] ? ledgerFacts(i.key, i.properties[LEDGER_PROP]) : { lessonApprovals: null, lessonBuiltIns: null }),
     };
   });
 }
@@ -211,7 +217,8 @@ export async function gatherContext(issueKey, { siteUrl, cache } = {}) {
 
   const incidentKeys = new Set(incidents.map((i) => i.key));
   const approvals = new Map(incidents.filter((i) => i.lessonApprovals).map((i) => [i.key, i.lessonApprovals]));
-  const datedLessons = annotateLessons(lessons, new Map(pages.map((p) => [p.id, p])), approvals);
+  const builtIns = new Map(incidents.filter((i) => i.lessonBuiltIns?.size).map((i) => [i.key, i.lessonBuiltIns]));
+  const datedLessons = annotateLessons(lessons, new Map(pages.map((p) => [p.id, p])), approvals, builtIns);
   base.issue.links = base.issue.links.map((l) => ({ ...l, isIncidentLink: incidentKeys.has(l.key) }));
   const people = new Set([area.lead?.accountId, base.issue.assigneeId, ...base.issue.watcherIds].filter(Boolean));
 

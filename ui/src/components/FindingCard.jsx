@@ -57,8 +57,41 @@ function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
   );
 }
 
-const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, premortem }, ref) {
+/** R8: "this lesson is enforced now". Names the shipped change; picks lessons only when the finding quotes several. */
+function BuiltInForm({ f, busy, locked, onBuiltIn, onCancel }) {
+  const lines = f.lessonLines;
+  const [change, setChange] = useState('');
+  const [pick, setPick] = useState(lines);
+  const key = change.trim().toUpperCase();
+  const ok = /^[A-Z][A-Z0-9]*-\d+$/.test(key) && pick.length > 0;
+  const id = `bi-${f.id}`;
+  const shown = (t) => t.split(/\s*[—–]\s*(?:guard|touches)\s*:/i)[0];
+  return (
+    <form className="ack-form builtin-form" onSubmit={(ev) => { ev.preventDefault(); if (ok) onBuiltIn(f, key, pick); }}>
+      <label className="premortem-label" htmlFor={id}>Which shipped change now enforces {lines.length > 1 ? 'these lessons' : 'this lesson'}?</label>
+      <input id={id} className="builtin-key" value={change} onChange={(e) => setChange(e.target.value)} placeholder="e.g. TIX-52" autoFocus autoComplete="off" spellCheck={false} />
+      {lines.length > 1 && (
+        <fieldset className="builtin-pick">
+          <legend className="small muted">Which lessons</legend>
+          {lines.map((t) => (
+            <label key={t} className="small">
+              <input type="checkbox" checked={pick.includes(t)} onChange={(e) => setPick((p) => (e.target.checked ? [...p, t] : p.filter((x) => x !== t)))} /> {shown(t)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <span className="muted small">It must be Done. Flashback stops flagging it, and brings it back if the area breaks again.</span>
+      <div className="actions">
+        <button className="btn btn-primary" type="submit" disabled={locked || !ok}>{busy ? 'Saving…' : 'Mark built in'}</button>
+        <button className="btn btn-subtle" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem }, ref) {
   const [acking, setAcking] = useState(false);
+  const [building, setBuilding] = useState(false);
   const [reason, setReason] = useState('');
 
   return (
@@ -93,7 +126,12 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
         </div>
       )}
 
-      {acking && premortem ? (
+      {f.guard?.matched && f.guard.matched !== `${f.guard.text.split(' ')[0]} = ${f.guard.actual}` && (
+        <p className="small guard-echo">In this change: <code>{f.guard.matched}</code></p>
+      )}
+      {building ? (
+        <BuiltInForm f={f} busy={busy} locked={locked} onBuiltIn={onBuiltIn} onCancel={() => setBuilding(false)} />
+      ) : acking && premortem ? (
         <PremortemForm f={f} p={premortem} busy={busy} locked={locked} onAck={onAck} onCancel={() => setAcking(false)} />
       ) : acking ? (
         <form
@@ -123,7 +161,12 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
               Accept risk…
             </button>
           )}
-          {!f.fix && !f.canAcknowledge && <span className="muted small">Resolve the linked item to clear this.</span>}
+          {f.lessonLines?.length > 0 && onBuiltIn && (
+            <button className="link small builtin-link" onClick={() => setBuilding(true)} disabled={locked}>
+              Already built in?
+            </button>
+          )}
+          {!f.fix && !f.canAcknowledge && !f.lessonLines?.length && <span className="muted small">Resolve the linked item to clear this.</span>}
         </div>
       )}
     </article>

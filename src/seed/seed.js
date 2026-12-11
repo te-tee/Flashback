@@ -6,9 +6,9 @@ import { textToAdf } from '../data/adf.js';
 import { areaLabel, gatherContext } from '../data/gather.js';
 import { asOf } from '../engine/context.js';
 import { checkChange } from '../engine/checkChange.js';
-import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck } from '../store.js';
+import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck, appendLedger } from '../store.js';
 import { pickDoneTransition } from './transitions.js';
-import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, runbooks, postmortemBody } from './scenario.js';
+import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
 
 // "Load demo scenario" — runs as a sequence of small steps invoked one by one from the UI, so each stays
@@ -25,6 +25,7 @@ export const STEPS = [
   { id: 'incident-links', label: 'Linking incidents to the changes that caused them' },
   { id: 'confluence', label: 'Writing runbooks and postmortems' },
   { id: 'accepted-risks', label: 'Recording risks accepted before release' },
+  { id: 'built-in', label: 'Marking lessons a shipped change built in' },
   { id: 'finish', label: 'Wrapping up' },
 ];
 
@@ -393,6 +394,17 @@ const steps = {
       const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
       if (!f) return console.warn('accepted risk: nothing to accept on', key);
       await addAck(key, f.id, { by: state.me.accountId, byName: state.me.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data' });
+    });
+  },
+
+  // R8: built-in marks as signed ledger entries on the incident (same record the "Mark built in" action writes)
+  async 'built-in'(state) {
+    await eachOnce(state, 'builtins', BUILT_IN, async (b) => {
+      const inc = INCIDENTS.find((i) => i.id === b.incident);
+      const incidentKey = state.incidentKeys[b.incident];
+      const changeKey = state.keys[b.change];
+      if (!inc || !incidentKey || !changeKey) return console.warn('built in: unknown', b);
+      await appendLedger(incidentKey, { kind: 'builtin', items: [inc.lessons[b.lesson]], changeKey, note: b.note, by: state.me.accountId, byName: state.me.displayName, at: daysAgoIso(b.daysAgo), via: 'demo data' });
     });
   },
 

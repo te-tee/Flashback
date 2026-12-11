@@ -41,7 +41,13 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
         <ul className="quotes lessons-list">
           {existing.map((l) => (
             <li key={l.text}>
-              “{l.text}”
+              “{l.shown ?? l.text}”
+              {(l.guard || l.builtIn) && (
+                <span className="lesson-tags">
+                  {l.guard && <span className="chip lesson-tag">Checked: {l.guard}</span>}
+                  {l.builtIn && <span className="chip lesson-tag">Built in by {l.builtIn.changeKey} · {fmtDate(l.builtIn.at)}</span>}
+                </span>
+              )}
               <span className="muted small block">
                 {l.approvedBy ? `Approved by ${l.approvedBy.byName} in Flashback · ${fmtDate(l.approvedBy.at)}` : l.pageTitle}
               </span>
@@ -72,6 +78,11 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
             One lesson per line: what should the next change in <strong>{area}</strong> do differently? (1 to 6)
           </label>
           <textarea id={fieldId} rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Alert when the webhook queue is older than 5 minutes" />
+          <details className="small muted guard-hint">
+            <summary>Make a lesson checkable (optional)</summary>
+            End the line with <code>— guard: seat_hold_minutes &gt;= 5</code> and Flashback blocks any later change that
+            sets a lower value. Also: <code>— guard: needs label pci-reviewed</code>.
+          </details>
           {error && <div className="notice error" role="alert">{error}</div>}
           <div className="actions">
             <button className="btn btn-primary" onClick={() => setStage('confirm')} disabled={!items.length}>Review</button>

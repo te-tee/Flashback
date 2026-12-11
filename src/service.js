@@ -8,7 +8,10 @@ import { withIntegrity } from './engine/integrity.js';
 import { applyFix, releaseIssue } from './fixes.js';
 import { jira, route } from './data/http.js';
 import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlink.js';
-import { incidentLessons } from './engine/learn.js';
+
+/** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
+const userError = (message) => Object.assign(new Error(message), { user: true });
+import { incidentLessons, checkBuiltIn } from './engine/learn.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
 // Rovo actions and MCP tools. Everything goes through runCheck → checkChange.
@@ -118,8 +121,8 @@ export async function me(accountId) {
 export async function fixFinding(issueKey, findingId, accountId) {
   const r = await runCheck(issueKey);
   const finding = r.findings?.find((f) => f.id === findingId);
-  if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
-  if (!finding.fix) throw new Error('This finding has no automatic fix');
+  if (!finding) throw userError('That finding no longer applies. Refresh to see the current state.');
+  if (!finding.fix) throw userError('This finding has no automatic fix');
   const done = await applyFix(r._ctx, finding);
   const user = await me(accountId);
   await appendLedger(issueKey, { kind: 'fix', findingId, title: finding.title, level: finding.level, detail: done, by: user.accountId, byName: user.displayName });
@@ -128,15 +131,37 @@ export async function fixFinding(issueKey, findingId, accountId) {
 
 export async function acknowledgeFinding(issueKey, findingId, reason, accountId, { via = null } = {}) {
   const text = String(reason ?? '').trim();
-  if (text.length < 5) throw new Error('Please give a reason (at least 5 characters). It is recorded in the risk ledger.');
-  if (text.length > 500) throw new Error('Reason is too long (max 500 characters).');
+  if (text.length < 5) throw userError('Please give a reason (at least 5 characters). It is recorded in the risk ledger.');
+  if (text.length > 500) throw userError('Reason is too long (max 500 characters).');
   const r = await runCheck(issueKey);
   const finding = r.findings?.find((f) => f.id === findingId);
-  if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
-  if (!finding.canAcknowledge) throw new Error('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
+  if (!finding) throw userError('That finding no longer applies. Refresh to see the current state.');
+  if (!finding.canAcknowledge) throw userError('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
   const user = await me(accountId);
   await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...(via ? { via } : {}) });
   return publicResult(await runCheck(issueKey));
+}
+
+/**
+ * R8: mark lessons a finding quotes as built in by a Done change in the same project. Written as a signed entry on the
+ * incident's ledger (the same record approvals live in), so every change in the area stops being flagged for them,
+ * until the area breaks again. Reads the named change asUser: you can only cite a change you can see.
+ */
+export async function markBuiltIn(issueKey, findingId, changeKey, items, accountId, { via = null } = {}) {
+  const r = await runCheck(issueKey);
+  const finding = r.findings?.find((f) => f.id === findingId);
+  if (!finding?.lessonLines?.length || !finding.instance) throw userError('Only a lessons finding can be marked built in. Refresh to see the current state.');
+  const key = String(changeKey ?? '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]*-\d+$/.test(key)) throw userError('Name the change as an issue key, for example TIX-12.');
+  const issue = await jira.get(route`/rest/api/3/issue/${key}?fields=status,project`).catch(() => null);
+  const change = issue ? { key: issue.key, done: issue.fields?.status?.statusCategory?.key === 'done', project: issue.fields?.project?.key } : null;
+  const { items: chosen, error } = checkBuiltIn({ lines: finding.lessonLines, pick: Array.isArray(items) ? items.map(String) : null, change, project: issueKey.split('-')[0] });
+  if (error) throw userError(error);
+  const user = await me(accountId);
+  await appendLedger(finding.instance, { kind: 'builtin', items: chosen, changeKey: change.key, by: user.accountId, byName: user.displayName, ...(via ? { via } : {}) });
+  await clearReplayCache(issueKey.split('-')[0]).catch(() => {}); // replays and the trend read lessons too
+  const n = chosen.length;
+  return { ...publicResult(await runCheck(issueKey)), builtIn: `Marked ${n} lesson${n > 1 ? 's' : ''} from ${finding.instance} as built in by ${change.key}. Flashback stops flagging ${n > 1 ? 'them' : 'it'} unless ${r._ctx?.area?.name ?? 'the area'} breaks again.` };
 }
 
 export async function markReleased(issueKey, accountId) {

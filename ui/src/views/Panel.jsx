@@ -26,6 +26,26 @@ export function radarPath(context, issueKey) {
   return m && project ? `/jira/software/projects/${project}/apps/${m[1]}/${m[2]}` : null;
 }
 
+// A confirmation survives the panel reload that Jira's view.refresh() causes: kept for 20 s, shown once. Browser storage
+// is only a convenience here (if it is blocked, the message is simply not repeated).
+const KEPT = 'flashback.keptNotice';
+function keepNotice(issueKey, n) {
+  try {
+    if (issueKey && n) sessionStorage.setItem(KEPT, JSON.stringify({ issueKey, at: Date.now(), n: { tone: n.tone, text: n.text, at: n.at, slot: n.slot } }));
+  } catch {}
+}
+function takeKeptNotice(issueKey) {
+  try {
+    const raw = sessionStorage.getItem(KEPT);
+    if (!raw) return null;
+    sessionStorage.removeItem(KEPT);
+    const k = JSON.parse(raw);
+    return k.issueKey === issueKey && Date.now() - k.at < 20000 ? k.n : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Panel({ context }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -49,6 +69,9 @@ export default function Panel({ context }) {
     try {
       setError(null);
       setResult(await call('getCheck'));
+      // a confirmation written just before Jira reloaded the issue view (and this panel with it) is shown once more
+      const kept = takeKeptNotice(context?.extension?.issue?.key);
+      if (kept) setNotice(kept);
     } catch (e) {
       setError(e.message);
     }
@@ -65,7 +88,11 @@ export default function Panel({ context }) {
   // when the card leaves the list (fixed / accepted) the message takes its spot instead of appearing off-screen at the top.
   const openIds = useRef([]);
   const place = useRef({});
-  const say = (n) => setNotice({ ...n, ...place.current });
+  const say = (n) => {
+    const placed = { ...n, ...place.current };
+    setNotice(placed);
+    return placed;
+  };
   const act = async (id, fn) => {
     setBusy(id);
     setNotice(null);
@@ -74,20 +101,24 @@ export default function Panel({ context }) {
       await fn();
     } catch (e) {
       // Plain words first, a way to retry, the raw message only on request.
-      say({ tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
+      say(e.user ? { tone: 'error', text: e.message } : { tone: 'error', text: "Couldn't save that. Jira may be slow or briefly unavailable.", detail: e.message, retry: () => act(id, fn) });
     } finally {
       setBusy(null);
     }
   };
 
   // Jira's own issue view (subtask list, linked issues) doesn't see our REST writes; ask it to reload.
-  const refreshIssueView = () => setTimeout(() => Promise.resolve().then(() => view.refresh()).catch(() => {}), 1500);
+  // `keep`: the confirmation to show again after the reload (view.refresh() reloads this panel too)
+  const refreshIssueView = (keep) => {
+    if (!context?.sandbox) keepNotice(context?.extension?.issue?.key, keep); // the sandbox never reloads the panel
+    setTimeout(() => Promise.resolve().then(() => view.refresh()).catch(() => {}), 1500);
+  };
   const onFix = (f) =>
     act(f.id, async () => {
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
       setResult(r);
-      say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
-      if (f.fix.type === 'create-subtask' || f.fix.type === 'link-issues') refreshIssueView();
+      const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
+      if (['create-subtask', 'link-issues', 'set-value', 'add-label'].includes(f.fix.type)) refreshIssueView(n);
     });
   // R7 spike: the pre-mortem card is sandbox-only until the go/no-go (the sandbox passes context.sandbox).
   const premortemFor = (f) => (context?.sandbox ? premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null) : null);
@@ -96,13 +127,19 @@ export default function Panel({ context }) {
       setResult(await call('acknowledgeFinding', { findingId: f.id, reason, ...extra }));
       say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.` });
     });
+  const onBuiltIn = (f, changeKey, items) =>
+    act(f.id, async () => {
+      const { builtIn, ...r } = await call('markBuiltIn', { findingId: f.id, changeKey, items });
+      setResult(r);
+      say({ tone: 'success', text: `✓ ${builtIn}` });
+    });
   const onRelease = () =>
     act('release', async () => {
       const r = await call('markReleased');
       setResult(r.result);
-      say(r.released ? { tone: 'success', text: `✓ Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
+      const n = say(r.released ? { tone: 'success', text: `✓ Moved to ${r.status}. Recorded in the risk ledger.` } : { tone: 'error', text: "Couldn't mark it as released.", detail: r.reason });
       // Jira's own status pill doesn't know we transitioned the issue; ask the issue view to reload.
-      if (r.released) refreshIssueView();
+      if (r.released) refreshIssueView(n);
     });
 
   if (error)
@@ -243,6 +280,7 @@ export default function Panel({ context }) {
             locked={!!busy}
             onFix={onFix}
             onAck={onAck}
+            onBuiltIn={onBuiltIn}
             premortem={premortemFor(f)}
           />
         )])}
