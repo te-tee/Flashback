@@ -58,3 +58,21 @@ test('evaluationOut: quotes the scorecard, labels demo data, says cause only whe
   assert.match(out.summary, /demo data/);
   assert.match(evaluationOut('PAY', {}).error, /No scorecard/);
 });
+
+test('diffOut: verdict plus what the snippet set and which guards it breaks (R9 check-diff)', async () => {
+  const { diffOut } = await import('../src/engine/toolResult.js');
+  const { snippetValues } = await import('../src/engine/diff.js');
+  const res = {
+    ...r,
+    findings: [
+      { id: 'lesson-broken:INC-47', checkId: 'lesson-broken', instance: 'INC-47', level: 'must', title: 'seat_hold_minutes = 3 breaks the lesson from INC-47 (needs ≥ 5)', detail: 'd', evidence: [], canAcknowledge: false, fix: { label: 'Set seat_hold_minutes to 5' }, guard: { text: 'seat_hold_minutes ≥ 5', matched: 'seat_hold_minutes = 3', actual: '3' } },
+      ...r.findings,
+    ],
+  };
+  const out = diffOut(res, snippetValues('+seat_hold_minutes = 3'));
+  assert.equal(out.verdict, 'Blocked');
+  assert.deepEqual(out.readFromSnippet, [{ key: 'seat_hold_minutes', value: '3', line: 'seat_hold_minutes = 3' }]);
+  assert.deepEqual(out.brokenGuards, [{ lessonFrom: 'INC-47', rule: 'seat_hold_minutes ≥ 5', matchedLine: 'seat_hold_minutes = 3', value: '3', fix: 'Set seat_hold_minutes to 5' }]);
+  assert.deepEqual(out.findings[0].guard, { rule: 'seat_hold_minutes ≥ 5', matchedLine: 'seat_hold_minutes = 3', value: '3' });
+  assert.match(diffOut(r, snippetValues('just prose')).note, /No "key = number" lines/);
+});

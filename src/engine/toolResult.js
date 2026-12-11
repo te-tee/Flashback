@@ -47,6 +47,7 @@ function findingOut(f, i, full = false) {
     ...(f.ackIgnored ? { acceptanceIgnored: f.ackIgnored.note } : {}),
     canAcceptRisk: !!f.canAcknowledge,
     oneClickFix: f.fix?.label ?? null,
+    ...(f.guard ? { guard: { rule: f.guard.text, ...(f.guard.matched ? { matchedLine: f.guard.matched } : {}), ...(f.guard.actual ? { value: f.guard.actual } : {}) } } : {}),
     ...(full ? { evidenceLinks: (f.evidence ?? []).filter((e) => e.url).map((e) => ({ key: e.key, url: e.url })) } : {}),
   };
 }
@@ -139,5 +140,24 @@ export function evaluationOut(projectKey, replay) {
     })),
     computedAt: replay.at,
     rules: 'These numbers come from fixed rules over Jira and Confluence data. Quote them; do not recompute or round differently. Say "on demo data" when demoData is true.',
+  };
+}
+
+/**
+ * R9 check-diff: the usual check result plus what was read from the snippet and which lesson guards it breaks, so a
+ * coding agent can fix the value before opening the PR.
+ */
+export function diffOut(r, values) {
+  const base = checkOut(r);
+  if (r.incident || r.noArea) return base;
+  const read = [...(values ?? new Map()).entries()].map(([key, v]) => ({ key, value: `${v.n}${v.unit ? ` ${v.unit}` : ''}`, line: v.line }));
+  const broken = r.findings
+    .filter((f) => f.checkId === 'lesson-broken' && !f.acknowledged)
+    .map((f) => ({ lessonFrom: f.instance, rule: f.guard?.text, matchedLine: f.guard?.matched ?? null, value: f.guard?.actual ?? null, fix: f.fix?.label ?? null }));
+  return {
+    ...base,
+    readFromSnippet: read,
+    brokenGuards: broken,
+    ...(read.length ? {} : { note: 'No "key = number" lines found in the snippet, so only the issue itself was checked.' }),
   };
 }

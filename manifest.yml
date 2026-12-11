@@ -54,6 +54,7 @@ modules:
         - How accurate is Flashback on TIX?
       actions:
         - check-change
+        - check-diff
         - explain-finding
         - replay-incident
         - acknowledge-finding
@@ -66,6 +67,7 @@ modules:
       name: Flashback
       tools:
         - check-change
+        - check-diff
         - explain-finding
         - replay-incident
         - acknowledge-finding
@@ -87,6 +89,24 @@ modules:
           type: string
           required: false
           description: The Jira issue key of the change, for example TIX-63. Defaults to the current issue.
+    - key: check-diff
+      name: Check a config change or diff before a PR
+      function: rovo-check-diff
+      actionVerb: GET
+      description: >
+        Checks a Jira change together with the config change or diff about to ship: "key = N" lines in it count as part
+        of the change. Returns the verdict and any lesson guard the values break, with the matched line.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the change, for example TIX-167.
+        snippet:
+          title: Config change or diff
+          type: string
+          required: true
+          description: The settings or unified diff about to ship, for example "seat_hold_minutes = 3". Saves nothing.
     - key: explain-finding
       name: Explain a Flashback finding
       function: rovo-explain
@@ -222,6 +242,8 @@ modules:
       handler: index.bylineProperties
     - key: rovo-check
       handler: rovo.checkChangeTool
+    - key: rovo-check-diff
+      handler: rovo.checkDiffTool
     - key: rovo-explain
       handler: rovo.explainFindingTool
     - key: rovo-replay

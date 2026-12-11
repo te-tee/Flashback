@@ -12,6 +12,7 @@ import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlin
 /** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
 const userError = (message) => Object.assign(new Error(message), { user: true });
 import { incidentLessons, checkBuiltIn } from './engine/learn.js';
+import { withSnippet } from './engine/diff.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
 // Rovo actions and MCP tools. Everything goes through runCheck → checkChange.
@@ -70,11 +71,13 @@ async function riskBeforeIncident(ctx) {
   return acceptedBefore(self, changes);
 }
 
-export async function runCheck(issueKey, { cache } = {}) {
+/** `snippet` (R9 check-diff): a config change or diff whose `key = N` lines count as part of the change. */
+export async function runCheck(issueKey, { cache, snippet } = {}) {
   // acks only need the key: fetch them alongside the context instead of after it
   const acksP = getVerifiedAcks(issueKey);
   acksP.catch(() => {}); // incidents/no-area return early without awaiting it
-  const ctx = await gatherContext(issueKey, { cache });
+  const gathered = await gatherContext(issueKey, { cache });
+  const ctx = snippet ? withSnippet(gathered, snippet) : gathered;
   const history = await incidentHistory(ctx.issue).catch((e) => (console.warn('incident history failed', e.message), []));
   if (isIncident(ctx.issue)) {
     return {

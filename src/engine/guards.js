@@ -73,15 +73,16 @@ export function lessonLine({ text, guard, touches }) {
 }
 
 /**
- * `key = N` / `key: N` values in a change's text. Lines starting with # or // are comments and ignored.
+ * `key = N` / `key: N` values in a change's text (also JSON `"key": N`, env `KEY=N`). Comment lines are ignored.
  * @returns {Map<string, {n, unit, line}>} first value per key (lower-cased key)
  */
 export function changeValues(text) {
   const out = new Map();
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (!trimmed || /^(#|\/\/)/.test(trimmed)) continue;
-    const re = new RegExp(`(?:^|[\\s(\`'"])(${KEY})\\s*[:=]\\s*(-?\\d+(?:\\.\\d+)?)\\s*([a-z%]+)?(?![\\w.])`, 'gi');
+    if (!trimmed || /^(#|\/\/|;|--\s)/.test(trimmed)) continue; // comments: # // ; -- (yaml/sh, js, ini, sql)
+    // optional closing quote after the key covers JSON ("key": 3); a value may be quoted too ("3")
+    const re = new RegExp(`(?:^|[\\s(\`'"{,])(${KEY})["'\`]?\\s*[:=]\\s*["']?(-?\\d+(?:\\.\\d+)?)\\s*([a-z%]+)?["']?(?![\\w.])`, 'gi');
     for (const m of trimmed.matchAll(re)) {
       const key = m[1].toLowerCase();
       // a key needs an underscore or dot: "Priority: 2" or "Step 3: 4" is prose, not config

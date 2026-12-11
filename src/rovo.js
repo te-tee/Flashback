@@ -1,7 +1,8 @@
 import { runCheck, acknowledgeFinding, markBuiltIn, assertIssueKey, publicResult } from './service.js';
 import { replayOne, radarReplay } from './radar.js';
 import { jira, route, runAsApp, runAsUser } from './data/http.js';
-import { checkOut, explainOut, findFinding, evaluationOut } from './engine/toolResult.js';
+import { checkOut, explainOut, findFinding, evaluationOut, diffOut } from './engine/toolResult.js';
+import { snippetValues } from './engine/diff.js';
 import { lessonsMaterial, saveLessons } from './lessons.js';
 
 // Rovo agent actions = MCP tools (the same action modules are listed by rovo:agent and rovo:mcp).
@@ -59,6 +60,14 @@ const tool = (name, fn) => async (payload, context) => {
 export const checkChangeTool = tool('check-change', async (payload, context) => {
   const key = issueKeyOf(payload);
   return withAccess(payload, context, key, async () => checkOut(await runCheck(key)));
+});
+
+// R9: a coding agent passes the config change or diff it is about to ship; same engine, the snippet's values count.
+export const checkDiffTool = tool('check-diff', async (payload, context) => {
+  const key = issueKeyOf(payload);
+  const snippet = String(payload.snippet ?? payload.diff ?? '');
+  if (!snippet.trim()) return { error: 'Pass the config change or diff as "snippet" (lines like seat_hold_minutes = 3).' };
+  return withAccess(payload, context, key, async () => diffOut(await runCheck(key, { snippet }), snippetValues(snippet)));
 });
 
 export const explainFindingTool = tool('explain-finding', async (payload, context) => {
