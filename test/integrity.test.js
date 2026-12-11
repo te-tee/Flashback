@@ -151,3 +151,21 @@ test('acceptance forged without a signature is ignored too', () => {
   assert.equal(r.verdict, VERDICT.CARE);
   assert.equal(r.integrity.ignored[0].status, 'unsigned');
 });
+
+test('lastFixes / withLastFixes: latest fix per finding; a ping cools down for a day; tampered ignored', async () => {
+  const { lastFixes, withLastFixes, FIX_COOLDOWN_MS } = await import('../src/engine/ledger.js');
+  const entries = [
+    { kind: 'fix', findingId: 'unfinished-dependency', at: '2026-12-10T08:00:00Z', byName: 'Maya', detail: 'Pinged Robin on TIX-166' },
+    { kind: 'fix', findingId: 'unfinished-dependency', at: '2026-12-11T08:00:00Z', byName: 'Maya', detail: 'Pinged Robin on TIX-166' },
+    { kind: 'fix', findingId: 'owner-not-involved', at: '2026-12-11T09:00:00Z', detail: 'forged', integrity: 'tampered' },
+    { kind: 'ack', findingId: 'stale-runbook', at: '2026-12-11T09:00:00Z' },
+  ];
+  assert.deepEqual(lastFixes(entries).get('unfinished-dependency'), { at: '2026-12-11T08:00:00Z', byName: 'Maya', detail: 'Pinged Robin on TIX-166' });
+  assert.equal(lastFixes(entries).has('owner-not-involved'), false);
+  const ping = { id: 'unfinished-dependency', fix: { type: 'ping', clears: false } };
+  const now = Date.parse('2026-12-11T10:00:00Z');
+  assert.equal(withLastFixes([ping], entries, now)[0].fixCooling, true);
+  assert.equal(withLastFixes([ping], entries, now + FIX_COOLDOWN_MS)[0].fixCooling, undefined, 'after a day it can be sent again');
+  const subtask = { id: 'stale-runbook', fix: { type: 'create-subtask' } };
+  assert.equal(withLastFixes([subtask], entries, now)[0], subtask, 'no fix recorded → untouched');
+});

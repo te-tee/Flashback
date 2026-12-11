@@ -104,7 +104,8 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onHover?.(null)}
     >
       <div className="finding-top">
-        <span className={`level level-${f.level}`}>{LEVEL[f.level]}</span>
+        {/* waits for something outside this change: still blocks, but honest about it */}
+        <span className={`level level-${f.level}`}>{f.waitsFor?.length && f.level === 'must' ? 'Waiting on' : LEVEL[f.level]}</span>
         <h4 className="finding-title">{f.title}</h4>
       </div>
       <p className="finding-detail">{f.detail}</p>
@@ -151,9 +152,14 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
         </form>
       ) : (
         <div className="actions">
-          {f.fix && (
+          {f.fix && f.fixCooling ? (
+            <span className="small fix-done">
+              ✓ {f.lastFix.detail ?? 'Done'} · {fmtDate(f.lastFix.at)}.{' '}
+              {f.waitsFor?.length ? `Clears when ${f.waitsFor.join(', ')} ${f.waitsFor.length > 1 ? 'are' : 'is'} done.` : ''}
+            </span>
+          ) : f.fix && (
             <button className="btn btn-primary" onClick={() => onFix(f)} disabled={locked}>
-              {busy ? 'Working…' : f.fix.label}
+              {busy ? 'Working…' : f.lastFix && f.fix.clears === false ? `${f.fix.label} again` : f.fix.label}
             </button>
           )}
           {f.canAcknowledge && (
@@ -166,7 +172,12 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
               Already built in?
             </button>
           )}
-          {!f.fix && !f.canAcknowledge && !f.lessonLines?.length && <span className="muted small">Resolve the linked item to clear this.</span>}
+          {!f.fix && !f.canAcknowledge && !f.lessonLines?.length && (
+            <span className="muted small">{f.waitsFor?.length ? `Clears when ${f.waitsFor.join(', ')} ${f.waitsFor.length > 1 ? 'are' : 'is'} resolved.` : 'Resolve the linked item to clear this.'}</span>
+          )}
+          {f.checkId === 'unfinished-dependency' && (
+            <span className="muted small fix-hint">Not really blocked? Remove the “is blocked by” link on this issue.</span>
+          )}
         </div>
       )}
     </article>

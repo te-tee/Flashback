@@ -96,3 +96,16 @@ test('sandbox: mark a lesson built in → it stops flagging; a non-Done change o
   assert.ok(!after.findings.some((x) => x.id === 'lessons-learned:INC-17'));
   assert.ok(r.radarLedger().length >= 2);
 });
+
+test('sandbox: pinging a blocker records it; the card then shows "pinged" instead of the button (no spam)', () => {
+  const r = fresh();
+  const before = r.getCheck({ issueKey: 'TIX-63' }).findings.find((f) => f.checkId === 'unfinished-dependency');
+  assert.deepEqual(before.waitsFor.length, 1);
+  assert.match(before.fix.label, /^Ping TIX-\d+'s assignee$/);
+  assert.equal(before.fixCooling, undefined);
+  const res = r.fixFinding({ issueKey: 'TIX-63', findingId: 'unfinished-dependency' });
+  const after = res.findings.find((f) => f.checkId === 'unfinished-dependency');
+  assert.equal(res.verdict, 'blocked', 'a ping does not clear the dependency');
+  assert.equal(after.fixCooling, true);
+  assert.match(after.lastFix.detail, /^Pinged the assignee of TIX-\d+/);
+});

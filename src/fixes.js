@@ -45,6 +45,7 @@ export async function applyFix(ctx, finding) {
       return `Created ${created.key}: ${fix.payload.summary}`;
     }
     case 'ping': {
+      const done = [];
       for (const key of fix.payload.keys) {
         const dep = await jira.get(route`/rest/api/3/issue/${key}?fields=assignee`);
         const a = dep.fields.assignee;
@@ -52,8 +53,9 @@ export async function applyFix(ctx, finding) {
           ? mentionAdf(a.accountId, a.displayName, `${issue.key} is waiting on this issue to ship.`)
           : textToAdf(`${issue.key} is waiting on this issue to ship.`);
         await jira.post(route`/rest/api/3/issue/${key}/comment`, { body });
+        done.push(a ? `${a.displayName} on ${key}` : `${key} (no assignee, comment left)`);
       }
-      return `Pinged assignees of ${fix.payload.keys.join(', ')}`;
+      return `Pinged ${done.join(', ')}`;
     }
     case 'set-value': {
       // R8: change only the guarded number in the description; refuse if the line is no longer there as written

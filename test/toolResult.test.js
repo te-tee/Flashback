@@ -76,3 +76,11 @@ test('diffOut: verdict plus what the snippet set and which guards it breaks (R9 
   assert.deepEqual(out.findings[0].guard, { rule: 'seat_hold_minutes ≥ 5', matchedLine: 'seat_hold_minutes = 3', value: '3' });
   assert.match(diffOut(r, snippetValues('just prose')).note, /No "key = number" lines/);
 });
+
+test('findings: a recent ping is reported as already done, not offered again; waiting-on is explicit', () => {
+  const res = { ...r, findings: [{ id: 'unfinished-dependency', checkId: 'unfinished-dependency', level: 'must', title: 'Depends on unfinished work', detail: 'd', evidence: [], canAcknowledge: false, waitsFor: ['TIX-166'], fix: { type: 'ping', label: "Ping TIX-166's assignee", clears: false }, lastFix: { at: '2026-12-11T08:00:00Z', detail: 'Pinged Robin on TIX-166' }, fixCooling: true }] };
+  const f = checkOut(res).findings[0];
+  assert.equal(f.oneClickFix, null);
+  assert.equal(f.alreadyDone, 'Pinged Robin on TIX-166 (2026-12-11)');
+  assert.deepEqual(f.waitingOn, ['TIX-166']);
+});

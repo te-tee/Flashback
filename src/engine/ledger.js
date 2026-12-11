@@ -17,3 +17,32 @@ export function appendEntry(doc, entry) {
 
 /** Newest first, each tagged with its issue. */
 export const ledgerEntries = (issueKey, doc) => (doc?.entries ?? []).map((e) => ({ issueKey, ...e })).sort((a, b) => (a.at < b.at ? 1 : -1));
+
+/** A one-click fix done less than this long ago isn't offered again (a ping twice in a minute is spam). */
+export const FIX_COOLDOWN_MS = 24 * 3600 * 1000;
+
+/**
+ * The latest fix recorded per finding, so a card can say "Pinged Robin · 11 Dec" instead of offering the same button.
+ * Tampered entries don't count.
+ * @param entries ledger entries (any order) @returns {Map<findingId, {at, byName, detail}>}
+ */
+export function lastFixes(entries = []) {
+  const out = new Map();
+  for (const e of entries) {
+    if (e?.kind !== 'fix' || !e.findingId || e.integrity === 'tampered') continue;
+    const prev = out.get(e.findingId);
+    if (!prev || e.at > prev.at) out.set(e.findingId, { at: e.at, byName: e.byName ?? null, detail: e.detail ?? null });
+  }
+  return out;
+}
+
+/** Findings with `lastFix` attached, and `fixCooling` while a fix that doesn't clear the finding (a ping) is recent. */
+export function withLastFixes(findings, entries, now = Date.now()) {
+  const last = lastFixes(entries);
+  return findings.map((f) => {
+    const l = last.get(f.id);
+    if (!l) return f;
+    const cooling = f.fix?.clears === false && now - Date.parse(l.at) < FIX_COOLDOWN_MS;
+    return { ...f, lastFix: l, ...(cooling ? { fixCooling: true } : {}) };
+  });
+}

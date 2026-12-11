@@ -1,7 +1,7 @@
 import { gatherContext, searchJql, jqlQuote, SYNTH } from './data/gather.js';
 import { checkChange } from './engine/checkChange.js';
 import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger } from './store.js';
-import { LEDGER_PROP } from './engine/ledger.js';
+import { LEDGER_PROP, withLastFixes } from './engine/ledger.js';
 import { lastRelease } from './engine/trend.js';
 import { acceptedBefore, releaseDateOf } from './engine/eval.js';
 import { withIntegrity } from './engine/integrity.js';
@@ -97,8 +97,9 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
     return { issueKey, noArea: true, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched };
   }
   // Only acks with a valid signature reach the verdict; the rest are shown as ignored, never silently dropped.
-  const acks = await acksP;
-  const result = withIntegrity(checkChange(ctx, acks.trusted), acks);
+  const [acks, ledger] = await Promise.all([acksP, getLedger(issueKey).catch(() => [])]);
+  const checked = withIntegrity(checkChange(ctx, acks.trusted), acks);
+  const result = { ...checked, findings: withLastFixes(checked.findings, ledger) }; // "Pinged Robin · 11 Dec
   return {
     issueKey,
     history,

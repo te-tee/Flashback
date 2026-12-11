@@ -101,6 +101,8 @@ export function activeFire(ctx) {
     title: shipped ? `Open incident in ${ctx.area.name} after release` : `Active incident in ${ctx.area.name}`,
     detail,
     evidence: open.map((i) => ref('incident', i)),
+    // clears by itself when the incident is resolved: the card says "Waiting on", not "Must fix" (still blocks)
+    ...(shipped ? {} : { waitsFor: open.map((i) => i.key) }),
     fix: null,
   };
 }
@@ -154,7 +156,8 @@ export function unfinishedDependency(ctx) {
     title: `Depends on unfinished work`,
     detail: deps.map((d) => `${d.key} "${d.summary}" is ${d.status}`).join('; ') + '.',
     evidence: deps.map((d) => ref('issue', d)),
-    fix: { type: 'ping', label: 'Ping assignee', payload: { keys: deps.map((d) => d.key) }, clears: false },
+    waitsFor: deps.map((d) => d.key),
+    fix: { type: 'ping', label: `Ping ${deps.length > 1 ? 'their assignees' : `${deps[0].key}'s assignee`}`, payload: { keys: deps.map((d) => d.key) }, clears: false },
   };
 }
 

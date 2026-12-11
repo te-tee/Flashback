@@ -634,3 +634,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .guard-hint code { font-size: 12px; background: var(--neutral-bg); padding: 1px 4px; border-radius: 3px; }
 .lesson-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; font-style: normal; }
 .lesson-tag { font-size: 11px; max-width: 100%; }
+
+/* a fix already done that doesn't clear the finding (a ping): a quiet line instead of the button */
+.fix-done { color: var(--ok); }
+.fix-hint { flex-basis: 100%; }

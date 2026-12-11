@@ -12,7 +12,7 @@ import { asOf } from '../../src/engine/context.js';
 import { extractLessons } from '../../src/engine/lessons.js';
 import { annotateLessons, approvalsFrom, builtInsFrom, checkBuiltIn, incidentLessons, parseLessonItems, lessonsPageTitle, lessonsPageBody, lessonsLabels } from '../../src/engine/learn.js';
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
-import { appendEntry, ledgerEntries } from '../../src/engine/ledger.js';
+import { appendEntry, ledgerEntries, withLastFixes } from '../../src/engine/ledger.js';
 import { lastPlans } from '../../src/engine/premortem.js';
 import { replaceValue } from '../../src/engine/guards.js';
 import { lastRelease } from '../../src/engine/trend.js';
@@ -294,7 +294,7 @@ export function runCheck(world, key) {
     const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
     return last ? { ...f, lastPlan: last } : f;
   });
-  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, findings, map: mapData(ctx), _ctx: ctx };
+  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx), _ctx: ctx };
 }
 
 const pub = ({ _ctx, ...rest }) => rest;

@@ -117,6 +117,8 @@ export default function Panel({ context }) {
     act(f.id, async () => {
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
       setResult(r);
+      // the card stays and says it itself (a ping: "✓ Pinged Robin · 11 Dec"), so no second message under it
+      if (r.findings?.find((x) => x.id === f.id)?.fixCooling) return;
       const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.` });
       if (['create-subtask', 'link-issues', 'set-value', 'add-label'].includes(f.fix.type)) refreshIssueView(n);
     });

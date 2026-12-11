@@ -46,7 +46,9 @@ function findingOut(f, i, full = false) {
     accepted: f.acknowledged ? { by: f.acknowledged.byName, reason: f.acknowledged.reason, at: f.acknowledged.at } : null,
     ...(f.ackIgnored ? { acceptanceIgnored: f.ackIgnored.note } : {}),
     canAcceptRisk: !!f.canAcknowledge,
-    oneClickFix: f.fix?.label ?? null,
+    oneClickFix: f.fixCooling ? null : f.fix?.label ?? null,
+    ...(f.lastFix ? { alreadyDone: `${f.lastFix.detail ?? 'Fixed'} (${String(f.lastFix.at).slice(0, 10)})` } : {}),
+    ...(f.waitsFor?.length ? { waitingOn: f.waitsFor } : {}),
     ...(f.guard ? { guard: { rule: f.guard.text, ...(f.guard.matched ? { matchedLine: f.guard.matched } : {}), ...(f.guard.actual ? { value: f.guard.actual } : {}) } } : {}),
     ...(full ? { evidenceLinks: (f.evidence ?? []).filter((e) => e.url).map((e) => ({ key: e.key, url: e.url })) } : {}),
   };
