@@ -1,6 +1,8 @@
 # Flashback
 
-**Drag back to the day before your last outage, and watch the warning you missed light up.**
+**Flashback remembers every risk you accepted, and tells you when it bites.**
+
+Drag back to the day before your last outage, and watch the warning you missed light up.
 
 Flashback is a pre-release check that lives inside Jira. Before a change ships, it answers one question:
 
@@ -41,15 +43,15 @@ flowchart LR
   A["Your history<br/>incidents · postmortems<br/>runbooks · owners"] --> B["Flashback engine<br/>7 explicit rules"]
   B --> C["Verdict on every change<br/>🔴 Blocked · 🟡 Care · 🟢 Ready"]
   C --> D["One-click fixes<br/>or accept with a reason"]
-  D --> E["Signed risk ledger<br/>who · what · why"]
+  D --> E["Signed decision record<br/>who · what · why"]
   E -->|"incident happens anyway"| F["Write the lessons once"]
   F -->|"next change in that area quotes them"| A
 ```
 
-### 1. Proves itself first: the Flashback timeline
-**Release Radar → Flashback** shows your project's history as a seismograph: releases as ticks, incidents as quakes,
+### 1. Proves itself first: the timeline
+**Release Radar → Timeline** shows your project's history as one line: releases as ticks, incidents as spikes,
 arcs from each incident to the release that caused it. Drag the handle back to any day (or press ▶ Play, or use
-←/→). The blast map rebuilds with **only what the team knew that day**. On the demo data, the release behind
+←/→). The map rebuilds with **only what the team knew that day**. On the demo data, the release behind
 _"Same seat sold to two fans"_ was already flagged a week before it shipped, quoting an earlier postmortem.
 
 **Accuracy** puts a number on it: **4 of 5** past incidents would have been flagged (recall 80%, precision 40%), the
@@ -57,7 +59,9 @@ one miss with its honest reason, and which checks earn their keep. A **what-if**
 watch recall and precision recompute instantly.
 
 ### 2. Checks every change: the issue panel
-On every Jira issue, Flashback runs seven checks and decides one verdict:
+On every Jira issue, Flashback runs seven checks and decides one verdict. Everything is matched by **area**: the
+issue's Jira component (or an `area:` label, or an admin's project mapping). Incidents, lessons and changes that share
+an area are each other's history.
 
 | Check | Default | Fires when |
 |---|---|---|
@@ -72,27 +76,28 @@ On every Jira issue, Flashback runs seven checks and decides one verdict:
 \* Becomes **must** when the area also has incident history.
 **Any open must-fix → Blocked. Any open should → Ship with care. Nothing open → Ready.**
 
-The **ripple map** draws the search itself, ring by ring from the change outward: _what broke_ (incidents), _what we
-learned_ (postmortems, runbooks) and _who_ (owner, related changes, and a seal for each accepted risk). Press play for
+The **map** draws the search itself, ring by ring from the change outward: _what broke_ (incidents), _what we
+learned_ (postmortems, runbooks) and _who_ (owner, related changes, and a decision-record icon for each accepted risk). Press play for
 a guided tour of every risk, or click any node to jump to its finding.
 
 ### 3. Makes risk accountable
 - **One-click fixes:** add the owner as reviewer, turn postmortem lessons into a checklist subtask, link the
   incidents, create a runbook-review task.
-- **Accept with a reason:** review-level risks can be accepted, under your name, with a written reason. Must-fix
-  risks can't be signed away.
+- **Accept with a reason:** a review-level risk can be accepted with a written reason. That becomes a **decision
+  record**: what was flagged, the reason, the date, and an @mention of who decided. Records are never counted or
+  ranked per person; they exist so the team can calibrate, not blame. Must-fix risks can't be signed away.
 - **Release gate:** an optional workflow validator refuses the shipping transition while a must-fix is open. It
   fails open if Flashback itself errors.
 - **Tamper-evident ledger:** every fix, acceptance and release is HMAC-signed with a key only the app holds and
   chained to the previous entry. If someone edits an acceptance behind Flashback's back, the chain breaks and the
   forged entry stops counting.
-- **Risk receipts:** months later, each accepted risk shows how it turned out: _Bit back_, _Incident nearby_,
+- **Outcomes:** months later, each decision record shows how it turned out: _Bit back_, _Incident nearby_,
   _Held up_ or _Watching_.
 
 ### 4. Learns from every incident
 When an incident is linked to the change that caused it, the incident shows the full story: what was checked, who
 accepted what, and the verdict it shipped with. **Write the lessons** (draft them with Rovo, approve them yourself),
-and the next change in that area is checked against them. **Release Radar → Learning loop** draws the whole chain:
+and the next change in that area is checked against them. **Release Radar → Timeline → Loop** draws the whole chain:
 change → incident → lesson → next change flagged.
 
 ### 5. Same answer everywhere: Rovo and MCP
@@ -177,8 +182,8 @@ every push to `main`.
 | Same verdict in three places | Issue panel, Rovo chat and Claude Code via MCP |
 | Replay of the last 5 incidents | **4 of 5** would have been flagged. The miss was the first incident ever in `booking`: nothing earlier to learn from |
 | Scorecard over 17 shipped changes | Recall 4/5 (80%), precision 4/10 (40%) |
-| Learning loop | 4 full loops: change → incident → lesson → later change flagged |
-| Accepted-risk outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
+| Loop | 4 full loops: change → incident → lesson → later change flagged |
+| Outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
 | Full flow on the demo site | Blocked → fix → fix → accept → Ready → released, and the follow-up incident shows the recorded history |
 | Tests | 123 (`npm test`): every check, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, receipts, sandbox parity |
 

@@ -55,11 +55,12 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 /* map */
 .map { margin: 0; background: var(--sunken); border-radius: 8px; padding: 8px 8px 6px; }
 .map svg { width: 100%; height: auto; display: block; overflow: visible; }
-.ring { fill: none; stroke: var(--border); stroke-dasharray: 3 4; opacity: 0; animation: fade 400ms ease-out forwards; animation-delay: var(--d); }
-.spoke { stroke: var(--border); stroke-width: 1; opacity: 0; animation: fade 300ms ease-out forwards; animation-delay: var(--d); }
+/* R6: the map draws its final state on first paint; the waves below are only an enhancement */
+.ring { fill: none; stroke: var(--border); stroke-dasharray: 3 4; }
+.spoke { stroke: var(--border); stroke-width: 1; }
 .spoke-must { stroke: var(--must-bold); stroke-width: 1.5; }
 .spoke-should { stroke: var(--should-bold); stroke-width: 1.5; }
-.node { opacity: 0; animation: pop 360ms cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d); transform-box: fill-box; }
+.node { transform-box: fill-box; }
 .node-area ellipse { fill: var(--raised); stroke: var(--ds-border-bold, #7d818a); stroke-width: 1.5; }
 .area-label { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--text); }
 .change-label { text-anchor: middle; font-size: 11px; fill: var(--subtle); }
@@ -219,7 +220,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 
 /* last, so it wins over every animation above */
 /* Release Radar (project page) */
-.radar { max-width: 880px; padding: 8px 4px 24px; }
+.radar { max-width: 880px; padding: 24px 40px 48px; } /* blank layout: the app sets its own page margins */
+@media (max-width: 600px) { .radar { padding: 16px 16px 32px; } }
 .radar-intro { margin: 0; }
 .block { display: block; }
 .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); }
@@ -250,7 +252,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .replay details ul { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 560px) { .radar-row { flex-wrap: wrap; } .radar-verdict, .ledger-kind { width: auto; } }
 
-@media (prefers-reduced-motion: reduce) { .ring, .spoke, .node { animation: none; opacity: 1; } .ripple, .popover { animation: none; } .node *, .node-pos, .spoke, .finding, .accepted-row { transition: none; } .st-must :is(circle, path, rect), .sk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ripple, .popover { animation: none; } .node *, .node-pos, .spoke, .finding, .accepted-row { transition: none; } .st-must :is(circle, path, rect), .sk { animation: none; } }
 
 /* Confluence byline popup */
 .byline { padding: 12px; gap: 8px; max-width: 360px; }
@@ -495,14 +497,15 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .ring-3 { stroke: var(--ds-border-bold, #7d818a); stroke-opacity: .35; stroke-dasharray: 8 5; }
 .spoke-chain { stroke-dasharray: none; }
 .spoke-seal { stroke: var(--accent); stroke-dasharray: 3 3; stroke-width: 1.5; }
-.spoke.lit { stroke-dasharray: 6 5; animation: fade 300ms ease-out forwards, flow 900ms linear infinite; }
+.spoke.lit { stroke-dasharray: 6 5; animation: flow 900ms linear infinite; }
 @keyframes flow { to { stroke-dashoffset: 22; } }
 .node-seal .seal-disc { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
-.node-seal .seal-initials { text-anchor: middle; font-size: 9px; font-weight: 700; fill: var(--accent); stroke: none; }
 .node-seal .seal-check { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .node-seal .node-label { fill: var(--accent); font-weight: 600; }
 .ring-key { flex-basis: 100%; color: var(--subtlest); }
 .pop-seal { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.mention { color: var(--ds-link, #0c66e4); background: var(--ds-background-neutral, rgba(9,30,66,.06)); border-radius: 10px; padding: 0 5px; font-weight: 500; white-space: nowrap; }
+.view-toggle { margin-bottom: 12px; align-self: flex-start; width: fit-content; }
 @media (prefers-reduced-motion: reduce) { .wave { animation: none; display: none; } .spoke.lit { animation: none; } }
 
 /* R3 critique fixes */
@@ -511,9 +514,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .map-compact .node-label { font-size: 15px; }
 .map-compact .area-label { font-size: 16px; }
 .map-compact .change-label { font-size: 14px; }
-.map-compact .seal-initials { font-size: 11px; }
 .lg-ring { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--brand); }
-.key-seal circle { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+.key-seal path { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
 .error-detail { margin-top: 6px; color: var(--subtle); }
 .error-detail summary { cursor: pointer; }
 .release-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -602,3 +604,6 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .ft-pop-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
 .ft-pop-open { margin-top: 2px; }
 .ft-pop .pop-head { align-self: stretch; }
+
+/* own page title under layout: blank */
+.radar-h1 { font-size: 24px; line-height: 28px; font-weight: 600; margin: 0 0 8px; color: var(--text); }

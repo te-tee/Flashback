@@ -8,12 +8,11 @@ import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
 
-// Release Radar (project page): open changes by risk, the project's ledger, and Hindsight replay.
+// Release Radar (project page). R6: one noun per tab: timeline (with its loop view), open changes, outcomes, accuracy.
 const TABS = [
-  { id: 'hindsight', label: 'Flashback' },
-  { id: 'loop', label: 'Learning loop' },
-  { id: 'changes', label: 'Changes by risk' },
-  { id: 'ledger', label: 'Ledger' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'changes', label: 'Open changes' },
+  { id: 'outcomes', label: 'Outcomes' },
   { id: 'accuracy', label: 'Accuracy' },
 ];
 
@@ -95,7 +94,7 @@ function Changes({ state, onRetry }) {
   );
 }
 
-const KIND = { ack: 'Accepted risk', fix: 'Fixed', release: 'Released', lessons: 'Lessons', integrity: 'Tampered' };
+const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', integrity: 'Tampered' };
 const RELEASED_AS = { ready: 'Ready', care: 'Ship with care', blocked: 'Blocked' };
 const INTEGRITY = { tampered: 'Changed outside Flashback', unsigned: 'Unsigned' };
 
@@ -118,8 +117,8 @@ function Outcome({ o }) {
   );
 }
 
-function Ledger({ state, onRetry }) {
-  if (!state.data) return <Status state={state} what="the ledger" onRetry={onRetry} />;
+function Outcomes({ state, onRetry }) {
+  if (!state.data) return <Status state={state} what="the outcomes" onRetry={onRetry} />;
   if (!state.data.length) return <p className="muted">Nothing recorded yet. Fixes, accepted risks and releases from the issue panel appear here.</p>;
   return (
     <>
@@ -153,8 +152,28 @@ function Ledger({ state, onRetry }) {
   );
 }
 
-function Hindsight({ state, onRerun, openChanges }) {
-  if (!state.data) return <Status state={state} what="the replay" onRetry={() => onRerun()} />;
+/** Timeline tab: the history line, or its loop view (incident → lesson → later flag). Same cached replay, no extra fetch. */
+function Timeline({ state, onRerun, openChanges, openPending }) {
+  const [view, setView] = useState('timeline');
+  const toggle = (
+    <div className="seg view-toggle" role="group" aria-label="Timeline view">
+      {[['timeline', 'Timeline'], ['loop', 'Loop']].map(([id, label]) => (
+        <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      {state.data && toggle}
+      {view === 'loop' ? <Loop state={state} openChanges={openChanges} openPending={openPending} onRetry={() => onRerun()} /> : <History state={state} onRerun={onRerun} openChanges={openChanges} />}
+    </>
+  );
+}
+
+function History({ state, onRerun, openChanges }) {
+  if (!state.data) return <Status state={state} what="the timeline" onRetry={() => onRerun()} />;
   const { caught, total, replays, skipped, at, trend, evaluation, timeline } = state.data;
   const scrubber = timeline?.events?.length ? <Scrubber timeline={timeline} IssueLink={IssueLink} openChanges={openChanges} /> : null;
   const rerun = (
@@ -250,9 +269,9 @@ function Hindsight({ state, onRerun, openChanges }) {
   );
 }
 
-/** R4: incident family tree from the cached replay timeline plus the open changes (no extra fetch). */
-function LearningLoop({ state, openChanges, openPending, onRetry }) {
-  if (!state.data) return <Status state={state} what="the learning loop" onRetry={onRetry} />;
+/** Loop view (was R4's tree): incident → lesson → later flag, from the cached replay plus the open changes. */
+function Loop({ state, openChanges, openPending, onRetry }) {
+  if (!state.data) return <Status state={state} what="the loop" onRetry={onRetry} />;
   const { timeline } = state.data;
   if (!timeline?.events?.length) return <p className="muted">Nothing has shipped yet, so there is no history to trace.</p>;
   return (
@@ -260,7 +279,7 @@ function LearningLoop({ state, openChanges, openPending, onRetry }) {
   );
 }
 
-/** How accurate Flashback is on this project (same cached replay as the Flashback tab). */
+/** How accurate Flashback is on this project (same cached replay as the Timeline tab). */
 function Accuracy({ state, onRetry }) {
   if (!state.data) return <Status state={state} what="the scorecard" onRetry={onRetry} />;
   const { evaluation, caught, total } = state.data;
@@ -269,7 +288,7 @@ function Accuracy({ state, onRetry }) {
 }
 
 export default function Radar() {
-  const [tab, setTab] = useState('hindsight');
+  const [tab, setTab] = useState('timeline');
   const tabRefs = useRef({});
   // All three load in parallel on open, so switching tabs is instant instead of a fresh wait each time.
   const [changes, reloadChanges] = useResolver('radarChanges', true);
@@ -286,8 +305,12 @@ export default function Radar() {
 
   return (
     <div className="pc radar">
-      {/* Jira already renders the page title ("Release Radar"); no second heading */}
-      <p className="muted small radar-intro">Replay your incident history, then see every open change by risk and who accepted which risk.</p>
+      {/* layout: blank (manifest) means Jira renders no page title, so the app owns it */}
+      <h1 className="radar-h1">Release Radar</h1>
+      <p className="muted small radar-intro">
+        Flashback remembers every risk you accepted, and tells you when it bites. An area is a Jira component: incidents,
+        lessons and changes meet when they share one.
+      </p>
       <div role="tablist" aria-label="Release Radar" className="tabs" onKeyDown={onKey}>
         {TABS.map((t) => (
           <button
@@ -307,10 +330,11 @@ export default function Radar() {
       </div>
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="radar-panel">
         {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
-        {tab === 'ledger' && <Ledger state={ledger} onRetry={reloadLedger} />}
-        {tab === 'loop' && <LearningLoop state={replay} openChanges={changes.data?.changes ?? []} openPending={!changes.data && !changes.error} onRetry={() => reloadReplay({ refresh: true })} />}
+        {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
         {tab === 'accuracy' && <Accuracy state={replay} onRetry={() => reloadReplay({ refresh: true })} />}
-        {tab === 'hindsight' && <Hindsight state={replay} onRerun={() => reloadReplay({ refresh: true })} openChanges={changes.data?.changes ?? []} />}
+        {tab === 'timeline' && (
+          <Timeline state={replay} onRerun={() => reloadReplay({ refresh: true })} openChanges={changes.data?.changes ?? []} openPending={!changes.data && !changes.error} />
+        )}
       </section>
     </div>
   );

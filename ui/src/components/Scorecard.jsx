@@ -267,7 +267,7 @@ export function Scorecard({ evaluation, IssueLink, hindsight = null }) {
       <h4 className="section-title">Which checks earned their keep</h4>
       <Checks checks={checks} IssueLink={IssueLink} />
       {evaluation.whatIf?.ships?.length > 0 && <WhatIf data={evaluation.whatIf} />}
-      <p className="muted small">What happened after each accepted risk: see the risk receipts on the Ledger tab ({outcomes?.length ?? 0} on these changes).</p>
+      <p className="muted small">What happened after each accepted risk: see the Outcomes tab ({outcomes?.length ?? 0} on these changes).</p>
     </section>
   );
 }

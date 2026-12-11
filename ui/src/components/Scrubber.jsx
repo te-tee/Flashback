@@ -3,7 +3,7 @@ import BlastMap from './BlastMap.jsx';
 import { stateAt, stepFrom, daysWarned } from '../../../src/engine/flashback.js';
 import { filterCounts } from '../mapLinks.js';
 
-// R2 Time scrubber: the project's history as a seismograph. Releases are ticks under the line, incidents are quakes,
+// R2 timeline (R6 noun; was "scrubber"/"seismograph"): the project's history as one line. Releases are ticks under the line, incidents are quakes,
 // arcs join an incident to the change that caused it. Drag the handle back to any day and the blast map rebuilds with
 // only what was known that day: the warning Flashback would have given lights up before the quake.
 // Hand-drawn SVG, no chart dependency. Keyboard: the handle is a slider (←/→ event by event, Shift = a week).
@@ -11,7 +11,7 @@ import { filterCounts } from '../mapLinks.js';
 const W = 720;
 const H = 196;
 const PAD = 18;
-const BASE = 92; // seismograph baseline
+const BASE = 92; // timeline baseline
 const TICK_Y = 124;
 const AXIS_Y = 166;
 const DAY = 864e5;
@@ -202,7 +202,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [] }) {
         </div>
       </div>
 
-      <div className="fb-controls" role="group" aria-label="Flashback controls">
+      <div className="fb-controls" role="group" aria-label="Timeline controls">
         <button className="btn btn-primary fb-play" onClick={play} aria-pressed={!reduced ? playing : undefined}>
           {reduced ? 'Next event →' : playing ? '❚❚ Pause' : t >= end - DAY ? '▶ Play the last months' : '▶ Play'}
         </button>

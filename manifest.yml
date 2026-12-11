@@ -19,6 +19,9 @@ modules:
         function: resolver
       title: Release Radar
       icon: resource:icons;flashback.svg
+      # blank: no Jira page chrome around the iframe, so the page has one scroller (ours). With native, Jira's header
+      # pushed the fixed-height iframe past the viewport: two nested scrollers, scrolling "stuck halfway".
+      layout: blank
   confluence:contentBylineItem:
     - key: flashback-byline
       resource: ui
@@ -173,7 +176,7 @@ modules:
       actionVerb: GET
       description: >
         Scorecard for a project's recently shipped changes: recall, precision, per-check contribution, missed changes,
-        and incidents that followed accepted risks. Same numbers as the Replay tab.
+        and incidents that followed accepted risks. Same numbers as the Release Radar Accuracy tab.
       inputs:
         projectKey:
           title: Project key

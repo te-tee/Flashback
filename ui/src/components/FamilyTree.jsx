@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { familyTree } from '../../../src/engine/flashback.js';
 import { fmtDate } from '../format.js';
 
-// R4 Incident family tree: the learning loop as one picture. Each row is one incident: the change that caused it, the
+// Loop view (R4; R6 noun, was "family tree"): incident → lesson → later flag as one picture. Each row is one incident: the change that caused it, the
 // lesson the team wrote, and the later changes Flashback flagged because of it. When one of those later changes went
 // on to cause an incident itself, a loop-back arc joins it to that incident's row. Hand-drawn SVG; below 600px the
 // same data renders as cards. Select a node to see its whole family; issue keys in the detail open the issue.
@@ -222,7 +222,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
     setPop(null);
     if (refocus) lastNode.current?.focus();
   }, []);
-  if (!tree.families.length) return <p className="muted">No incident is linked to a change here or has flagged a later one yet, so there is no family to draw.</p>;
+  if (!tree.families.length) return <p className="muted">No incident is linked to a change here or has flagged a later one yet, so there is no loop to draw.</p>;
 
   const rowOf = new Map(rows.map((r) => [r.f.incident.key, r]));
   // loop-back arcs: a learner (row i) that later caused the incident of row j
@@ -250,7 +250,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
         </div>
       </div>
       <div className="ft-chart">
-        <svg viewBox={`0 0 ${W} ${height}`} role="group" aria-label="Incident family tree. Select a node to see its family.">
+        <svg viewBox={`0 0 ${W} ${height}`} role="group" aria-label="The loop: incident, lesson, later flag. Select a node to follow its loop.">
           <defs>
             <marker id="ft-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L8,4 L0,8 z" className="ft-arrowhead" />

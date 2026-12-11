@@ -9,6 +9,7 @@ import './sandbox.css';
 // Judge sandbox shell: a minimal Jira-like frame around the app's real components (issue panel, Release Radar).
 // Routes live in the hash (#/browse/TIX-61, #/radar) so links can be shared and the back button works.
 
+const TAGLINE = 'Flashback remembers every risk you accepted, and tells you when it bites.';
 const REPO = 'https://github.com/Phyo1718/Flashback';
 // shaped like a Forge localId so the panel's "Release Radar" link resolves (session.go maps it to #/radar)
 const SANDBOX_LOCAL_ID = 'ari:cloud:ecosystem::extension/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/static/sandbox';
@@ -155,11 +156,13 @@ function Shell() {
         <a className="sb-brand" href="#/browse/TIX-61">
           Flashback <span className="sb-chip">Sandbox</span>
         </a>
+        <span className="sb-tagline">{TAGLINE}</span>
         <button className="btn btn-subtle sb-reset" onClick={() => session.reset()}>
           Reset
         </button>
       </header>
       <div className="sb-note small">
+        <strong className="sb-tagline-narrow">{TAGLINE} </strong>
         <strong>Try Flashback without installing it.</strong> Stagedoor is a fictional ticketing company: all data is synthetic. The
         app’s own engine and screens run in your browser; nothing is sent anywhere. <a href={REPO}>Source on GitHub</a>.
       </div>
@@ -168,7 +171,6 @@ function Shell() {
         {route.view === 'radar' ? (
           <section aria-label="Release Radar" className="sb-radar">
             <StepCard route={route} />
-            <h1 className="sb-h1">Release Radar</h1>
             <Radar context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} />
           </section>
         ) : (

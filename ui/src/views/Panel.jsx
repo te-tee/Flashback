@@ -10,6 +10,9 @@ import LessonsWriter from '../components/LessonsWriter.jsx';
 import { fmtDate } from '../format.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
+// R6: say where an "area" comes from, so the word is never a mystery.
+const AREA_FROM = { component: 'Jira component', label: 'area: label', service: 'JSM service', mapping: 'admin project mapping' };
+
 const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /**
@@ -82,7 +85,7 @@ export default function Panel({ context }) {
   const onAck = (f, reason) =>
     act(f.id, async () => {
       setResult(await call('acknowledgeFinding', { findingId: f.id, reason }));
-      setNotice({ tone: 'success', text: `Risk accepted: “${f.title}”. Recorded in the signed ledger with your name and reason.` });
+      setNotice({ tone: 'success', text: `Risk accepted: “${f.title}”. Saved as a signed decision record with your reason.` });
     });
   const onRelease = () =>
     act('release', async () => {
@@ -154,7 +157,9 @@ export default function Panel({ context }) {
     if (!matchesFilter(findingStatus(first), filter)) setFilter('all');
     setTimeout(() => cardRefs.current[first.id]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   };
-  const lit = hoverFinding ? nodesForFinding(hoverFinding) : null;
+  // look the hovered finding up again by id: after an accept the stored object is stale and would miss the new decision record
+  const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
+  const lit = hovered ? nodesForFinding(hovered) : null;
   const done = result.issue.statusCategory === 'done';
   const s = result.searched;
 
@@ -166,7 +171,10 @@ export default function Panel({ context }) {
         <div className="quiet">
           <Verdict verdict="ready" compact />
           <span>Nothing in Jira, JSM or Confluence says this change is risky.</span>
-          <span className="muted small">Checked {s.incidents} incidents, {s.pages} pages in {result.map.area.name}.</span>
+          <span className="muted small">
+            Checked {s.incidents} incidents, {s.pages} pages in {result.map.area.name}
+            {AREA_FROM[result.map.area.source] ? ` (${AREA_FROM[result.map.area.source]})` : ''}.
+          </span>
         </div>
       </div>
     );
@@ -180,6 +188,7 @@ export default function Panel({ context }) {
           <div className="head-title">{done ? shippedCopy(result) : verdictCopy(result)}</div>
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
+            {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
           </div>
         </div>
         <div className="head-actions">
@@ -248,7 +257,7 @@ export default function Panel({ context }) {
               <div>
                 <div>{f.title}</div>
                 <div className="muted small">
-                  Accepted by <strong>{f.acknowledged.byName}</strong> on {fmtDate(f.acknowledged.at)}: “{f.acknowledged.reason}”
+                  Decision record · <span className="mention">@{f.acknowledged.byName ?? 'unknown'}</span> · {fmtDate(f.acknowledged.at)}: “{f.acknowledged.reason}”
                 </div>
               </div>
             </div>

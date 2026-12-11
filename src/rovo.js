@@ -80,7 +80,7 @@ export const acknowledgeFindingTool = tool('acknowledge-finding', async (payload
     const f = findFinding(before.findings ?? [], payload.finding);
     if (!f) return { error: `No finding matches "${payload.finding}" on ${key}.` };
     const after = publicResult(await acknowledgeFinding(key, f.id, payload.reason, accountId, { via: 'AI assistant' }));
-    return { recorded: `Accepted "${f.title}" on ${key}. Recorded in the risk ledger with your name and reason.`, ...checkOut(after) };
+    return { recorded: `Accepted "${f.title}" on ${key}. Saved as a signed decision record with your reason.`, ...checkOut(after) };
   });
 });
 
