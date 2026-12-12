@@ -45,7 +45,7 @@ function seismoPath(quakes, from, to) {
   return d;
 }
 
-export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = null }) {
+export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = null, records = [] }) {
   const start = Date.parse(timeline.start);
   const end = Date.parse(timeline.end);
   const span = Math.max(end - start, DAY);
@@ -74,6 +74,12 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
 
   const [t, setT] = useState(() => (initialAt ? Math.min(end, Math.max(start, Date.parse(initialAt))) : end)); // R10 deep link
   const [playing, setPlaying] = useState(false);
+  // R13: decision records sit under the release they were made on (the loop has its own tab).
+  const recordsByShip = useMemo(() => {
+    const m = new Map();
+    for (const r of records) if (!m.has(r.issueKey)) m.set(r.issueKey, r);
+    return m;
+  }, [records]);
   const reduced = useMemo(reducedMotion, []);
   const svgRef = useRef(null);
   const knobRef = useRef(null);
@@ -177,8 +183,6 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
 
   const ship = st.ship;
   // "Right now": blocked open changes, the area of the latest caught incident first (that's where history repeats).
-  const lastCaughtArea = [...incidents].reverse().find((i) => i.caught)?.area;
-  const nowBlocked = openChanges.filter((c) => c.verdict === 'blocked').sort((a, b) => (b.area === lastCaughtArea) - (a.area === lastCaughtArea)).slice(0, 2);
   const shipMs = ship ? Date.parse(ship.at) : null;
   const ahead = ship ? ship.caused.map((k) => events.find((e) => e.key === k)).filter(Boolean) : [];
   // One quiet announcement per release under the handle (not per animation frame).
@@ -261,6 +265,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
               <g key={s.key} transform={`translate(${xOf(s.ms)},${TICK_Y})`} className={`fb-ship fb-ship-${s.verdict}${past ? ' past' : ''}${s.source === 'reconstructed' ? ' recon' : ''}`}>
                 {warns && past && <circle r="11" className={`fb-warn-ring${st.ship?.key === s.key ? ' live' : ''}`} />}
                 {s.verdict === 'blocked' ? <rect x="-3.5" y="-11" width="7" height="22" rx="1" /> : s.verdict === 'care' ? <path d="M-3,-8 h6 v16 h-6 z M-3,-1 h6" /> : <rect x="-3" y="-4" width="6" height="8" rx="2" />}
+                {past && recordsByShip.has(s.key) && <RecordMark r={recordsByShip.get(s.key)} shipMs={s.ms} t={t} />}
               </g>
             );
           })}
@@ -296,20 +301,33 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
           onPointerDown={onDown}
         />
         <div className="fb-legend small muted" aria-hidden="true">
-          <span><i className="lg-tick lg-tick-blocked" />Blocked (tall)</span>
-          <span><i className="lg-tick lg-tick-care" />Ship with care</span>
-          <span><i className="lg-tick lg-tick-ready" />Ready (short)</span>
-          <span><i className="lg-inc" />Incident caused by a release</span>
-          <span><svg className="lg-tri" viewBox="-8 -8 16 14" aria-hidden="true"><path d="M0,-7 L7,5 L-7,5 Z" /></svg>No causing release (not counted)</span>
-          <span><i className="lg-ring" />Release Flashback would have flagged</span>
-          <span><i className="lg-arc lg-arc-warned" />Warned before it</span>
-          <span><i className="lg-arc lg-arc-missed" />No warning</span>
+          <span><i className="lg-tick lg-tick-blocked" />Release (taller = riskier)</span>
+          <span><i className="lg-inc" />Incident</span>
+          <span><i className="lg-ring" />Flashback would have flagged it</span>
+          <span><i className="lg-arc lg-arc-warned" />Warned before</span>
+          {recordsByShip.size > 0 && <span><i className="lg-rec" />Decision record (red: bit back)</span>}
         </div>
       </div>
 
       <p className="sr-only" aria-live="polite">{announce}</p>
-      <AsOf t={t} ship={ship} shipMs={shipMs} ahead={ahead} IssueLink={IssueLink} atEnd={t >= end - DAY} nowBlocked={nowBlocked} st={st} playing={playing} />
+      <AsOf t={t} ship={ship} shipMs={shipMs} ahead={ahead} IssueLink={IssueLink} atEnd={t >= end - DAY} st={st} playing={playing} />
     </section>
+  );
+}
+
+/**
+ * A decision record under its release: neutral until the outcome is known at the cursor (a bite only shows once the
+ * incident has happened), then red for bit back, amber for an incident nearby, green for held up.
+ */
+function RecordMark({ r, shipMs, t }) {
+  const k = r.stamp.kind;
+  const incMs = r.stamp.incident ? shipMs + r.stamp.incident.daysAfter * DAY : null;
+  const known = k === 'bit' || k === 'nearby' ? incMs !== null && incMs <= t : k === 'held' ? t >= shipMs + 30 * DAY : false;
+  return (
+    <g className={`fb-rec fb-rec-${known ? k : 'open'}`} transform="translate(0,22)">
+      <rect x="-5" y="-5" width="10" height="10" rx="2" />
+      {known && k === 'bit' && <path d="M-2.5,-2.5 L2.5,2.5 M2.5,-2.5 L-2.5,2.5" />}
+    </g>
   );
 }
 
@@ -387,7 +405,7 @@ function QuoteAt({ quote, lessons, pagesAt }) {
   );
 }
 
-function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st, playing }) {
+function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, st, playing }) {
   const snap = ship?.snapshot;
   const result = useMemo(
     () => (snap?.map?.area ? { issue: { key: ship.key, summary: ship.summary }, map: mapAt(snap.map, st), findings: snap.findings.map((f) => ({ ...f, acknowledged: null })) } : null),
@@ -409,13 +427,8 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, nowBlocked, st, playin
         <p>
           <strong>Today.</strong> Replayed on this history, Flashback would have warned before <strong>{st.caught} of {st.causedTotal}</strong> incidents that a release caused.
           {st.uncaused.length > 0 && ` ${st.uncaused.join(' and ')} had no causing release in this project, so ${st.uncaused.length === 1 ? 'it is' : 'they are'} not counted.`}
-          {nowBlocked.length > 0 && ' Right now:'}
+          {' '}Drag back to any day to see what was known then.
         </p>
-        {nowBlocked.map((c) => (
-          <p key={c.key} className="fb-now">
-            <span className="verdict verdict-compact verdict-blocked">Blocked</span> <IssueLink k={c.key} /> {c.summary}
-          </p>
-        ))}
       </div>
     );
   }
