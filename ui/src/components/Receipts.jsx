@@ -12,8 +12,8 @@ export function Receipts({ entries, IssueLink }) {
   if (!list.length) return null;
   return (
     <section className="receipts" aria-labelledby="receipts-title">
-      <h3 id="receipts-title" className="section-title">Outcomes</h3>
-      <p className="small muted">{tally}. Outcome = incidents in the same area within 30 days of release. Outcomes calibrate the team's judgement; they are not for blame.</p>
+      <h3 id="receipts-title" className="section-title">Risks you accepted</h3>
+      <p className="small muted">{tally}. Outcome = incidents in the same area within 30 days. Outcomes calibrate the team's judgement; they are not for blame.</p>
       <ul className="receipt-grid">
         {list.map((r, i) => (
           <li key={`${r.issueKey}-${r.at}-${i}`} className={`receipt receipt-${r.stamp.kind}${r.integrity === 'tampered' ? ' receipt-tampered' : ''}`}>

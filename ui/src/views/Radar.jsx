@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router, view } from '@forge/bridge';
 import { call } from '../api.js';
 import { atFromPath } from '../format.js';
@@ -8,12 +8,15 @@ import { Scorecard } from '../components/Scorecard.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
+import { receipts } from '../receipts.js';
 
-// Release Radar (project page). R6: one noun per tab: timeline (with its loop view), open changes, outcomes, accuracy.
+// Release Radar (project page). One noun per tab, in story order (R13): warned before it broke → each incident taught a
+// lesson that caught the next change → what happened to accepted risks → today → how accurate it is.
 const TABS = [
   { id: 'timeline', label: 'Timeline' },
-  { id: 'changes', label: 'Open changes' },
+  { id: 'loop', label: 'Loop' },
   { id: 'outcomes', label: 'Outcomes' },
+  { id: 'changes', label: 'Open changes' },
   { id: 'accuracy', label: 'Accuracy' },
 ];
 
@@ -118,13 +121,12 @@ function Outcome({ o }) {
   );
 }
 
-function Outcomes({ state, onRetry }) {
-  if (!state.data) return <Status state={state} what="the outcomes" onRetry={onRetry} />;
-  if (!state.data.length) return <p className="muted">Nothing recorded yet. Fixes, accepted risks and releases from the issue panel appear here.</p>;
+/** The full signed ledger (lives in the "How we count" drawer; the outcome cards are on the page). */
+function Ledger({ state, onRetry }) {
+  if (!state.data) return <Status state={state} what="the ledger" onRetry={onRetry} />;
+  if (!state.data.length) return <p className="muted small">Nothing recorded yet. Fixes, accepted risks and releases from the issue panel appear here.</p>;
   return (
     <>
-      <Receipts entries={state.data} IssueLink={IssueLink} />
-      <h3 className="section-title ledger-title">Full ledger</h3>
       <p className="muted small">Newest first. Every entry is signed; anything edited outside Flashback is flagged.</p>
       <ul className="radar-list">
         {state.data.map((e, i) => (
@@ -153,65 +155,24 @@ function Outcomes({ state, onRetry }) {
   );
 }
 
-/** Timeline tab: the history line, or its loop view (incident → lesson → later flag). Same cached replay, no extra fetch. */
-function Timeline({ state, onRerun, openChanges, openPending, initialAt }) {
-  const [view, setView] = useState('timeline');
-  const toggle = (
-    <div className="seg view-toggle" role="group" aria-label="Timeline view">
-      {[['timeline', 'Timeline'], ['loop', 'Loop']].map(([id, label]) => (
-        <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+/** The timeline card: the replay with its layers. Same cached replay as the drawer, no extra fetch. */
+function TimelineCard({ state, onRerun, openChanges, records, initialAt }) {
+  if (!state.data) return <Status state={state} what="the timeline" onRetry={() => onRerun()} />;
+  const { timeline, total } = state.data;
+  if (!timeline?.events?.length) return <p className="muted">Nothing has shipped yet in this project, so there is no history to replay.</p>;
   return (
     <>
-      {state.data && toggle}
-      {view === 'loop' ? <Loop state={state} openChanges={openChanges} openPending={openPending} onRetry={() => onRerun()} /> : <History state={state} onRerun={onRerun} openChanges={openChanges} initialAt={initialAt} />}
+      <Scrubber key={initialAt ?? 'now'} timeline={timeline} IssueLink={IssueLink} openChanges={openChanges} initialAt={initialAt} records={records} />
+      {!total && <p className="muted small">No incidents are linked to the changes that caused them yet, so there is no warning to replay.</p>}
     </>
   );
 }
 
-function History({ state, onRerun, openChanges, initialAt }) {
-  if (!state.data) return <Status state={state} what="the timeline" onRetry={() => onRerun()} />;
-  const { caught, total, replays, skipped, at, trend, evaluation, timeline } = state.data;
-  const scrubber = timeline?.events?.length ? <Scrubber key={initialAt ?? 'now'} timeline={timeline} IssueLink={IssueLink} openChanges={openChanges} initialAt={initialAt} /> : null;
-  const rerun = (
-    <div className="actions">
-      <span className="muted small">
-        Replay saved {fmtDate(at)}, so this page opens fast. A release updates it; refresh after new incidents or lessons.
-      </span>
-      <button className="btn btn-subtle" onClick={onRerun} disabled={state.loading}>
-        {state.loading ? 'Replaying…' : 'Refresh replay'}
-      </button>
-    </div>
-  );
-  const more = (
-    <>
-      {trend?.weeks?.length ? (
-        <details className="trend-more">
-          <summary>Risk at ship, week by week</summary>
-          <RiskTrend trend={trend} />
-        </details>
-      ) : null}
-    </>
-  );
-  if (!total)
-    return (
-      <>
-        {scrubber}
-        <p className="muted">No incidents are linked to changes in this project yet, so there is nothing to replay.</p>
-        {more}
-        {rerun}
-      </>
-    );
+/** Each replayed incident, case by case (drawer). */
+function Cases({ replays, skipped }) {
   return (
     <>
-      {scrubber}
-      <details className="trend-more">
-        <summary>Each incident, case by case ({caught} of {total} warned)</summary>
-        <p className="muted small">Counting only past incidents, postmortems and runbooks known on the day each change shipped.</p>
+      <p className="muted small">Counting only past incidents, postmortems and runbooks known on the day each change shipped.</p>
       <ul className="radar-list">
         {replays.map((r) => (
           <li key={r.incident.key} className={`replay ${r.caught ? 'replay-caught' : 'replay-missed'}`}>
@@ -221,9 +182,7 @@ function History({ state, onRerun, openChanges, initialAt }) {
                 <IssueLink k={r.incident.key} /> {r.incident.summary}
               </span>
             </div>
-            <p className="small replay-sub">
-              {r.caught ? <strong>{r.fired.map((f) => f.title).join(' · ')}</strong> : r.missReason}
-            </p>
+            <p className="small replay-sub">{r.caught ? <strong>{r.fired.map((f) => f.title).join(' · ')}</strong> : r.missReason}</p>
             <p className="muted small replay-sub">
               Caused by <IssueLink k={r.change.key} /> {r.change.summary} · shipped {fmtDate(r.change.releasedAt)}
             </p>
@@ -258,44 +217,72 @@ function History({ state, onRerun, openChanges, initialAt }) {
           </li>
         ))}
       </ul>
-      </details>
-      {skipped?.length > 0 && (
-        <p className="muted small">
-          Not replayed: {skipped.map((s) => `${s.incidentKey} (${s.reason.toLowerCase()})`).join(', ')}.
-        </p>
-      )}
-      {more}
-      {rerun}
+      {skipped?.length > 0 && <p className="muted small">Not replayed: {skipped.map((s) => `${s.incidentKey} (${s.reason.toLowerCase()})`).join(', ')}.</p>}
     </>
   );
 }
 
-/** Loop view (was R4's tree): incident → lesson → later flag, from the cached replay plus the open changes. */
+/** Accuracy tab: the scorecard first, then the evidence it is built from. */
+function Accuracy({ replay, onRerun }) {
+  const d = replay.data;
+  return (
+    <div className="hwc-body">
+      <section aria-label="Scorecard">
+        {d?.evaluation ? <Scorecard evaluation={d.evaluation} IssueLink={IssueLink} hindsight={d.total ? { caught: d.caught, total: d.total } : null} /> : <Status state={replay} what="the scorecard" onRetry={() => onRerun()} />}
+      </section>
+      {d?.replays?.length > 0 && (
+        <section aria-labelledby="hwc-cases">
+          <h3 id="hwc-cases" className="section-title">Each incident, case by case ({d.caught} of {d.total} warned)</h3>
+          <Cases replays={d.replays} skipped={d.skipped} />
+        </section>
+      )}
+      {d?.trend?.weeks?.length > 0 && (
+        <section aria-labelledby="hwc-trend">
+          <h3 id="hwc-trend" className="section-title">Risk at ship, week by week</h3>
+          <RiskTrend trend={d.trend} />
+        </section>
+      )}
+      {d && (
+        <div className="actions">
+          <span className="muted small">Replay saved {fmtDate(d.at)}, so this page opens fast. A release updates it; refresh after new incidents or lessons.</span>
+          <button className="btn btn-subtle" onClick={() => onRerun()} disabled={replay.loading}>
+            {replay.loading ? 'Replaying…' : 'Refresh replay'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Loop tab: incident → lesson → later flag, from the cached replay plus the open changes. */
 function Loop({ state, openChanges, openPending, onRetry }) {
   if (!state.data) return <Status state={state} what="the loop" onRetry={onRetry} />;
   const { timeline } = state.data;
   if (!timeline?.events?.length) return <p className="muted">Nothing has shipped yet, so there is no history to trace.</p>;
-  return (
-    <FamilyTree timeline={timeline} openChanges={openChanges} openPending={openPending} IssueLink={IssueLink} onOpen={open} />
-  );
+  return <FamilyTree timeline={timeline} openChanges={openChanges} openPending={openPending} IssueLink={IssueLink} onOpen={open} />;
 }
 
-/** How accurate Flashback is on this project (same cached replay as the Timeline tab). */
-function Accuracy({ state, onRetry }) {
-  if (!state.data) return <Status state={state} what="the scorecard" onRetry={onRetry} />;
-  const { evaluation, caught, total } = state.data;
-  if (!evaluation) return <p className="muted">No shipped changes to score yet.</p>;
-  return <Scorecard evaluation={evaluation} IssueLink={IssueLink} hindsight={total ? { caught, total } : null} />;
+/** Outcomes tab: decision records with their stamps, then the full signed ledger. */
+function Outcomes({ state, onRetry }) {
+  if (!state.data) return <Status state={state} what="the outcomes" onRetry={onRetry} />;
+  if (!state.data.length) return <p className="muted">Nothing recorded yet. Fixes, accepted risks and releases from the issue panel appear here.</p>;
+  return (
+    <>
+      <Receipts entries={state.data} IssueLink={IssueLink} />
+      <h3 className="section-title ledger-title">Full ledger</h3>
+      <Ledger state={state} onRetry={onRetry} />
+    </>
+  );
 }
 
 export default function Radar() {
   const [tab, setTab] = useState('timeline');
   const tabRefs = useRef({});
-  // All three load in parallel on open, so switching tabs is instant instead of a fresh wait each time.
+  // All three load in parallel on open, so switching tabs is instant.
   const [changes, reloadChanges] = useResolver('radarChanges', true);
   const [ledger, reloadLedger] = useResolver('radarLedger', true);
   const [replay, reloadReplay] = useResolver('radarReplay', true);
-  // R10: the incident receipt links here as …/apps/{app}/{env}/at/YYYY-MM-DD; open the scrubber at that date
+  // R10: the incident receipt links here as …/apps/{app}/{env}/at/YYYY-MM-DD; open the timeline at that date
   const [initialAt, setInitialAt] = useState(null);
   useEffect(() => {
     Promise.resolve()
@@ -303,6 +290,10 @@ export default function Radar() {
       .then((h) => setInitialAt(atFromPath(h?.location?.pathname)))
       .catch(() => {});
   }, []);
+
+  const records = useMemo(() => (ledger.data ? receipts(ledger.data).list : []), [ledger.data]);
+  const openChanges = changes.data?.changes ?? [];
+  const rerun = () => reloadReplay({ refresh: true });
 
   const onKey = (e) => {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -338,12 +329,11 @@ export default function Radar() {
         ))}
       </div>
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="radar-panel">
-        {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
+        {tab === 'timeline' && <TimelineCard state={replay} onRerun={rerun} openChanges={openChanges} records={records} initialAt={initialAt} />}
+        {tab === 'loop' && <Loop state={replay} openChanges={openChanges} openPending={!changes.data && !changes.error} onRetry={rerun} />}
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
-        {tab === 'accuracy' && <Accuracy state={replay} onRetry={() => reloadReplay({ refresh: true })} />}
-        {tab === 'timeline' && (
-          <Timeline state={replay} onRerun={() => reloadReplay({ refresh: true })} openChanges={changes.data?.changes ?? []} openPending={!changes.data && !changes.error} initialAt={initialAt} />
-        )}
+        {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
+        {tab === 'accuracy' && <Accuracy replay={replay} onRerun={rerun} />}
       </section>
     </div>
   );

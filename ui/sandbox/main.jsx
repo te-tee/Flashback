@@ -37,7 +37,7 @@ const STEPS = [
     label: 'Release Radar',
     sub: 'replay the history',
     is: (r) => r.view === 'radar',
-    todo: 'Press Play. Each tick is a release; a ring means Flashback would have flagged it, and a blue arc means the warning came before the incident. Drag the handle to any day to see what was known then.',
+    todo: 'Press Play: a ring means Flashback would have flagged the release, a blue arc means the warning came before the incident. Then open the Outcomes tab: the risk accepted on TIX-47 bit back four days after release.',
   },
   {
     href: '#/browse/INC-21',

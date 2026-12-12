@@ -404,8 +404,9 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-line-past { stroke: var(--text); stroke-width: 1.6; }
 .fb-line-future { stroke: var(--border); stroke-width: 1.2; }
 .fb-arc { fill: none; stroke-width: 1.5; animation: fade 300ms ease-out; }
-.fb-arc-warned { stroke: var(--brand); }
-.fb-arc-missed { stroke: var(--subtlest); stroke-dasharray: 3 3; }
+/* R13: the warning-before-incident arc is the strongest mark on the page; a miss stays quiet */
+.fb-arc-warned { stroke: var(--brand); stroke-width: 2.75; stroke-linecap: round; }
+.fb-arc-missed { stroke: var(--subtlest); stroke-width: 1.25; stroke-dasharray: 3 3; opacity: .8; }
 .fb-ship :is(rect, path) { fill: var(--neutral-hover); stroke: none; transition: fill 200ms ease; }
 .fb-ship.past.fb-ship-blocked rect { fill: var(--must-bold); }
 .fb-ship.past.fb-ship-care path { fill: var(--should-bold); stroke: var(--raised); stroke-width: 1.5; }
@@ -665,3 +666,13 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-callout-q { margin: 6px 0 !important; font-size: 16px; line-height: 22px; font-style: italic; }
 .fb-callout-foot { color: var(--ds-text-danger, #ae2e24); }
 .lessons-example { align-self: flex-start; text-align: left; }
+
+/* R13 timeline layers */
+.hwc-body { display: flex; flex-direction: column; gap: 24px; }
+.hwc-body > section { display: flex; flex-direction: column; gap: 8px; }
+.fb-rec rect { fill: var(--raised); stroke: var(--subtle); stroke-width: 1.5; }
+.fb-rec-bit rect { fill: var(--must-bold); stroke: var(--must-bold); }
+.fb-rec-bit path { stroke: var(--ds-text-inverse, #fff); stroke-width: 1.6; stroke-linecap: round; }
+.fb-rec-nearby rect { fill: var(--should-bold); stroke: var(--should-bold); }
+.fb-rec-held rect { fill: var(--ok-bold); stroke: var(--ok-bold); }
+.lg-rec { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--must-bold); background: var(--must-bold); }
