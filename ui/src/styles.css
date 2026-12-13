@@ -25,6 +25,12 @@
   --link: var(--ds-link, #0c66e4);
   --focus: var(--ds-border-focused, #388bff);
   --radius: 6px;
+  /* R13b motion (mirrored in motion.js): Atlassian motion guidance; @atlaskit/tokens 1.61 has no motion tokens yet */
+  --motion-short: 150ms;
+  --motion-medium: 250ms;
+  --motion-long: 400ms;
+  --ease-out-bold: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 * { box-sizing: border-box; }
@@ -71,7 +77,6 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .st-accepted :is(circle, path, rect) { fill: var(--accent-bg); stroke: var(--accent); }
 .st-must .node-label { fill: var(--must); font-weight: 600; }
 .st-should .node-label { fill: var(--should); font-weight: 600; }
-.st-must :is(circle, path, rect) { animation: pulse 1.6s ease-in-out 1.4s 2; }
 .map-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--subtle); padding: 4px 4px 0; }
 /* interactive map: select a node ↔ highlight findings, filter chips, popover, accepted ripple */
 .map-stage { position: relative; }
@@ -96,11 +101,15 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .spoke-must.lit { stroke: var(--must-bold); }
 .spoke-should.lit { stroke: var(--should-bold); }
 .spoke-accepted.lit { stroke: var(--accent); }
-.ripple { fill: none; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ripple 1.2s ease-out forwards; }
-.ripple-accepted { stroke: var(--accent); }
-.ripple-fine { stroke: var(--ok-bold); }
-.ripple-should { stroke: var(--should-bold); }
-@keyframes ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+/* R13b moment 1: the load trace drawn over a spoke (motion.js adds and removes it) */
+.trace { stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; pointer-events: none; }
+.trace-must { stroke: var(--must-bold); }
+.trace-should { stroke: var(--should-bold); }
+.trace-accepted, .trace-fine { stroke: var(--focus); }
+.node > :is(circle, path, rect):not(.hit) { transform-box: fill-box; transform-origin: center; }
+.finding-must { --glow: color-mix(in srgb, var(--must-bold) 28%, transparent); }
+.finding-should { --glow: color-mix(in srgb, var(--should-bold) 40%, transparent); }
+.verdict { overflow: hidden; }
 
 .popover { position: absolute; z-index: 2; width: 240px; max-width: 70vw; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f); padding: 8px 10px; font-size: 13px; line-height: 18px; animation: fade 140ms ease-out; }
 .pop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -138,8 +147,6 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .lg-accepted { background: var(--accent-bg); border-color: var(--accent); }
 
 @keyframes fade { to { opacity: 1; } }
-@keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
-@keyframes pulse { 50% { opacity: .55; } }
 
 /* findings */
 .findings { display: flex; flex-direction: column; gap: 8px; }
@@ -197,7 +204,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .seed-mark { width: 16px; color: var(--ok); }
 
 /* skeleton */
-.sk { background: var(--neutral-bg); border-radius: 4px; animation: pulse 1.2s ease-in-out infinite; }
+.sk { background: var(--neutral-bg); border-radius: 4px; }
 .sk-chip { width: 110px; height: 32px; }
 .sk-line { height: 14px; margin: 4px 0; width: 70%; }
 .sk-line.short { width: 40%; }
@@ -252,7 +259,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .replay details ul { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 560px) { .radar-row { flex-wrap: wrap; } .radar-verdict, .ledger-kind { width: auto; } }
 
-@media (prefers-reduced-motion: reduce) { .ripple, .popover { animation: none; } .node *, .node-pos, .spoke, .finding, .accepted-row { transition: none; } .st-must :is(circle, path, rect), .sk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .popover { animation: none; } .node *, .node-pos, .spoke, .finding, .accepted-row { transition: none; } }
 
 /* Confluence byline popup */
 .byline { padding: 12px; gap: 8px; max-width: 360px; }
@@ -403,7 +410,13 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-line { fill: none; stroke-linejoin: round; }
 .fb-line-past { stroke: var(--text); stroke-width: 1.6; }
 .fb-line-future { stroke: var(--border); stroke-width: 1.2; }
-.fb-arc { fill: none; stroke-width: 1.5; animation: fade 300ms ease-out; }
+.fb-arc { fill: none; stroke-width: 1.5; }
+/* R13b moment 3: during Play the warned arc draws forward to the incident; a miss fades in, dashed and grey */
+.fb-arc-warned.born { stroke-dasharray: 100; animation: fb-draw var(--motion-long) var(--ease-out-bold) both; }
+.fb-arc-missed.born { animation: fb-fade-in var(--motion-medium) ease-out both; }
+@keyframes fb-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes fb-fade-in { from { opacity: 0; } }
+.fb-roll { display: inline-block; }
 /* R13: the warning-before-incident arc is the strongest mark on the page; a miss stays quiet */
 .fb-arc-warned { stroke: var(--brand); stroke-width: 2.75; stroke-linecap: round; }
 .fb-arc-missed { stroke: var(--subtlest); stroke-width: 1.25; stroke-dasharray: 3 3; opacity: .8; }
@@ -413,8 +426,9 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-ship.past.fb-ship-ready rect { fill: var(--ok-bold); }
 .fb-ship.recon rect { opacity: .85; }
 .fb-warn-ring { fill: none; stroke: var(--brand); stroke-width: 1.5; opacity: .45; transform-box: fill-box; transform-origin: center; }
-.fb-warn-ring.live { opacity: 1; stroke-width: 2; animation: fb-warn 1.6s ease-out 3; }
-@keyframes fb-warn { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.8); } }
+.fb-warn-ring.live { opacity: 1; stroke-width: 2; }
+.fb-warn-ring.born { animation: fb-ring-in var(--motion-medium) var(--ease-out-bold) both; }
+@keyframes fb-ring-in { from { opacity: 0; transform: scale(.6); } }
 .fb-inc path { fill: var(--neutral-hover); transition: fill 200ms ease; }
 .fb-inc.past path { fill: var(--must-bold); }
 .fb-inc-label { font-size: 12px; font-weight: 600; fill: var(--must); text-anchor: middle; }
@@ -453,7 +467,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .trend-more { margin: 4px 0; }
 .trend-more > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 @media (max-width: 720px) { .fb-asof { grid-template-columns: 1fr; } .fb-score-num { font-size: 24px; } }
-@media (prefers-reduced-motion: reduce) { .fb-warn-ring, .fb-arc { animation: none; } .fb-ship rect, .fb-inc path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fb-warn-ring.born, .fb-arc.born { animation: none; } .fb-ship rect, .fb-inc path { transition: none; } }
 
 /* R3 risk receipts */
 .receipts { margin-bottom: 16px; }
@@ -472,7 +486,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .receipt-who { display: flex; align-items: center; gap: 8px; }
 .avatar { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-size: 10px; font-weight: 700; border: 1.5px solid var(--accent); }
 .receipt-tear { border-top: 1px dashed var(--border); margin: auto -14px 0; padding-top: 4px; }
-.stamp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-1.5deg); margin: 4px 2px 0; animation: stamp-in 320ms cubic-bezier(.2,.8,.2,1) both; }
+.stamp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-1.5deg); margin: 4px 2px 0; }
+.stamp-later { color: var(--must); font-weight: 600; padding: 6px 14px 0; }
 .stamp-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid currentColor; font-weight: 800; font-size: 14px; flex: none; }
 .stamp-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .stamp-label { font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: 13px; }
@@ -486,20 +501,13 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .stamp-bar span { display: block; height: 100%; background: var(--brand); }
 .receipt-tampered { outline: 2px solid var(--must-bold); }
 .ledger-title { margin-top: 8px; }
-@keyframes stamp-in { from { opacity: 0; transform: rotate(-8deg) scale(1.25); } to { opacity: 1; transform: rotate(-1.5deg) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .stamp { animation: none; } }
 
 /* R3 ripple map */
-.wave { fill: none; stroke: var(--brand); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: wave 1.5s ease-out 120ms 1 forwards; pointer-events: none; }
-.wave-2 { animation-delay: 520ms; }
-@keyframes wave { 0% { opacity: .7; transform: scale(.25); } 100% { opacity: 0; transform: scale(1.05); } }
 .ring-1 { stroke: var(--ds-border-bold, #7d818a); stroke-opacity: .55; stroke-dasharray: 1 3; }
 .ring-2 { stroke: var(--ds-border-bold, #7d818a); stroke-opacity: .45; stroke-dasharray: 4 4; }
 .ring-3 { stroke: var(--ds-border-bold, #7d818a); stroke-opacity: .35; stroke-dasharray: 8 5; }
 .spoke-chain { stroke-dasharray: none; }
 .spoke-seal { stroke: var(--accent); stroke-dasharray: 3 3; stroke-width: 1.5; }
-.spoke.lit { stroke-dasharray: 6 5; animation: flow 900ms linear infinite; }
-@keyframes flow { to { stroke-dashoffset: 22; } }
 .node-seal .seal-disc { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
 .node-seal .seal-check { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .node-seal .node-label { fill: var(--accent); font-weight: 600; }
@@ -507,7 +515,6 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .pop-seal { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
 .mention { color: var(--ds-link, #0c66e4); background: var(--ds-background-neutral, rgba(9,30,66,.06)); border-radius: 10px; padding: 0 5px; font-weight: 500; white-space: nowrap; }
 .view-toggle { margin-bottom: 12px; align-self: flex-start; width: fit-content; }
-@media (prefers-reduced-motion: reduce) { .wave { animation: none; display: none; } .spoke.lit { animation: none; } }
 
 /* R3 critique fixes */
 .fb-moments { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: -4px; }

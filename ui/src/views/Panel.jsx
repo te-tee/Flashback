@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { events, rovo, router, view } from '@forge/bridge';
 import { call } from '../api.js';
 import BlastMap from '../components/BlastMap.jsx';
@@ -10,6 +10,7 @@ import LessonsWriter from '../components/LessonsWriter.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
+import { foldAway, leavesOpenList, reducedMotion, rollIn, sleep, traceTarget, traceVerdict } from '../motion.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
@@ -35,21 +36,24 @@ export function radarPath(context, issueKey) {
   return m && project ? `/jira/software/projects/${project}/apps/${m[1]}/${m[2]}` : null;
 }
 
-// A confirmation survives the panel reload that Jira's view.refresh() causes: kept for 20 s, shown once. Browser storage
+// A confirmation survives the panel reloads that a write and Jira's view.refresh() cause: kept for 12 s. Browser storage
 // is only a convenience here (if it is blocked, the message is simply not repeated).
 const KEPT = 'flashback.keptNotice';
+const KEPT_MS = 12000; // long enough for Jira's reloads after a write, short enough not to greet a later visit
 function keepNotice(issueKey, n) {
   try {
     if (issueKey && n) sessionStorage.setItem(KEPT, JSON.stringify({ issueKey, at: Date.now(), n: { tone: n.tone, text: n.text, at: n.at, slot: n.slot } }));
   } catch {}
 }
+// Not removed on read: Jira can remount the panel more than once after a write (the edit itself, then view.refresh()),
+// and the message must survive the last remount, so every remount inside the window shows it.
 function takeKeptNotice(issueKey) {
   try {
     const raw = sessionStorage.getItem(KEPT);
     if (!raw) return null;
-    sessionStorage.removeItem(KEPT);
     const k = JSON.parse(raw);
-    return k.issueKey === issueKey && Date.now() - k.at < 20000 ? k.n : null;
+    if (Date.now() - k.at >= KEPT_MS) sessionStorage.removeItem(KEPT);
+    return k.issueKey === issueKey && Date.now() - k.at < KEPT_MS ? k.n : null;
   } catch {
     return null;
   }
@@ -73,6 +77,35 @@ export default function Panel({ context }) {
   }, []);
   const [hoverFinding, setHoverFinding] = useState(null);
   const cardRefs = useRef({});
+  const rootRef = useRef(null);
+
+  // R13b moment 1: once the panel is drawn, one trace runs from the change to the evidence behind the top finding.
+  // Not after a reload that Flashback itself caused (a kept confirmation): that reload should feel calm.
+  const traced = useRef(false);
+  const calm = useRef(false);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (traced.current || !root || !result?.findings?.length) return;
+    traced.current = true;
+    if (calm.current) return;
+    const target = traceTarget(result.findings, [...root.querySelectorAll('.map [data-node]')].map((el) => el.dataset.node));
+    if (!target) return;
+    const rest = result.findings.filter((f) => !f.acknowledged && f.id !== target.findingId).map((f) => cardRefs.current[f.id]).filter(Boolean);
+    traceVerdict(root, { nodeId: target.nodeId, card: cardRefs.current[target.findingId], rest });
+  }, [result]);
+
+  // R13b moment 2: an action that clears a finding confirms on the card, the card folds away, then the new result
+  // lands (map node dims, the sentence rolls, the chip slides). Buttons stay clickable throughout.
+  const [confirm, setConfirm] = useState(null); // { id, label }
+  const settle = async (id, r, label) => {
+    setBusy(null);
+    const card = cardRefs.current[id];
+    if (!card || reducedMotion() || !leavesOpenList(id, r.findings)) return;
+    setConfirm({ id, label });
+    await sleep(400);
+    await foldAway(card);
+    setConfirm(null);
+  };
   // A lesson written in the last day: bring its card into view once, so the write-a-lesson loop visibly closes.
   const shownFresh = useRef(false);
   useEffect(() => {
@@ -86,9 +119,11 @@ export default function Panel({ context }) {
   const load = useCallback(async () => {
     try {
       setError(null);
-      setResult(await call('getCheck'));
+      const res = await call('getCheck');
       // a confirmation written just before Jira reloaded the issue view (and this panel with it) is shown once more
       const kept = takeKeptNotice(context?.extension?.issue?.key);
+      if (kept) calm.current = true;
+      setResult(res);
       if (kept) setNotice(kept);
     } catch (e) {
       setError(e.message);
@@ -135,6 +170,7 @@ export default function Panel({ context }) {
     act(f.id, async () => {
       const before = result?.verdict;
       const { fixed, ...r } = await call('fixFinding', { findingId: f.id });
+      await settle(f.id, r, `✓ ${String(fixed).replace(/[.\s]+$/, '')}`);
       setResult(r);
       // the card stays and says it itself (a ping: "✓ Pinged Robin · 11 Dec"), so no second message under it
       if (r.findings?.find((x) => x.id === f.id)?.fixCooling) return;
@@ -147,6 +183,7 @@ export default function Panel({ context }) {
     act(f.id, async () => {
       const before = result?.verdict;
       const r = await call('acknowledgeFinding', { findingId: f.id, reason, ...extra });
+      await settle(f.id, r, '✓ Risk accepted and signed');
       setResult(r);
       say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.${verdictMoved(before, r.verdict)}` });
     });
@@ -255,11 +292,11 @@ export default function Panel({ context }) {
   }
 
   return (
-    <div className="pc">
+    <div className="pc" ref={rootRef}>
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <div className="head-title">{done ? shippedCopy(result) : verdictCopy(result)}</div>
+          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result)} />
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
@@ -301,6 +338,7 @@ export default function Panel({ context }) {
             mark={mark(f)}
             onHover={setHoverFinding}
             busy={busy === f.id}
+            confirmed={confirm?.id === f.id ? confirm.label : null}
             locked={!!busy}
             onFix={onFix}
             onAck={onAck}
@@ -401,6 +439,17 @@ function IntegrityBanner({ integrity }) {
       </ul>
     </div>
   );
+}
+
+/** Text that rolls in from below when it changes (not on first paint). */
+function RollText({ text, className }) {
+  const ref = useRef(null);
+  const was = useRef(text);
+  useLayoutEffect(() => {
+    if (was.current !== text) rollIn(ref.current);
+    was.current = text;
+  }, [text]);
+  return <div ref={ref} className={className}>{text}</div>;
 }
 
 function Skeleton() {

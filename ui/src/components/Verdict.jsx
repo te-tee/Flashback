@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { DUR, EASE, animate } from '../motion.js';
 
 // Shape + colour + word, so the verdict never relies on colour alone.
 const ICON = {
@@ -11,8 +12,19 @@ const META = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready to ship
 
 export function Verdict({ verdict, compact }) {
   const v = META[verdict] ? verdict : 'ready';
+  // R13b moment 2: when a fix moves the verdict, the chip slides from its old width and colour to the new ones.
+  const ref = useRef(null);
+  const was = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const now = { v, width: el.offsetWidth, bg: getComputedStyle(el).backgroundColor };
+    const prev = was.current;
+    was.current = now;
+    if (prev && prev.v !== v) animate(el, [{ width: `${prev.width}px`, backgroundColor: prev.bg }, { width: `${now.width}px`, backgroundColor: now.bg }], { duration: DUR.medium, easing: EASE.outBold });
+  }, [v]);
   return (
-    <span className={`verdict verdict-${v} ${compact ? 'verdict-compact' : ''}`} role="status">
+    <span ref={ref} className={`verdict verdict-${v} ${compact ? 'verdict-compact' : ''}`} role="status">
       <svg aria-hidden="true" className="verdict-icon" viewBox="0 0 10 10" width="10" height="10" fill="currentColor">{ICON[v]}</svg>
       {META[v]}
     </span>
