@@ -145,19 +145,6 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
   const labelAt = useMemo(() => layoutLabels(nodes, compact ? { charW: 7.2, lineH: 15 } : undefined), [nodes, compact]);
   const refs = useRef({});
 
-  // Remember last statuses so a node that just got fixed or accepted ripples once (ties the actions to the map).
-  const prev = useRef({});
-  const [changed, setChanged] = useState(() => new Set());
-  useEffect(() => {
-    const was = prev.current;
-    const ids = nodes.filter((n) => ['must', 'should'].includes(was[n.id]) && was[n.id] !== n.status).map((n) => n.id);
-    prev.current = Object.fromEntries(nodes.map((n) => [n.id, n.status]));
-    if (!ids.length) return undefined;
-    setChanged(new Set(ids));
-    const t = setTimeout(() => setChanged(new Set()), 1400);
-    return () => clearTimeout(t);
-  }, [nodes]);
-
   // Guided tour: { steps, i, playing }. With reduced motion it never auto-advances; Next moves on.
   const steps = useMemo(() => tourSteps(nodes), [nodes]);
   const [tour, setTour] = useState(null);
@@ -256,9 +243,6 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           </div>
         )}
         <svg viewBox={`0 0 ${W} ${H}`} onClick={clear}>
-          {/* the ripple: two waves roll out from the change once, then the rings settle */}
-          <ellipse cx={CX} cy={CY} rx={R.who * ELLIPSE} ry={R.who} className="wave" />
-          <ellipse cx={CX} cy={CY} rx={R.who * ELLIPSE} ry={R.who} className="wave wave-2" />
           {['broke', 'learned', 'who'].map((k, i) => (
             <ellipse key={k} cx={CX} cy={CY} rx={R[k] * ELLIPSE} ry={R[k]} className={`ring ring-${i + 1}`} />
           ))}
@@ -268,6 +252,8 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
             return (
               <line
                 key={`l-${n.id}`}
+                data-to={n.id}
+                data-status={n.status}
                 x1={from.x}
                 y1={from.y}
                 x2={n.x}
@@ -284,8 +270,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           {nodes.slice(1).map((n, j) => (
             // Position on the outer <g>, animation on the inner one: the CSS `pop` transform would otherwise
             // replace the SVG translate and stack every node at (0,0).
-            <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
-              {changed.has(n.id) && <circle key={`rip-${n.status}`} r="10" className={`ripple ripple-${n.status}`} />}
+            <g key={n.id} data-node={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
               <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
                 <circle r="16" className="hit" />
                 <Shape node={n} />

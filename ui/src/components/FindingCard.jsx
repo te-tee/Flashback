@@ -89,7 +89,7 @@ function BuiltInForm({ f, busy, locked, onBuiltIn, onCancel }) {
   );
 }
 
-const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem }, ref) {
+const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem, confirmed = null }, ref) {
   const [acking, setAcking] = useState(false);
   const [building, setBuilding] = useState(false);
   const [reason, setReason] = useState('');
@@ -136,7 +136,10 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       {f.guard?.matched && f.guard.matched !== `${f.guard.text.split(' ')[0]} = ${f.guard.actual}` && (
         <p className="small guard-echo">In this change: <code>{f.guard.matched}</code></p>
       )}
-      {building ? (
+      {confirmed ? (
+        // R13b: the action landed; the card says so for a moment, then folds away
+        <div className="actions"><span className="small fix-done" role="status">{confirmed}</span></div>
+      ) : building ? (
         <BuiltInForm f={f} busy={busy} locked={locked} onBuiltIn={onBuiltIn} onCancel={() => setBuilding(false)} />
       ) : acking && premortem ? (
         <PremortemForm f={f} p={premortem} busy={busy} locked={locked} onAck={onAck} onCancel={() => setAcking(false)} />

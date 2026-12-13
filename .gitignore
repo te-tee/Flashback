@@ -54,3 +54,4 @@ Thumbs.db
 AGENTS.md
 .impeccable/
 ui/sandbox-dist/
+.playwright-cli/

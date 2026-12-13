@@ -20,6 +20,9 @@ export function receiptStamp(entry, now = new Date().toISOString()) {
   return { kind: 'watching', label: 'Watching', detail: `Day ${Math.max(0, elapsed)} of ${WATCH_DAYS} after release, no incident so far.`, progress: Math.max(0, elapsed) / WATCH_DAYS };
 }
 
+/** The gap between release and bite, said like a story beat: "4 days later". */
+export const laterText = (n) => (n < 1 ? 'Later that day' : n === 1 ? '1 day later' : `${n} days later`);
+
 const dayText = (n) => (n < 1 ? 'the same day' : `${n} day${n === 1 ? '' : 's'}`);
 
 /** Receipts newest first, plus a one-line tally ("3 risks accepted · 1 bit back · 1 held up"). */

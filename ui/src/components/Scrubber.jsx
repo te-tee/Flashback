@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BlastMap from './BlastMap.jsx';
 import { stateAt, stepFrom, daysWarned, quoteAt } from '../../../src/engine/flashback.js';
 import { parseLessonLine } from '../../../src/engine/guards.js';
 import { call } from '../api.js';
 import { useWidth } from './useWidth.js';
 import { filterCounts } from '../mapLinks.js';
+import { rollIn } from '../motion.js';
 
 // R2 timeline (R6 noun; was "scrubber"/"seismograph"): the project's history as one line. Releases are ticks under the line, incidents are quakes,
 // arcs join an incident to the change that caused it. Drag the handle back to any day and the blast map rebuilds with
@@ -208,7 +209,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
             <br />
             had a warning first
             {t < end - DAY ? (
-              <span className="block muted">so far on {fmtShort(t)}: {st.caught} of {st.causedTotal}</span>
+              <span className="block muted">so far on {fmtShort(t)}: <RollNum n={st.caught} roll={playing} /> of {st.causedTotal}</span>
             ) : (
               total.uncaused > 0 && <span className="block muted">{total.uncaused} more had no causing release, not counted</span>
             )}
@@ -255,7 +256,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
             const x1 = xOf(s.ms);
             const x2 = xOf(i.ms);
             const top = BASE - 62;
-            return <path key={`arc-${i.key}`} d={`M${x1},${TICK_Y - 8} C${x1},${top} ${x2},${top} ${x2},${BASE - 40}`} className={`fb-arc ${i.caught ? 'fb-arc-warned' : 'fb-arc-missed'}`} />;
+            return <CauseArc key={`arc-${i.key}`} d={`M${x1},${TICK_Y - 8} C${x1},${top} ${x2},${top} ${x2},${BASE - 40}`} warned={!!i.caught} playing={playing} />;
           })}
 
           {ships.map((s) => {
@@ -263,7 +264,7 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
             const warns = s.flagged && s.caused.length > 0;
             return (
               <g key={s.key} transform={`translate(${xOf(s.ms)},${TICK_Y})`} className={`fb-ship fb-ship-${s.verdict}${past ? ' past' : ''}${s.source === 'reconstructed' ? ' recon' : ''}`}>
-                {warns && past && <circle r="11" className={`fb-warn-ring${st.ship?.key === s.key ? ' live' : ''}`} />}
+                {warns && past && <WarnRing live={st.ship?.key === s.key} playing={playing} />}
                 {s.verdict === 'blocked' ? <rect x="-3.5" y="-11" width="7" height="22" rx="1" /> : s.verdict === 'care' ? <path d="M-3,-8 h6 v16 h-6 z M-3,-1 h6" /> : <rect x="-3" y="-4" width="6" height="8" rx="2" />}
                 {past && recordsByShip.has(s.key) && <RecordMark r={recordsByShip.get(s.key)} shipMs={s.ms} t={t} />}
               </g>
@@ -313,6 +314,27 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
       <AsOf t={t} ship={ship} shipMs={shipMs} ahead={ahead} IssueLink={IssueLink} atEnd={t >= end - DAY} st={st} playing={playing} />
     </section>
   );
+}
+
+// R13b moment 3: marks that appear while Play runs draw themselves in (a ring forms at a flagged release, the arc draws
+// forward to the incident); marks already there on load or while dragging just are. Decided once, at mount.
+function WarnRing({ live, playing }) {
+  const [born] = useState(playing);
+  return <circle r="11" className={`fb-warn-ring${live ? ' live' : ''}${born ? ' born' : ''}`} />;
+}
+function CauseArc({ d, warned, playing }) {
+  const [born] = useState(playing);
+  return <path d={d} pathLength={warned ? 100 : undefined} className={`fb-arc ${warned ? 'fb-arc-warned' : 'fb-arc-missed'}${born ? ' born' : ''}`} />;
+}
+/** The running count: the new number rolls in while Play runs. */
+function RollNum({ n, roll }) {
+  const ref = useRef(null);
+  const was = useRef(n);
+  useLayoutEffect(() => {
+    if (roll && was.current !== n) rollIn(ref.current);
+    was.current = n;
+  }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <strong ref={ref} className="fb-roll">{n}</strong>;
 }
 
 /**
