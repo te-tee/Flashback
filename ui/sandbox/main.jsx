@@ -24,13 +24,36 @@ const STEPS = [
     // review items are meant to be fixed or accepted by a person, not cleared for the demo)
     todo: (p) =>
       p.released
-        ? 'Released. The verdict, both fixes and your accepted risk are in TIX-61’s signed ledger: if this change ever causes an incident, the incident will show exactly who accepted what. Next: replay the project’s history.'
+        ? 'Released. The verdict, both fixes and your accepted risk are in TIX-61’s signed ledger: if this change ever causes an incident, the incident will show exactly who accepted what. Next: let it bite.'
         : p.verdict === 'blocked'
           ? 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.'
           : p.accepted === 0 && p.verdict !== 'ready'
             ? 'No must-fix left: Ship with care. The rest are review items. Pick one, click “Accept risk…” and give a reason: it becomes a signed decision record with your name.'
             : 'Now press “Mark as released…” at the bottom of the panel. Flashback records the verdict and every decision in the ledger.',
     done: (p) => p.released,
+  },
+  {
+    // R14 the bite scene: the on-sale after you shipped goes wrong (simulated); the incident suggests its likely causes
+    href: '#/bite',
+    label: 'It bites',
+    sub: 'Friday’s on-sale',
+    is: (r) => r.view === 'bite' || (r.view === 'issue' && r.key === session.bite()?.key),
+    todo: () =>
+      !session.bite()
+        ? session.progress('TIX-61').released
+          ? 'You shipped TIX-61 with a risk accepted. Fast-forward to Friday’s stadium on-sale. This is a simulation, labelled as one: Flashback never predicts incidents.'
+          : 'Ship TIX-61 first: fix the must-fix items, accept one review item with a reason, and mark it released.'
+        : session.bite().linked
+        ? 'That’s the record arriving when it matters: who accepted which risk, the plan they signed, and the one-click fix that was on the table. The Outcomes tab now stamps your accepted risk Bit back.'
+        : 'Friday’s stadium on-sale went wrong (simulated). Flashback suggests the changes that most likely caused it, ranked only by component and timing, never by who accepted what. Link TIX-61 as the cause.',
+    done: () => !!session.bite()?.linked,
+    // the step's own button, instead of "Next", while the incident doesn't exist yet
+    action: () =>
+      session.bite() ? null : session.progress('TIX-61').released ? (
+        <button className="btn btn-primary sb-next" onClick={() => (window.location.hash = `#/browse/${session.simulate()}`)}>Simulate Friday’s on-sale →</button>
+      ) : (
+        <a className="btn btn-primary sb-next" href="#/browse/TIX-61">Back to TIX-61 →</a>
+      ),
   },
   {
     href: '#/radar',
@@ -53,6 +76,7 @@ function parse(hash) {
   const m = hash.match(/^#\/browse\/([A-Z][A-Z0-9]*-\d+)$/);
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
   if (hash === '#/radar') return { view: 'radar' };
+  if (hash === '#/bite') return session.bite() ? { view: 'issue', key: session.bite().key } : { view: 'bite' };
   return { view: 'issue', key: 'TIX-61' };
 }
 
@@ -131,12 +155,21 @@ function StepCard({ route }) {
     <div className={`sb-step${done ? ' is-done' : ''}`}>
       <p className="sb-step-k small">Step {i + 1} of {STEPS.length} · {STEPS[i].label}{done ? ' · done ✓' : ''}</p>
       <p className="sb-step-todo">{todo}</p>
-      {next ? (
+      {STEPS[i].action?.() ?? (next ? (
         <a className={`btn ${done || i > 0 ? 'btn-primary' : 'btn-subtle'} sb-next`} href={next.href}>Next: {next.label} →</a>
       ) : session.progress('TIX-61').freshLesson ? (
         <a className="btn btn-primary sb-next" href={STEPS[0].href}>Back to TIX-61 to see your lesson →</a>
-      ) : null}
+      ) : null)}
     </div>
+  );
+}
+
+/** R14: before the incident exists: just the step card (it holds the one button). */
+function Bite({ route }) {
+  return (
+    <section className="sb-bite" aria-label="It bites">
+      <StepCard route={route} />
+    </section>
   );
 }
 
@@ -183,7 +216,7 @@ function Shell() {
   const [gen, setGen] = useState(0);
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => {
-    document.title = route.view === 'radar' ? 'Release Radar · Flashback sandbox' : `${route.key} · Flashback sandbox`;
+    document.title = route.view === 'radar' ? 'Release Radar · Flashback sandbox' : route.view === 'bite' ? 'It bites · Flashback sandbox' : `${route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
   return (
@@ -204,7 +237,9 @@ function Shell() {
       </div>
       <main className="sb-main" key={gen}>
         <Steps route={route} />
-        {route.view === 'radar' ? (
+        {route.view === 'bite' ? (
+          <Bite route={route} />
+        ) : route.view === 'radar' ? (
           <section aria-label="Release Radar" className="sb-radar">
             <StepCard route={route} />
             <Radar context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} />

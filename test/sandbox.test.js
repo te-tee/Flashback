@@ -109,3 +109,36 @@ test('sandbox: pinging a blocker records it; the card then shows "pinged" instea
   assert.equal(after.fixCooling, true);
   assert.match(after.lastFix.detail, /^Pinged the assignee of TIX-\d+/);
 });
+
+test('sandbox R14: ship TIX-61 with an accepted risk → simulated incident → suspects → link → receipt + bit back', () => {
+  const r = fresh();
+  for (let i = 0; i < 3; i++) {
+    const must = r.getCheck({ issueKey: 'TIX-61' }).findings.find((f) => f.level === 'must' && f.fix);
+    if (must) r.fixFinding({ issueKey: 'TIX-61', findingId: must.id });
+  }
+  const review = r.getCheck({ issueKey: 'TIX-61' }).findings.find((f) => f.canAcknowledge && !f.acknowledged);
+  r.acknowledgeFinding({ issueKey: 'TIX-61', findingId: review.id, reason: 'Plan if INC-19 happens again: roll the hold back', planFor: 'INC-19', plan: 'roll the hold back' });
+  assert.equal(r.markReleased({ issueKey: 'TIX-61' }).released, true);
+  assert.throws(() => r.simulateIncident({ fromKey: 'TIX-62' }), /Release the change first/);
+
+  const { key } = r.simulateIncident({ fromKey: 'TIX-61' });
+  assert.equal(r.simulateIncident({ fromKey: 'TIX-61' }).key, key); // once
+  const inc = r.getCheck({ issueKey: key });
+  assert.equal(inc.incident, true);
+  assert.ok(inc.suspects.list.length >= 1 && inc.suspects.list.length <= 3);
+  const top = inc.suspects.list[0];
+  assert.equal(top.key, 'TIX-61');
+  assert.equal(top.reason, 'same component, shipped the same day');
+  assert.deepEqual(top.badges, ['flagged', 'risk accepted']);
+  assert.throws(() => r.linkCause({ issueKey: key, changeKey: 'TIX-1' }), /no longer a suggested cause/);
+
+  const linked = r.linkCause({ issueKey: key, changeKey: 'TIX-61' });
+  assert.equal(linked.suspects, null);
+  const rec = linked.history[0].receipt;
+  assert.ok(rec.postedAt);
+  assert.equal(rec.accepted[0].plan.incidentKey, 'INC-19');
+  assert.ok(rec.offered.length >= 0);
+  // the Outcomes stamp: your accepted risk bit back
+  const bit = r.radarLedger().find((e) => e.kind === 'ack' && e.issueKey === 'TIX-61');
+  assert.ok(bit.outcome.followedBy.some((f) => f.key === key && f.causedByThisChange));
+});

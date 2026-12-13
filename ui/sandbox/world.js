@@ -20,6 +20,8 @@ import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engin
 import { byRisk, changeRow, ledgerForProject } from '../../src/engine/radar.js';
 import { causingChangeKeys, summariseLedger, isIncident } from '../../src/engine/backlink.js';
 import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayModel.js';
+import { badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
+import { receiptView } from '../../src/engine/receipt.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -121,7 +123,7 @@ export function createWorld(now = Date.now()) {
     }),
   ];
 
-  const world = { now, issues, pages, acks: new Map(), ledgers: new Map(), keyOf, config: { ...DEFAULT_CONFIG, incidentJql: 'labels = incident', levels: { ...DEFAULT_CONFIG.levels } }, seq: 100 };
+  const world = { now, issues, pages, acks: new Map(), ledgers: new Map(), posted: {}, keyOf, config: { ...DEFAULT_CONFIG, incidentJql: 'labels = incident', levels: { ...DEFAULT_CONFIG.levels } }, seq: 100 };
 
   // accepted risks, dated just before each change's release, on the finding the engine raised as of that day (as seed.js)
   const shipped = new Map([...CAUSING_CHANGES, ...HISTORY.map(([, , releasedDaysAgo], i) => ({ id: `h${i}`, releasedDaysAgo }))].map((c) => [c.id, c]));
@@ -277,13 +279,32 @@ const changeOf = (world, key) => {
   return { key, summary: i.summary, area: i.area, releasedAt: releaseDateOf({ recordedAt: lastRelease(entries)?.at, synthReleasedAt: i.releasedAt }), ackEntries: entries.filter((e) => e.kind === 'ack') };
 };
 
+/** R14 (mirrors service.incidentSuspects): every shipped change in the area, ranked by component and timing only. */
+function suspectsFor(world, ctx, self) {
+  if (!ctx.area || !self?.occurredAt) return null;
+  const changes = [...world.issues.values()]
+    .filter((x) => x.area === ctx.area.name && x.done && !x.labels.includes('incident'))
+    .map((x) => ({ ...changeOf(world, x.key), match: 'component', badges: badgesOf(ledgerOf(world, x.key)) }));
+  const lag = usualLag(ctx.incidents, changes);
+  return { area: ctx.area.name, lag, ...suspects(self, changes, { lagDays: lag.days }) };
+}
+
 export function runCheck(world, key) {
   const ctx = contextOf(world, key);
-  const history = causingChangeKeys(ctx.issue.links).slice(0, 5).map((k) => summariseLedger(k, ledgerOf(world, k), ctx.issue.links.find((l) => l.key === k)?.summary ?? null)).filter(Boolean);
+  const history = causingChangeKeys(ctx.issue.links)
+    .slice(0, 5)
+    .map((k) => {
+      const summary = ctx.issue.links.find((l) => l.key === k)?.summary ?? null;
+      const h = summariseLedger(k, ledgerOf(world, k), summary);
+      // R10 receipt as in service.incidentHistory; "posted" when the sandbox's stand-in for the trigger ran (linkCause)
+      return h && { ...h, receipt: { ...receiptView(k, ledgerOf(world, k), summary, { releasedAt: changeOf(world, k).releasedAt }), postedAt: world.posted[key]?.[k] ?? null } };
+    })
+    .filter(Boolean);
   if (isIncident(ctx.issue)) {
     const self = ctx.incidents.find((x) => x.key === key);
     const changes = [...world.issues.values()].filter((x) => x.area === ctx.area?.name && x.done && !x.labels.includes('incident') && world.ledgers.has(x.key)).map((x) => ({ ...changeOf(world, x.key), areaIncidents: [self] }));
-    return { issueKey: key, incident: true, history, riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
+    const linked = history.length || causingChangeKeys(ctx.issue.links).length;
+    return { issueKey: key, incident: true, history, suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
   }
   const acks = verifiedAcks(world, key);
   const result = withIntegrity(checkChange(ctx, acks.trusted), acks);
@@ -376,7 +397,7 @@ export function createResolvers(world) {
         return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
       }
       world.issues.get(issueKey).done = true;
-      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
+      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], offered: offeredFixes(res.findings), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
       return { released: true, status: 'Done', result: pub(runCheck(world, issueKey)) };
     },
     saveLessons: ({ issueKey, items: input }) => {
@@ -429,6 +450,39 @@ export function createResolvers(world) {
         .slice(0, 25);
       const { replays, skipped } = replayRows(pairs, ctxOf, (k) => world.issues.get(k)?.releasedAt ?? null);
       return assembleReplay({ pairs, ships, replays, skipped, config: world.config, limit: 25 });
+    },
+    // R14: "Link as cause" (mirrors service.linkCause); the sandbox stands in for the R10 trigger and marks the receipt posted
+    linkCause: ({ issueKey, changeKey }) => {
+      const key = String(changeKey ?? '').trim().toUpperCase();
+      const res = runCheck(world, issueKey);
+      if (!res.incident) throw new Error('Causes can only be linked from an incident.');
+      if (!res.suspects?.list?.some((x) => x.key === key)) throw new Error(`${key} is no longer a suggested cause. Refresh to see the current list.`);
+      const inc = world.issues.get(issueKey);
+      inc.links.push({ key, type: 'Causes', relation: 'is caused by' });
+      world.issues.get(key).links.push({ key: issueKey, type: 'Causes', relation: 'causes' });
+      inc.causedBy = [...new Set([...(inc.causedBy ?? []), key])];
+      world.posted[issueKey] = { ...(world.posted[issueKey] ?? {}), [key]: new Date().toISOString() };
+      return { ...pub(runCheck(world, issueKey)), linked: key };
+    },
+    // R14 sandbox only: after you ship the hero, the on-sale that follows. A labelled simulation, not a prediction.
+    simulateIncident: ({ fromKey }) => {
+      const hero = world.issues.get(fromKey);
+      if (!hero?.done) throw new Error('Release the change first.');
+      const existing = [...world.issues.values()].find((i) => i.simulatedFrom === fromKey);
+      if (existing) return { key: existing.key };
+      const n = Math.max(...[...world.issues.keys()].filter((k) => k.startsWith('INC-')).map((k) => Number(k.split('-')[1]))) + 1;
+      const key = `INC-${n}`;
+      // never at the release instant itself: an outcome counts incidents strictly after the ship
+      const at = new Date(Math.max(Date.now(), Date.parse(changeOf(world, fromKey).releasedAt) + 1000)).toISOString();
+      const summary = 'Same seat sold twice during Friday’s stadium on-sale';
+      world.issues.set(key, {
+        key, id: String(20000 + n), projectKey: 'INC', summary,
+        description: `${summary}. Simulated in the sandbox after you shipped ${fromKey}.\n\n${SYNTH_NOTE}`,
+        done: false, labels: ['incident', 'sev1', DEMO_LABEL], issueType: 'Incident', priority: 'Highest', area: hero.area,
+        assigneeId: null, reporterId: OWNER.accountId, watcherIds: [OWNER.accountId], subtasks: [], links: [],
+        occurredAt: at, resolvedAt: null, causedBy: [], createdAt: at, simulatedFrom: fromKey,
+      });
+      return { key };
     },
     // R11: sandbox pages have one version, written when the sandbox opened, so every text is "as of today" (as in Jira)
     pageTextAt: ({ pageIds }) => Object.fromEntries((Array.isArray(pageIds) ? pageIds : []).slice(0, 6).map((id) => [String(id), { status: 'today' }])),

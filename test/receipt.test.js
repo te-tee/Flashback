@@ -102,3 +102,17 @@ test('timeline link and date helpers', () => {
   assert.equal(atFromPath('/'), null);
   assert.equal(atFromPath('/at/nope'), null);
 });
+
+test('R14 receipt: signed pre-mortem plan and the one-click fix offered at ship time, said once', () => {
+  const entries = [
+    { kind: 'ack', at: '2026-12-10T09:00:00Z', by: 'a1', byName: 'Robin', title: 'INC-19 already taught us something about booking', reason: 'Plan if INC-19 happens again: watch duplicate scans, roll the hold back to 10', planFor: 'INC-19', plan: 'watch duplicate scans, roll the hold back to 10', integrity: 'ok' },
+    { kind: 'release', at: '2026-12-12T09:00:00Z', verdict: 'care', offered: ['Set seat_hold_minutes to 5', '', 7], integrity: 'ok' },
+  ];
+  const view = receiptView('TIX-61', entries, 'Shorten seat hold');
+  assert.deepEqual(view.accepted[0].plan, { incidentKey: 'INC-19', text: 'watch duplicate scans, roll the hold back to 10' });
+  assert.deepEqual(view.offered, ['Set seat_hold_minutes to 5']);
+  const flat = JSON.stringify(receiptAdf({ incidentKey: 'INC-22', view }));
+  assert.match(flat, /Offered then, not taken: .*Set seat_hold_minutes to 5 \(one click\)/);
+  assert.equal(flat.split('roll the hold back to 10').length - 1, 1); // the plan is the reason: quoted once
+  assert.deepEqual(receiptView('TIX-1', [{ kind: 'release', at: '1', verdict: 'ready' }]).offered, []);
+});

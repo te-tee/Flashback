@@ -2,7 +2,7 @@
 // in-memory world instead of a Forge resolver; router links move between sandbox pages. No network.
 import { session, go } from './session.js';
 
-const WRITES = new Set(['fixFinding', 'markBuiltIn', 'acknowledgeFinding', 'markReleased', 'saveLessons']);
+const WRITES = new Set(['fixFinding', 'markBuiltIn', 'acknowledgeFinding', 'markReleased', 'saveLessons', 'linkCause', 'simulateIncident']);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function invoke(name, payload = {}) {

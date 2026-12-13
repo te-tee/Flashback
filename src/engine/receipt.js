@@ -44,7 +44,7 @@ export const withMarker = (markers, changeKey, entry) => ({ ...(markers ?? {}), 
 /**
  * View data for one causing change, from its verified ledger (any order). `releasedAt`: when it shipped if the release
  * wasn't recorded through Flashback (then there is no verdict at ship time).
- * @returns {{ changeKey, summary, verdict, releasedAt, releasedBy, flagged[], accepted[], fixed[], lessons[], tampered, empty }}
+ * @returns {{ changeKey, summary, verdict, releasedAt, releasedBy, flagged[], accepted[], fixed[], offered[], lessons[], tampered, empty }}
  */
 export function receiptView(changeKey, entries = [], summary = null, { releasedAt = null } = {}) {
   const real = entries.filter((e) => e.kind !== 'integrity');
@@ -64,8 +64,9 @@ export function receiptView(changeKey, entries = [], summary = null, { releasedA
     releasedAt: release?.at ?? (real.length ? releasedAt : null), // fallback: shipped outside Flashback (resolution date)
     releasedBy: release ? { accountId: release.by ?? null, name: release.byName ?? null } : null,
     flagged,
-    accepted: acks.map((a) => ({ accountId: a.by ?? null, name: a.byName ?? 'Someone', at: a.at, title: a.title, reason: a.reason, via: a.via ?? null, tampered: a.integrity === 'tampered' })),
+    accepted: acks.map((a) => ({ accountId: a.by ?? null, name: a.byName ?? 'Someone', at: a.at, title: a.title, reason: a.reason, via: a.via ?? null, tampered: a.integrity === 'tampered', plan: a.plan && a.planFor ? { incidentKey: a.planFor, text: a.plan } : null })),
     fixed: fixes.map((f) => ({ name: f.byName ?? 'Someone', at: f.at, title: f.title })),
+    offered: (release?.offered ?? []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 3), // R14: one-click fixes not taken
     lessons,
     tampered: entries.some((e) => e.integrity === 'tampered'),
     empty: !real.length,
@@ -113,6 +114,7 @@ export function receiptAdf({ incidentKey, view, timelineUrl = null, changeUrl = 
       ),
     );
   }
+  if (view.offered.length) content.push(para(strong('Offered then, not taken: '), text(view.offered.map((o) => `${o} (one click)`).join('; '))));
   if (view.lessons.length) {
     content.push(para(strong('Lessons it went against')));
     content.push(bullets(view.lessons.map((l) => [em(`“${l}”`)])));

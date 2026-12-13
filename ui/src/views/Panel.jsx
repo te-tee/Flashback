@@ -7,6 +7,7 @@ import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
+import Suspects from '../components/Suspects.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
@@ -97,6 +98,7 @@ export default function Panel({ context }) {
   // R13b moment 2: an action that clears a finding confirms on the card, the card folds away, then the new result
   // lands (map node dims, the sentence rolls, the chip slides). Buttons stay clickable throughout.
   const [confirm, setConfirm] = useState(null); // { id, label }
+  const [freshLink, setFreshLink] = useState(null); // R14: the cause just linked here (its receipt unfolds once)
   const settle = async (id, r, label) => {
     setBusy(null);
     const card = cardRefs.current[id];
@@ -177,8 +179,8 @@ export default function Panel({ context }) {
       const n = say({ tone: 'success', text: `✓ ${String(fixed).replace(/[.\s]+$/, '')}. Recorded in the risk ledger.${verdictMoved(before, r.verdict)}` });
       if (['create-subtask', 'link-issues', 'set-value', 'add-label'].includes(f.fix.type)) refreshIssueView(n);
     });
-  // R7 spike: the pre-mortem card is sandbox-only until the go/no-go (the sandbox passes context.sandbox).
-  const premortemFor = (f) => (context?.sandbox ? premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null) : null);
+  // R7 → live in R14: accepting a risk on a finding with incident history asks for a signed plan, not a justification.
+  const premortemFor = (f) => premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null);
   const onAck = (f, reason, extra = {}) =>
     act(f.id, async () => {
       const before = result?.verdict;
@@ -222,19 +224,33 @@ export default function Panel({ context }) {
       setResult(withSavedLessons(r));
       setNotice({ tone: 'success', text: `✓ Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} to “${r.page.title}”. The next change in ${r.area} will be checked against them.` });
     };
+    // R14: link a suggested cause. The others fade back while it saves; then the decision record unfolds in place.
+    // No view.refresh() here: it would remount the panel mid-scene; Jira's own link list catches up on the next load.
+    const onLink = (key) =>
+      act(key, async () => {
+        const { linked, ...r } = await call('linkCause', { changeKey: key });
+        setFreshLink(linked);
+        setResult(r);
+        say({ tone: 'success', text: `✓ Linked ${linked} as the cause of ${r.issue.key}. Its decision record is below${context?.sandbox ? '' : ', and Flashback posts it on this incident as an internal comment'}.` });
+      });
+    // R14: one place per change. A change already shown as a suspect or as the linked cause isn't repeated under
+    // "Risk accepted before this incident" (that box keeps the other, merely nearby, accepted risks).
+    const shownKeys = new Set([...(result.suspects?.list ?? []).map((x) => x.key), ...(result.history ?? []).map((h) => h.key)]);
+    const nearby = (result.riskBefore ?? []).filter((r) => !shownKeys.has(r.changeKey));
     return (
       <div className="pc">
-        {result.lessons && <LessonsWriter key={result.lessons.page?.id ?? 'new'} incidentKey={result.issueKey} lessons={result.lessons} rovoOn={rovoOn} onAsk={onAsk} onSaved={onLessonsSaved} />}
         {notice && <Notice n={notice} />}
-        <RiskBefore items={result.riskBefore} />
+        {result.suspects && <Suspects data={result.suspects} busy={busy} onLink={onLink} />}
         {result.history?.length ? (
-          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} />
-        ) : (
+          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} />
+        ) : result.suspects ? null : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
             <p className="muted">Link this incident to the change that caused it ("is caused by"). When linked, Flashback posts the change's decision record here as an internal comment: who accepted which risk, and why.</p>
           </div>
         )}
+        <RiskBefore items={nearby} />
+        {result.lessons && <LessonsWriter key={result.lessons.page?.id ?? 'new'} incidentKey={result.issueKey} lessons={result.lessons} rovoOn={rovoOn} onAsk={onAsk} onSaved={onLessonsSaved} />}
       </div>
     );
   }

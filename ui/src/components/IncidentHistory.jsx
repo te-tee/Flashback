@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
+import { laterText } from '../receipts.js';
+import { DUR, EASE, animate, pressStamp } from '../motion.js';
 
 // Shown on an incident that is linked to the change that caused it: the accountability moment.
 // "TIX-40 was checked before release. Maya accepted 'Runbook out of date': 'walked through it'."
@@ -13,6 +15,9 @@ function ReceiptHead({ r, timelinePath }) {
   return (
     <div className="receipt-head">
       {r.postedAt && <span className="chip">Internal comment posted · {fmtDate(r.postedAt)}</span>}
+      {r.offered?.length > 0 && (
+        <p className="small"><strong>Offered then, not taken:</strong> {r.offered.map((o) => `${o} (one click)`).join('; ')}</p>
+      )}
       {r.flagged.length > 0 && (
         <p className="small"><strong>Flagged:</strong> {r.flagged.join(', ')}</p>
       )}
@@ -33,17 +38,43 @@ function ReceiptHead({ r, timelinePath }) {
   );
 }
 
-export default function IncidentHistory({ items, radarPathFor = () => null }) {
+/** R14: a change that caused this incident after someone accepted a risk on it: the record gets its Bit back stamp. */
+function BiteStamp({ h, incident }) {
+  if (!h.accepted?.length || !incident?.key) return null;
+  const shipped = h.release?.at ?? h.receipt?.releasedAt;
+  const days = shipped && incident.occurredAt ? Math.max(0, Math.floor((Date.parse(incident.occurredAt) - Date.parse(shipped)) / 864e5)) : null;
+  return (
+    <div className="stamp stamp-bit history-stamp">
+      <span className="stamp-icon" aria-hidden="true">✕</span>
+      <span className="stamp-text">
+        <span className="stamp-label">Bit back</span>
+        <span className="stamp-detail small">{days !== null ? `${laterText(days)}: ` : ''}{incident.key}, caused by this change after the risk was accepted.</span>
+      </span>
+    </div>
+  );
+}
+
+export default function IncidentHistory({ items, radarPathFor = () => null, incident = null, fresh = null }) {
+  const ref = useRef(null);
+  // R13b moment 5, last part: the cause was just linked here: its record unfolds top to bottom, then the stamp presses
+  useLayoutEffect(() => {
+    if (!fresh) return;
+    const item = ref.current?.querySelector(`[data-key="${CSS.escape(fresh)}"]`);
+    if (!item) return;
+    animate(item, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: DUR.long, easing: EASE.outBold });
+    pressStamp({ card: item, stamp: item.querySelector('.history-stamp') });
+  }, [fresh]);
   if (!items?.length) return null;
   return (
-    <section className="history" aria-label="What Flashback recorded before this shipped">
+    <section className="history" aria-label="What Flashback recorded before this shipped" ref={ref}>
       <h3 className="section-title">Before this shipped</h3>
       {items.map((h) => (
-        <div key={h.key} className="history-item">
+        <div key={h.key} className="history-item" data-key={h.key}>
           <div className="history-head">
             <button className="link" onClick={() => router.open(`/browse/${h.key}`)}>{h.key}</button>
             {h.summary && <span className="muted"> {h.summary}</span>}
           </div>
+          <BiteStamp h={h} incident={incident} />
           <ReceiptHead r={h.receipt} timelinePath={radarPathFor(h.key)} />
           <ol className="timeline">
             <li>

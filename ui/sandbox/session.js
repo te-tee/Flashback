@@ -39,6 +39,14 @@ export const session = {
     return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh) };
   },
   has: (key) => world.issues.has(key),
+  /** R14: the incident simulated after the hero shipped (null until then), and whether its cause is linked. */
+  bite() {
+    const i = [...world.issues.values()].find((x) => x.simulatedFrom === 'TIX-61');
+    return i ? { key: i.key, linked: (i.causedBy ?? []).includes('TIX-61') } : null;
+  },
+  simulate() {
+    return resolvers.simulateIncident({ fromKey: 'TIX-61' }).key;
+  },
   issue: (key) => world.issues.get(key),
 };
 
