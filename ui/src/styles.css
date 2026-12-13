@@ -683,3 +683,18 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-rec-nearby rect { fill: var(--should-bold); stroke: var(--should-bold); }
 .fb-rec-held rect { fill: var(--ok-bold); stroke: var(--ok-bold); }
 .lg-rec { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--must-bold); background: var(--must-bold); }
+
+/* R14 the bite scene: suggested causes on an incident, and the stamp on the record */
+.suspects { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--raised); margin-bottom: 12px; }
+.suspects p { margin: 4px 0; }
+.suspect-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.suspect { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; transition: opacity var(--motion-short) ease; }
+.suspect.is-other { opacity: .35; }
+.suspect-text { min-width: 0; }
+.suspect .btn { flex: none; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 18px; vertical-align: 1px; }
+.badge-flagged { background: var(--should-bg); color: var(--should); }
+.badge-risk-accepted { background: var(--accent-bg); color: var(--accent); }
+.history-stamp { margin: 8px 2px 6px; }
+@media (max-width: 480px) { .suspect { flex-direction: column; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .suspect { transition: none; } }

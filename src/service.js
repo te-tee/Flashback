@@ -15,6 +15,8 @@ import { incidentLessons, checkBuiltIn } from './engine/learn.js';
 import { withSnippet } from './engine/diff.js';
 import { receiptView } from './engine/receipt.js';
 import { postedReceipts } from './receipt.js';
+import { badgesOf, offeredFixes, suspects, usualLag } from './engine/suspects.js';
+import { premortemPlan } from './engine/premortem.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
 // Rovo actions and MCP tools. Everything goes through runCheck → checkChange.
@@ -83,6 +85,33 @@ async function riskBeforeIncident(ctx) {
   return acceptedBefore(self, changes);
 }
 
+/**
+ * R14: an incident with no cause link yet gets ≤ 3 suspect changes: shipped in its area within the area's usual
+ * ship → incident lag, ranked only by component match and timing (see engine/suspects.js). The search runs as the
+ * viewer, so a change they can't browse never appears.
+ */
+async function incidentSuspects(ctx) {
+  const self = ctx.incidents.find((i) => i.key === ctx.issue.key);
+  if (!ctx.area || !self?.occurredAt) return null;
+  const name = ctx.area.name;
+  const jql = `(component = ${jqlQuote(name)} OR labels = ${jqlQuote(`area:${name}`)}) AND statusCategory = Done ORDER BY resolutiondate DESC`;
+  const issues = await searchJql(jql, ['summary', 'resolutiondate', 'labels', 'issuetype', 'components'], [SYNTH, LEDGER_PROP], 50);
+  const changes = issues
+    .filter((i) => !isIncident({ labels: i.fields?.labels, issueType: i.fields?.issuetype?.name }))
+    .map((i) => {
+      const entries = verifiedLedger(i.key, i.properties?.[LEDGER_PROP]).entries;
+      return {
+        key: i.key,
+        summary: i.fields?.summary ?? null,
+        releasedAt: releaseDateOf({ recordedAt: lastRelease(entries)?.at, synthReleasedAt: i.properties?.[SYNTH]?.releasedAt, resolutiondate: i.fields?.resolutiondate }),
+        match: (i.fields?.components ?? []).some((c) => c.name === name) ? 'component' : 'label',
+        badges: badgesOf(entries),
+      };
+    });
+  const lag = usualLag(ctx.incidents, changes);
+  return { area: name, lag, ...suspects(self, changes, { lagDays: lag.days }) };
+}
+
 /** `snippet` (R9 check-diff): a config change or diff whose `key = N` lines count as part of the change. */
 export async function runCheck(issueKey, { cache, snippet } = {}) {
   // acks only need the key: fetch them alongside the context instead of after it
@@ -96,9 +125,10 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
       issueKey,
       incident: true,
       history,
+      suspects: history.length || causingChangeKeys(ctx.issue.links).length ? null : await incidentSuspects(ctx).catch((e) => (console.warn('suspects failed', e.message), null)),
       riskBefore: await riskBeforeIncident(ctx).catch((e) => (console.warn('accepted risk lookup failed', e.message), [])),
       lessons: incidentLessons(ctx), // M12: write the lessons once it's resolved
-      issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status },
+      issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: ctx.incidents.find((i) => i.key === ctx.issue.key)?.occurredAt ?? null },
       verdict: 'ready',
       findings: [],
       searched: ctx.searched,
@@ -145,7 +175,7 @@ export async function fixFinding(issueKey, findingId, accountId) {
   return { ...publicResult(await runCheck(issueKey)), fixed: done }; // `fixed` feeds the panel's confirmation
 }
 
-export async function acknowledgeFinding(issueKey, findingId, reason, accountId, { via = null } = {}) {
+export async function acknowledgeFinding(issueKey, findingId, reason, accountId, { via = null, premortem = null, planFor = null, plan = null } = {}) {
   const text = String(reason ?? '').trim();
   if (text.length < 5) throw userError('Please give a reason (at least 5 characters). It is recorded in the risk ledger.');
   if (text.length > 500) throw userError('Reason is too long (max 500 characters).');
@@ -153,8 +183,12 @@ export async function acknowledgeFinding(issueKey, findingId, reason, accountId,
   const finding = r.findings?.find((f) => f.id === findingId);
   if (!finding) throw userError('That finding no longer applies. Refresh to see the current state.');
   if (!finding.canAcknowledge) throw userError('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
+  // R7 → live in R14: a signed pre-mortem ("plan if INC-19 happens again") travels with the ack into the receipt
+  const checkedPlan = typeof plan === 'string' && plan.trim() ? premortemPlan(plan) : null;
+  if (checkedPlan?.error) throw userError(checkedPlan.error);
+  const pm = checkedPlan && typeof planFor === 'string' && ISSUE_KEY_RE.test(planFor) ? { planFor, plan: checkedPlan.text, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.trim().slice(0, 1000) } : {}) } : {};
   const user = await me(accountId);
-  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...(via ? { via } : {}) });
+  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...pm, ...(via ? { via } : {}) });
   return publicResult(await runCheck(issueKey));
 }
 
@@ -194,12 +228,30 @@ export async function markReleased(issueKey, accountId) {
     detail: r.acceptedRisks.length ? `${r.acceptedRisks.length} accepted risk(s): ${r.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks',
     verdict: r.verdict,
     checks: [...new Set(r.findings.map((f) => f.checkId))], // M13 scorecard: which checks fired at ship time (signed with the entry)
+    offered: offeredFixes(r.findings), // R14: one-click fixes on the table at ship time, not taken (quoted in the receipt)
     by: user.accountId,
     byName: user.displayName,
     status,
   });
   await clearReplayCache(issueKey.split('-')[0]).catch(() => {}); // the release is a new risk-trend point
   return { released: true, status, result: publicResult(await runCheck(issueKey)) };
+}
+
+/**
+ * R14: "Link as cause" from the incident's suspect list. Only a change the panel suggested (so the click can't link an
+ * arbitrary issue), created as the user; the existing R10 trigger then posts the receipt on the incident.
+ */
+export async function linkCause(incidentKey, changeKey) {
+  const key = assertIssueKey(changeKey);
+  const r = await runCheck(incidentKey);
+  if (!r.incident) throw userError('Causes can only be linked from an incident.');
+  if (!r.suspects?.list?.some((s) => s.key === key)) throw userError(`${key} is no longer a suggested cause. Refresh to see the current list.`);
+  const { issueLinkTypes } = await jira.get(route`/rest/api/3/issueLinkType`);
+  const type = issueLinkTypes.find((t) => /caus/i.test(`${t.name} ${t.inward} ${t.outward}`));
+  if (!type) throw userError('This site has no "causes" link type. Ask a Jira admin to add one (Problem/Incident).');
+  // Jira's API is inverted: inwardIssue gets the outward phrase, so the incident reads "is caused by <change>" (as in the seed)
+  await jira.post(route`/rest/api/3/issueLink`, { type: { name: type.name }, inwardIssue: { key }, outwardIssue: { key: incidentKey } });
+  return { ...publicResult(await runCheck(incidentKey)), linked: key };
 }
 
 export { getLedger };
