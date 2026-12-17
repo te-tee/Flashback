@@ -5,6 +5,7 @@ import { atFromPath } from '../format.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
+import { ApacheProof, DemoProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
@@ -141,6 +142,7 @@ function Ledger({ state, onRetry }) {
               <span className="muted small">
                 {e.byName ?? 'Unknown'}
                 {e.via ? ` via ${e.via}` : ''} · {fmtDate(e.at)}
+                {e.rules ? <> · rules <code>{e.rules}</code></> : null}
               </span>
               {INTEGRITY[e.integrity] && (
                 <span className={`small integrity-${e.integrity}`} title={e.integrityNote}>
@@ -225,8 +227,23 @@ function Cases({ replays, skipped }) {
 /** Accuracy tab: the scorecard first, then the evidence it is built from. */
 function Accuracy({ replay, onRerun }) {
   const d = replay.data;
+  // R15: the same comparison on this project's data or on real Apache Flink history (offline snapshot)
+  const [data, setData] = useState('here');
+  const synthetic = !!d?.evaluation?.summary?.synthetic;
+  const switcher = (
+    <div className="proof-switch" role="group" aria-label="Which data">
+      <span className="small muted">Data:</span>
+      <span className="seg">
+        <button aria-pressed={data === 'here'} onClick={() => setData('here')}>{synthetic ? 'Demo (synthetic)' : 'This project'}</button>
+        <button aria-pressed={data === 'apache'} onClick={() => setData('apache')}>Apache Flink (real)</button>
+      </span>
+    </div>
+  );
+  if (data === 'apache') return <div className="hwc-body">{switcher}<ApacheProof /></div>;
   return (
     <div className="hwc-body">
+      {switcher}
+      <DemoProof proof={d?.evaluation?.proof} rules={d?.evaluation?.rules} synthetic={synthetic} />
       <section aria-label="Scorecard">
         {d?.evaluation ? <Scorecard evaluation={d.evaluation} IssueLink={IssueLink} hindsight={d.total ? { caught: d.caught, total: d.total } : null} /> : <Status state={replay} what="the scorecard" onRetry={() => onRerun()} />}
       </section>

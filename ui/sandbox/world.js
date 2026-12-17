@@ -22,6 +22,7 @@ import { causingChangeKeys, summariseLedger, isIncident } from '../../src/engine
 import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayModel.js';
 import { badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
 import { receiptView } from '../../src/engine/receipt.js';
+import { rulesHash } from '../../src/engine/proof.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -315,7 +316,7 @@ export function runCheck(world, key) {
     const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
     return last ? { ...f, lastPlan: last } : f;
   });
-  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx), _ctx: ctx };
+  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx), _ctx: ctx };
 }
 
 const pub = ({ _ctx, ...rest }) => rest;
@@ -397,7 +398,7 @@ export function createResolvers(world) {
         return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
       }
       world.issues.get(issueKey).done = true;
-      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], offered: offeredFixes(res.findings), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
+      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
       return { released: true, status: 'Done', result: pub(runCheck(world, issueKey)) };
     },
     saveLessons: ({ issueKey, items: input }) => {

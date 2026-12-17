@@ -416,7 +416,7 @@ export default function Panel({ context }) {
             {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the must-fix items first.</span>}
           </>
         )}
-        <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.</span>
+        <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>
         {radarPath(context, result.issue.key) && (
           <button className="link small foot-radar" onClick={() => router.navigate(radarPath(context, result.issue.key))}>
             Replay this project’s incident history in Release Radar →

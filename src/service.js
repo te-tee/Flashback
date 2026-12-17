@@ -17,6 +17,7 @@ import { receiptView } from './engine/receipt.js';
 import { postedReceipts } from './receipt.js';
 import { badgesOf, offeredFixes, suspects, usualLag } from './engine/suspects.js';
 import { premortemPlan } from './engine/premortem.js';
+import { rulesHash } from './engine/proof.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
 // Rovo actions and MCP tools. Everything goes through runCheck → checkChange.
@@ -147,6 +148,7 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
     history,
     issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory },
     ...result,
+    rules: rulesHash(ctx.config), // R15: which rules decided this verdict
     map: mapData(ctx),
     _ctx: ctx, // stripped before returning to clients
   };
@@ -228,6 +230,7 @@ export async function markReleased(issueKey, accountId) {
     detail: r.acceptedRisks.length ? `${r.acceptedRisks.length} accepted risk(s): ${r.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks',
     verdict: r.verdict,
     checks: [...new Set(r.findings.map((f) => f.checkId))], // M13 scorecard: which checks fired at ship time (signed with the entry)
+    rules: r.rules, // R15: rules hash, signed with the entry
     offered: offeredFixes(r.findings), // R14: one-click fixes on the table at ship time, not taken (quoted in the receipt)
     by: user.accountId,
     byName: user.displayName,
