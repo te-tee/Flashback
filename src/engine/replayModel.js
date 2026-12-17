@@ -8,6 +8,7 @@ import { buildTrend, lastRelease } from './trend.js';
 import { buildTimeline, snapshotOf, learnedFromFindings, knowledgeOf } from './flashback.js';
 import { replayIncident, summariseReplays } from './replay.js';
 import { replayRow } from './radar.js';
+import { proofOf, rulesHash } from './proof.js';
 
 /** Check ids that fire on an as-of context at each what-if window; levels and other settings stay as configured. */
 export function whatIfGrid(ctxAt) {
@@ -84,7 +85,7 @@ export function assembleReplay({ pairs, ships, replays, skipped = [], config = {
   const incidents = replays.map((r) => ({ key: r.incident.key, summary: r.incident.summary, occurredAt: r.incident.occurredAt, changeKey: r.change.key }));
   const trend = buildTrend(ships, incidents, { now });
   const synthetic = ships.some((s) => s.synthetic) || pairs.some((p) => p.synthetic);
-  const evaluation = { ...evaluate(ships, pairs, { synthetic, limit }), outcomes: acceptedOutcomes(ships), outcomeDays: OUTCOME_DAYS, whatIf: whatIfData(ships, pairs, synthetic, config, limit) };
+  const evaluation = { ...evaluate(ships, pairs, { synthetic, limit }), outcomes: acceptedOutcomes(ships), outcomeDays: OUTCOME_DAYS, whatIf: whatIfData(ships, pairs, synthetic, config, limit), proof: proofOf(ships, pairs), rules: rulesHash(config) };
   const timeline = buildTimeline(ships, replays, { now });
   return { at: now, caught, total, replays, skipped, trend, evaluation, timeline };
 }

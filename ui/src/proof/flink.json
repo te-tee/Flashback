@@ -1,0 +1,95 @@
+{
+  "source": "Apache Flink (issues.apache.org/jira, project FLINK)",
+  "snapshot": "2026-12-12",
+  "prereg": {
+    "commit": "9da8d07",
+    "path": "docs/prereg.md",
+    "url": "https://github.com/te-tee/Flashback/blob/9da8d07/docs/prereg.md"
+  },
+  "result": {
+    "path": "docs/apache-result.md",
+    "url": "https://github.com/te-tee/Flashback/blob/main/docs/apache-result.md"
+  },
+  "bugs": 3661,
+  "ships": 3099,
+  "causing": 10,
+  "baseRate": 0.0032,
+  "flashback": {
+    "flagged": 2562,
+    "flagRate": 0.8267,
+    "caught": 8,
+    "recall": 0.8,
+    "precision": 0.0031,
+    "lift": 0.97
+  },
+  "baseline": {
+    "flagged": 2979,
+    "flagRate": 0.9613,
+    "caught": 9,
+    "recall": 0.9,
+    "precision": 0.003,
+    "lift": 0.94
+  },
+  "liftOverBaseline": 1.03,
+  "go": false,
+  "seriousOnly": {
+    "ships": 3099,
+    "causing": 4,
+    "baseRate": 0.0013,
+    "flashback": {
+      "flagged": 2562,
+      "flagRate": 0.8267,
+      "caught": 4,
+      "recall": 1,
+      "precision": 0.0016,
+      "lift": 1.21
+    },
+    "baseline": {
+      "flagged": 2979,
+      "flagRate": 0.9613,
+      "caught": 4,
+      "recall": 1,
+      "precision": 0.0013,
+      "lift": 1.04
+    },
+    "liftOverBaseline": 1.23,
+    "go": false
+  },
+  "shippedBy2024": {
+    "ships": 2929,
+    "causing": 10,
+    "baseRate": 0.0034,
+    "flashback": {
+      "flagged": 2419,
+      "flagRate": 0.8259,
+      "caught": 8,
+      "recall": 0.8,
+      "precision": 0.0033,
+      "lift": 0.97
+    },
+    "baseline": {
+      "flagged": 2822,
+      "flagRate": 0.9635,
+      "caught": 9,
+      "recall": 0.9,
+      "precision": 0.0032,
+      "lift": 0.93
+    },
+    "liftOverBaseline": 1.03,
+    "go": false
+  },
+  "perCheck": {
+    "active-fire": {
+      "fired": 2121,
+      "causing": 5
+    },
+    "area-broke-before": {
+      "fired": 1868,
+      "causing": 6
+    },
+    "unfinished-dependency": {
+      "fired": 2,
+      "causing": 0
+    }
+  }
+}
