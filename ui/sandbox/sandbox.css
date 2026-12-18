@@ -10,7 +10,14 @@
     --ds-text-discovery: #b8acf6; --ds-background-discovery: #352c63;
     --ds-background-brand-bold: #579dff; --ds-background-brand-bold-hovered: #85b8ff; --ds-link: #579dff;
     --ds-background-neutral: #a1bdd914; --ds-background-neutral-hovered: #a6c5e229; --ds-border-focused: #85b8ff;
-    --ds-background-information: #1c2b41;
+    --ds-background-information: #1c2b41; --ds-border-information: #388bff;
+    --ds-background-selected: #1c2b41; --ds-text-selected: #579dff; --ds-border-selected: #579dff;
+    --ds-background-neutral-subtle-hovered: #a1bdd914; --ds-background-neutral-bold: #9fadbc; --ds-border-bold: #738496;
+    --ds-border-danger: #e2483d; --ds-border-warning: #c25100; --ds-border-success: #2abb7f; --ds-border-discovery: #8f7ee7;
+    --ds-background-discovery-bold: #8f7ee7; --ds-text-warning-inverse: #1d2125;
+    --ds-border-input: #738496; --ds-background-input: #22272b;
+    --ds-shadow-raised: 0 1px 1px #03040480, 0 0 1px #03040480;
+    --ds-shadow-overlay: 0 0 0 1px #39424a, 0 8px 12px #0304045c, 0 0 1px 1px #03040480;
     color-scheme: dark;
   }
 }
@@ -21,7 +28,7 @@ body { background: var(--surface); }
 .sb-steps a:focus-visible, .sb-brand:focus-visible, .sb-main a:focus-visible, .sb-note a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sb-reset { margin-left: auto; }
 .sb-note { margin: 0; padding: 8px 24px; background: var(--sunken); border-bottom: 1px solid var(--border); color: var(--subtle); }
-.sb-note a, .sb-main a { color: var(--link); }
+.sb-note a, .sb-main a:not(.btn) { color: var(--link); }
 .sb-main { max-width: 1240px; margin: 0 auto; padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 16px; }
 .sb-h1 { margin: 0 0 8px; font-size: 22px; line-height: 28px; font-weight: 650; letter-spacing: -0.01em; }
 .sb-h2 { margin: 18px 0 6px; font-size: 14px; font-weight: 650; }
@@ -42,7 +49,8 @@ body { background: var(--surface); }
 }
 .sb-panel { min-width: 0; }
 /* five Radar tabs don't fit a phone: let the tab row scroll instead of the page */
-.sb-radar .tabs { overflow-x: auto; scrollbar-width: none; }
+/* R20: on phones the five tabs wrap to two rows instead of hiding the last one behind an invisible scroll */
+.sb-radar .tabs { flex-wrap: wrap; }
 .sb-radar .tabs .tab { flex: none; }
 @media (max-width: 600px) {
   .sb-top { padding: 8px 16px; gap: 8px; }

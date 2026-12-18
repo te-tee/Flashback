@@ -28,6 +28,17 @@ export function usualLag(incidents = [], changes = []) {
   return { days: Math.min(LAG_MAX, Math.max(LAG_MIN, Math.ceil(Math.max(...gaps)))), from: gaps.length };
 }
 
+/**
+ * R20: the risks accepted on a change, quoted on its suspect row (who, which finding, their reason), so the bite reads
+ * before anyone links it. Never used for ranking.
+ */
+export function acceptedOf(entries = []) {
+  return entries
+    .filter((e) => e.kind === 'ack' && e.integrity !== 'tampered')
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .map((e) => ({ byName: e.byName ?? null, title: e.title ?? null, reason: e.reason ?? null, at: e.at ?? null }));
+}
+
 /** Badges from a change's verified ledger: flagged at release (Ship with care / Blocked), risk accepted. */
 export function badgesOf(entries = []) {
   const release = entries.filter((e) => e.kind === 'release').sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1);
@@ -60,7 +71,7 @@ export function suspects(incident, changes = [], { lagDays = LAG_DEFAULT, max = 
   const list = inWindow.slice(0, max).map(({ c, gap }) => {
     const daysBefore = Math.floor(gap / DAY);
     const match = c.match === 'component' ? 'component' : 'label';
-    return { key: c.key, summary: c.summary ?? null, daysBefore, match, reason: suspectReason({ match, daysBefore }), badges: [...(c.badges ?? [])] };
+    return { key: c.key, summary: c.summary ?? null, daysBefore, match, reason: suspectReason({ match, daysBefore }), badges: [...(c.badges ?? [])], ...(c.accepted?.length ? { accepted: c.accepted.slice(0, 2) } : {}) };
   });
   return { list, more: Math.max(0, inWindow.length - list.length) };
 }

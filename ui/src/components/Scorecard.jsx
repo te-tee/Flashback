@@ -259,7 +259,7 @@ export function Scorecard({ evaluation, IssueLink, hindsight = null }) {
       </div>
       {hindsight && recall.total > 0 && hindsight.caught !== recall.caught && (
         <p className="muted small">
-          Why not {hindsight.caught}/{hindsight.total} like on the Flashback tab? Replay counts only what past incidents taught; recall also counts hygiene checks like a missing rollback plan.
+          Why not {hindsight.caught}/{hindsight.total} like on the Timeline? The Timeline counts only warnings from what past incidents taught; this count also includes hygiene checks such as a missing rollback plan.
         </p>
       )}
       <p className="muted small">Select a cell to see the changes. A flag with no incident may mean the team was careful.</p>

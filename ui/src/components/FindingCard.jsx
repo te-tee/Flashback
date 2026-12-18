@@ -16,16 +16,16 @@ function Evidence({ e }) {
       {e.type === 'page' ? e.label : e.key}
     </button>
   ) : (
-    <span className="chip">{e.label}</span>
+    <span className="chip" title={e.label}>{e.label}</span>
   );
 }
 
 /** R7 spike: a pre-mortem instead of a justification. One prompt (the finding above already shows the incident and the
- *  lesson) and one question: what is the plan if it happens again. The last plan signed for this incident is pre-filled,
- *  so the second person to hit the same warning confirms or edits instead of retyping. */
+ *  lesson) and one question: what is the plan if it happens again. The last plan signed for this incident is offered as
+ *  a quote with "Use this plan", never pre-filled: a signed record always starts from the signer's own choice. */
 function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
   const last = f.lastPlan ?? null;
-  const [plan, setPlan] = useState(last?.text ?? '');
+  const [plan, setPlan] = useState('');
   const checked = premortemPlan(plan);
   const id = `pp-${f.id}`;
   return (
@@ -42,13 +42,15 @@ function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
         <p className="premortem-if">{p.prompt}</p>
       </div>
       <label className="premortem-label" htmlFor={id}>What's the plan? How would you notice, and what would you do?</label>
-      {last && (
-        <p className="premortem-reuse small">
-          Pre-filled with the last plan for {p.incidentKey}{last.byName ? `, from ${last.byName}` : ''}{last.issueKey ? ` on ${last.issueKey}` : ''}. Keep it or edit it.
-        </p>
+      {last && plan !== last.text && (
+        <div className="premortem-reuse small">
+          <span className="muted">Last plan for {p.incidentKey}{last.byName ? `, signed by ${last.byName}` : ''}{last.issueKey ? ` on ${last.issueKey}` : ''}:</span>{' '}
+          “{last.text}”{' '}
+          <button type="button" className="link small" onClick={() => setPlan(last.text)}>Use this plan</button>
+        </div>
       )}
       <textarea id={id} aria-describedby={`${id}-h`} value={plan} onChange={(e) => setPlan(e.target.value)} rows={2} maxLength={PREMORTEM_PLAN_MAX} autoFocus placeholder="e.g. Queue-lag alert fires → switch confirmations to the backup sender" />
-      <span id={`${id}-h`} className="muted small">{checked.error ?? 'Signed with your name. The team sees this plan next to the outcome.'}</span>
+      <span id={`${id}-h`} className={`small${checked.error ? ' muted' : ''}`}>{checked.error ?? 'Signed with your name and kept in the ledger. The team sees this plan next to the outcome.'}</span>
       <div className="actions">
         <button className="btn btn-primary" type="submit" disabled={locked || !!checked.error}>{busy ? 'Saving…' : 'Sign and accept risk'}</button>
         <button className="btn btn-subtle" type="button" onClick={onCancel}>Cancel</button>
@@ -89,7 +91,7 @@ function BuiltInForm({ f, busy, locked, onBuiltIn, onCancel }) {
   );
 }
 
-const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem, confirmed = null }, ref) {
+const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem, confirmed = null, readOnly = false }, ref) {
   const [acking, setAcking] = useState(false);
   const [building, setBuilding] = useState(false);
   const [reason, setReason] = useState('');
@@ -106,7 +108,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       <div className="finding-top">
         {/* waits for something outside this change: still blocks, but honest about it */}
         <span className={`level level-${f.level}`}>{f.waitsFor?.length && f.level === 'must' ? 'Waiting on' : LEVEL[f.level]}</span>
-        <h4 className="finding-title">{f.title}</h4>
+        <h3 className="finding-title">{f.title}</h3>
         {f.fresh && <span className="fresh-badge" title="Written in Flashback in the last 24 hours">New lesson</span>}
       </div>
       <p className="finding-detail">{f.detail}</p>
@@ -138,7 +140,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       {f.guard?.matched && f.guard.matched !== `${f.guard.text.split(' ')[0]} = ${f.guard.actual}` && (
         <p className="small guard-echo">In this change: <code>{f.guard.matched}</code></p>
       )}
-      {confirmed ? (
+      {readOnly ? null : confirmed ? (
         // R13b: the action landed; the card says so for a moment, then folds away
         <div className="actions"><span className="small fix-done" role="status">{confirmed}</span></div>
       ) : building ? (

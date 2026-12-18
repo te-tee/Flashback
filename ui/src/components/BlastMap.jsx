@@ -142,8 +142,20 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
   const { map, findings } = result;
   const nodes = useMemo(() => buildNodes(result), [result]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  // R20: the SVG scales with the panel, so 11 viewBox px read as ~8px in a narrow panel. Counter-scale labels (and hit
+  // areas) to stay ~11px / ≥28px on screen, capped so a wide panel never gets bigger text than designed.
+  const [svgEl, setSvgEl] = useState(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    if (!svgEl || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setScale(e.contentRect.width / W));
+    ro.observe(svgEl);
+    return () => ro.disconnect();
+  }, [svgEl]);
+  const labelPx = compact ? 13 : Math.min(15, Math.max(11, 11 / scale));
+  const hitR = Math.max(16, 14 / scale);
   // the compact (timeline) map draws labels at 13px in the same viewBox, so its boxes are wider
-  const labelAt = useMemo(() => layoutLabels(nodes, compact ? { charW: 7.2, lineH: 15 } : undefined), [nodes, compact]);
+  const labelAt = useMemo(() => layoutLabels(nodes, { charW: labelPx * 0.56, lineH: labelPx * 1.12 }), [nodes, labelPx]);
   const refs = useRef({});
 
   // Guided tour: { steps, i, playing }. With reduced motion it never auto-advances; Next moves on.
@@ -243,7 +255,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
             {tour && <span className="tour-step" aria-live="polite">Step {tour.i + 1} of {tour.steps.length}</span>}
           </div>
         )}
-        <svg viewBox={`0 0 ${W} ${H}`} onClick={clear}>
+        <svg viewBox={`0 0 ${W} ${H}`} onClick={clear} ref={setSvgEl} style={{ '--label-size': `${labelPx}px` }}>
           {['broke', 'learned', 'who'].map((k, i) => (
             <ellipse key={k} cx={CX} cy={CY} rx={R[k] * ELLIPSE} ry={R[k]} className={`ring ring-${i + 1}`} />
           ))}
@@ -273,7 +285,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
             // replace the SVG translate and stack every node at (0,0).
             <g key={n.id} data-node={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
               <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
-                <circle r="16" className="hit" />
+                <circle r={hitR} className="hit" />
                 <Shape node={n} />
                 <text x={labelAt.get(n.id)?.x ?? 0} y={labelAt.get(n.id)?.y ?? (n.kind === 'seal' ? 26 : 24)} textAnchor={labelAt.get(n.id)?.anchor ?? 'middle'} className="node-label">{n.label}</text>
               </g>

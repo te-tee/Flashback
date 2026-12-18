@@ -6,6 +6,7 @@ import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
+import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import Suspects from '../components/Suspects.jsx';
 import { fmtDate } from '../format.js';
@@ -60,13 +61,37 @@ function takeKeptNotice(issueKey) {
   }
 }
 
+/** Issue keys in the past receipt open in Jira (router.open keeps the panel's issue view in place). */
+const PanelIssueLink = ({ k }) => (
+  <button className="link issue-key" onClick={() => router.open(`/browse/${k}`)}>
+    {k}
+  </button>
+);
+
 export default function Panel({ context }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null); // finding id or 'release'
   const [notice, setNotice] = useState(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
-  const [showMap, setShowMap] = useState(true);
+  // R20: the map starts folded so the first fold reads verdict → past receipt → must-fix; the choice is remembered
+  const [showMap, setShowMapState] = useState(() => {
+    try {
+      return window.localStorage.getItem('flashback.showMap') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setShowMap = (fn) =>
+    setShowMapState((v) => {
+      const next = typeof fn === 'function' ? fn(v) : fn;
+      try {
+        window.localStorage.setItem('flashback.showMap', next ? '1' : '0');
+      } catch {
+        /* private mode: the toggle still works for this view */
+      }
+      return next;
+    });
   // Map ↔ findings link: a selected/hovered node highlights its findings; a hovered finding lights its nodes.
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
@@ -328,6 +353,8 @@ export default function Panel({ context }) {
 
       <IncidentHistory items={result.history} />
 
+      {!done && <PastReceipt entry={result.pastReceipt} area={result.map.area.name} IssueLink={PanelIssueLink} />}
+
       {showMap && (
         <BlastMap
           result={result}
@@ -360,6 +387,7 @@ export default function Panel({ context }) {
             onAck={onAck}
             onBuiltIn={onBuiltIn}
             premortem={premortemFor(f)}
+            readOnly={done} // R20: shipped is shipped; the record is read-only, the outcome lives in the ledger
           />
         )])}
         {placedAt === open.length && placed}

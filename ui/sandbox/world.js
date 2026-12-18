@@ -20,10 +20,10 @@ import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engin
 import { byRisk, changeRow, ledgerForProject } from '../../src/engine/radar.js';
 import { causingChangeKeys, summariseLedger, isIncident } from '../../src/engine/backlink.js';
 import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayModel.js';
-import { badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
+import { acceptedOf, badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
 import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
-import { builtInOutcome, lagRange } from '../../src/engine/outcomes.js';
+import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes.js';
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 
 export const PROJECT = 'TIX';
@@ -288,7 +288,7 @@ function suspectsFor(world, ctx, self) {
   if (!ctx.area || !self?.occurredAt) return null;
   const changes = [...world.issues.values()]
     .filter((x) => x.area === ctx.area.name && x.done && !x.labels.includes('incident'))
-    .map((x) => ({ ...changeOf(world, x.key), match: 'component', badges: badgesOf(ledgerOf(world, x.key)) }));
+    .map((x) => ({ ...changeOf(world, x.key), match: 'component', badges: badgesOf(ledgerOf(world, x.key)), accepted: acceptedOf(ledgerOf(world, x.key)) }));
   const lag = usualLag(ctx.incidents, changes);
   return { area: ctx.area.name, lag, ...suspects(self, changes, { lagDays: lag.days }) };
 }
@@ -319,10 +319,15 @@ export function runCheck(world, key) {
     const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
     return last ? { ...f, lastPlan: last } : f;
   });
+  // R20 (as service.areaReceipt): the area's most telling past decision record for the first screen
+  const areaShips = [...world.ledgers.keys()]
+    .filter((k) => k !== key && world.issues.get(k)?.done && world.issues.get(k)?.area === ctx.area.name && !world.issues.get(k).labels.includes('incident'))
+    .map((k) => ({ ...changeOf(world, k), areaIncidents: ctx.incidents }));
+  const receipt = pastReceipt(acceptedOutcomes(areaShips), { exclude: key });
   // R19 (as service.indexVerdict): the searchable verdict property, rewritten only when it changed
   const rec = verdictRecord({ ...result, rules: rulesHash(ctx.config) });
   if (needsVerdictWrite(world.issues.get(key).verdictProp, rec)) world.issues.get(key).verdictProp = rec;
-  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
+  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), pastReceipt: receipt, findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
 }
 
 const pub = ({ _ctx, ...rest }) => rest;

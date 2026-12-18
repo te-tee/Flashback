@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { builtInReceipts, laterText, receipts } from '../receipts.js';
+import { builtInReceipts, laterText, receiptStamp, receipts } from '../receipts.js';
 import { pressStamp } from '../motion.js';
 
 // Outcomes (R3, renamed in R6): every decision record for an accepted risk, stamped with how it turned out (same join
@@ -145,6 +145,42 @@ export function BuiltInReceipts({ entries, IssueLink }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * R20 first screen: one past decision record from this change's area, above the findings, so the pitch ("remembers
+ * every risk you accepted, and tells you when it bites") is the first thing read. Same stamp as the Outcomes tab.
+ */
+export function PastReceipt({ entry, area, IssueLink }) {
+  if (!entry) return null;
+  const stamp = receiptStamp(entry);
+  if (stamp.kind === 'pending') return null;
+  return (
+    <section className={`past-receipt receipt-${stamp.kind}`} aria-label={`Last risk accepted in ${area}`}>
+      <p className="past-receipt-head small">
+        <span className="receipt-label">Last risk accepted in {area}</span>
+        <span className="receipt-date">{fmtDate(entry.at)}</span>
+      </p>
+      <p className="past-receipt-body small">
+        <span className="mention">@{entry.byName ?? 'unknown'}</span> accepted “{entry.title}” on <IssueLink k={entry.issueKey} />
+        {entry.issueSummary && <span className="muted"> {entry.issueSummary}</span>}
+      </p>
+      {entry.reason && <blockquote className="receipt-reason small">“{entry.reason}”</blockquote>}
+      <div className={`stamp stamp-${stamp.kind} stamp-compact`}>
+        <span className="stamp-icon" aria-hidden="true">{STAMP_ICON[stamp.kind]}</span>
+        <span className="stamp-text">
+          <span className="stamp-label">{stamp.label}</span>
+          <span className="stamp-detail small">
+            {stamp.incident ? (
+              <><IssueLink k={stamp.incident.key} />{stamp.detail.slice(stamp.incident.key.length)}</>
+            ) : (
+              stamp.detail
+            )}
+          </span>
+        </span>
+      </div>
     </section>
   );
 }

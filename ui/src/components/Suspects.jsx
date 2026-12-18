@@ -44,6 +44,12 @@ export default function Suspects({ data, busy, onLink }) {
               <button className="link" onClick={() => router.open(`/browse/${s.key}`)}>{s.key}</button> {s.summary}
               {s.badges.map((b) => <span key={b} className={`badge badge-${b.replace(' ', '-')}`}>{b}</span>)}
               <span className="block small muted">{s.reason}</span>
+              {/* R20: the bite, readable before linking: who accepted which risk on this change, in their words */}
+              {(s.accepted ?? []).map((a, i) => (
+                <span key={`${a.at}-${i}`} className="block small suspect-accepted">
+                  <span className="mention">@{a.byName ?? 'unknown'}</span> accepted “{a.title}”{a.reason ? <>: <q>{a.reason}</q></> : ''}
+                </span>
+              ))}
             </div>
             <button className={`btn ${s === list[0] ? 'btn-primary' : 'btn-subtle'}`} onClick={() => onLink(s.key)} disabled={!!busy}>
               {busy === s.key ? 'Linking…' : 'Link as cause'}

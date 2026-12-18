@@ -114,3 +114,35 @@ test('sandbox R18: release records the open findings; the built-in record comes 
   const after = r.radarLedger().find((e) => e.kind === 'builtin');
   assert.equal(builtInStamp(after).kind, 'came-back');
 });
+
+test('R20 past receipt: a risk that bit back beats a nearby incident, which beats one that held; the change itself is excluded', async () => {
+  const { pastReceipt } = await import('../src/engine/outcomes.js');
+  const row = (changeKey, releasedAt, followedBy = []) => ({ changeKey, summary: changeKey, area: 'booking', releasedAt, ack: { findingId: 'f', title: 't', reason: 'r', byName: 'X', at: releasedAt }, followedBy });
+  const rows = [
+    row('A', D(5)),
+    row('B', D(1), [{ key: 'I-1', daysAfter: 3, causedByThisChange: false }]),
+    row('C', D(0), [{ key: 'I-2', daysAfter: 1, causedByThisChange: true }]),
+  ];
+  assert.equal(pastReceipt(rows).issueKey, 'C');
+  assert.equal(pastReceipt(rows, { exclude: 'C' }).issueKey, 'B');
+  assert.equal(pastReceipt(rows.slice(0, 1)).issueKey, 'A');
+  assert.equal(pastReceipt([]), null);
+  assert.equal(receiptStamp(pastReceipt(rows)).kind, 'bit');
+});
+
+test('R20 sandbox: the hero opens on the area\'s last accepted risk; the bite is quoted on the suspect row before linking', () => {
+  const r = createResolvers(createWorld(Date.parse('2026-12-03T10:00:00Z')));
+  const c = r.getCheck({ issueKey: 'TIX-61' });
+  assert.equal(c.pastReceipt.issueKey, 'TIX-59');
+  assert.equal(receiptStamp(c.pastReceipt).kind, 'nearby');
+  r.fixFinding({ issueKey: 'TIX-61', findingId: 'owner-not-involved' });
+  r.fixFinding({ issueKey: 'TIX-61', findingId: 'lesson-broken:INC-19' });
+  const open = r.getCheck({ issueKey: 'TIX-61' }).findings.find((f) => !f.acknowledged && f.level === 'should');
+  r.acknowledgeFinding({ issueKey: 'TIX-61', findingId: open.id, reason: 'Alert on duplicate seats, roll back the flag' });
+  r.markReleased({ issueKey: 'TIX-61' });
+  const inc = r.simulateIncident({ fromKey: 'TIX-61' });
+  const key = inc.issueKey ?? inc.key ?? inc;
+  const hero = r.getCheck({ issueKey: typeof key === 'string' ? key : 'INC-22' }).suspects.list.find((s) => s.key === 'TIX-61');
+  assert.equal(hero.accepted[0].reason, 'Alert on duplicate seats, roll back the flag');
+  assert.equal(hero.accepted[0].title, open.title);
+});

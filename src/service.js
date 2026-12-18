@@ -3,7 +3,8 @@ import { checkChange } from './engine/checkChange.js';
 import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger, getConfig } from './store.js';
 import { LEDGER_PROP, withLastFixes } from './engine/ledger.js';
 import { lastRelease } from './engine/trend.js';
-import { acceptedBefore, releaseDateOf } from './engine/eval.js';
+import { acceptedBefore, acceptedOutcomes, releaseDateOf } from './engine/eval.js';
+import { pastReceipt } from './engine/outcomes.js';
 import { withIntegrity } from './engine/integrity.js';
 import { applyFix, releaseIssue } from './fixes.js';
 import { jira, jiraApp, route } from './data/http.js';
@@ -16,7 +17,7 @@ import { incidentLessons, checkBuiltIn } from './engine/learn.js';
 import { withSnippet } from './engine/diff.js';
 import { receiptView } from './engine/receipt.js';
 import { postedReceipts } from './receipt.js';
-import { badgesOf, offeredFixes, suspects, usualLag } from './engine/suspects.js';
+import { acceptedOf, badgesOf, offeredFixes, suspects, usualLag } from './engine/suspects.js';
 import { premortemPlan } from './engine/premortem.js';
 import { rulesHash } from './engine/proof.js';
 
@@ -88,6 +89,30 @@ async function riskBeforeIncident(ctx) {
 }
 
 /**
+ * R20 first screen: the past decision record in this area worth showing above the findings (a risk that bit back
+ * first). Same join as the Outcomes tab; searched as the viewer, so only changes they can browse count.
+ */
+async function areaReceipt(ctx) {
+  const name = ctx.area.name;
+  const jql = `(component = ${jqlQuote(name)} OR labels = ${jqlQuote(`area:${name}`)}) AND statusCategory = Done AND flashbackLedgerTs > 0 ORDER BY updated DESC`;
+  const issues = await searchJql(jql, ['summary', 'resolutiondate', 'labels', 'issuetype'], [SYNTH, LEDGER_PROP], 50);
+  const changes = issues
+    .filter((i) => i.key !== ctx.issue.key && !isIncident({ labels: i.fields?.labels, issueType: i.fields?.issuetype?.name }))
+    .map((i) => {
+      const entries = verifiedLedger(i.key, i.properties?.[LEDGER_PROP]).entries;
+      return {
+        key: i.key,
+        summary: i.fields?.summary ?? null,
+        area: name,
+        releasedAt: releaseDateOf({ recordedAt: lastRelease(entries)?.at, synthReleasedAt: i.properties?.[SYNTH]?.releasedAt, resolutiondate: i.fields?.resolutiondate }),
+        ackEntries: entries.filter((e) => e.kind === 'ack'),
+        areaIncidents: ctx.incidents,
+      };
+    });
+  return pastReceipt(acceptedOutcomes(changes), { exclude: ctx.issue.key });
+}
+
+/**
  * R14: an incident with no cause link yet gets ≤ 3 suspect changes: shipped in its area within the area's usual
  * ship → incident lag, ranked only by component match and timing (see engine/suspects.js). The search runs as the
  * viewer, so a change they can't browse never appears.
@@ -108,6 +133,7 @@ async function incidentSuspects(ctx) {
         releasedAt: releaseDateOf({ recordedAt: lastRelease(entries)?.at, synthReleasedAt: i.properties?.[SYNTH]?.releasedAt, resolutiondate: i.fields?.resolutiondate }),
         match: (i.fields?.components ?? []).some((c) => c.name === name) ? 'component' : 'label',
         badges: badgesOf(entries),
+        accepted: acceptedOf(entries), // R20: quoted on the row, never ranked
       };
     });
   const lag = usualLag(ctx.incidents, changes);
@@ -142,10 +168,12 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
   }
   // Only acks with a valid signature reach the verdict; the rest are shown as ignored, never silently dropped.
   // R17: incidents in the area the viewer can't open, as a count (best effort: the map just says nothing on failure)
-  const [acks, ledger, hidden] = await Promise.all([
+  const [acks, ledger, hidden, receipt] = await Promise.all([
     acksP,
     getLedger(issueKey).catch(() => []),
     hiddenIncidentCount(ctx.area, ctx.config, ctx.incidents.map((i) => i.key), cache).catch((e) => (console.warn('hidden count failed', e.message), 0)),
+    // the panel's first screen only (Radar checks many changes with a shared cache and never shows it)
+    cache || snippet ? null : areaReceipt(ctx).catch((e) => (console.warn('area receipt failed', e.message), null)),
   ]);
   const checked = withIntegrity(checkChange(ctx, acks.trusted), acks);
   const result = { ...checked, findings: withLastFixes(checked.findings, ledger) }; // "Pinged Robin · 11 Dec
@@ -157,6 +185,7 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
     issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory },
     ...result,
     rules: rulesHash(ctx.config), // R15: which rules decided this verdict
+    pastReceipt: receipt, // R20: the area's most telling past decision record (bit back first)
     map: { ...mapData(ctx), hidden },
     _ctx: ctx, // stripped before returning to clients
   };

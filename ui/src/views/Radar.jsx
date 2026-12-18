@@ -384,6 +384,8 @@ export default function Radar() {
         ))}
       </div>
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="radar-panel">
+        {/* R20: keeps the heading outline h1 → h2 → h3 for screen readers; the tab itself is the visible label */}
+        <h2 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h2>
         {tab === 'timeline' && <TimelineCard state={replay} onRerun={rerun} openChanges={openChanges} records={records} initialAt={initialAt} />}
         {tab === 'loop' && <Loop state={replay} openChanges={openChanges} openPending={!changes.data && !changes.error} onRetry={rerun} />}
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
