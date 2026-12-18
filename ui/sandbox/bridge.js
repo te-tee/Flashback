@@ -9,11 +9,12 @@ export async function invoke(name, payload = {}) {
   await pause(180); // a short, honest beat so loading states render like they do in Jira
   const fn = session.resolvers()[name];
   if (!fn) return { ok: false, error: `“${name}” is not available in the sandbox. Install the app to use it.` };
+  const indexed = session.issue(session.issueKey)?.verdictProp; // R19: a check may re-index the verdict lozenge
   try {
     // JSON round trip: the UI gets a copy, exactly like a resolver response, and can never mutate the world
     const data = JSON.parse(JSON.stringify(fn({ ...payload, issueKey: session.issueKey })));
     // a write changes the issue page too (description, status): re-render it now, not after the panel's refresh delay
-    if (WRITES.has(name)) session.changed();
+    if (WRITES.has(name) || session.issue(session.issueKey)?.verdictProp !== indexed) session.changed();
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e.message, user: true }; // no network here: every error is about the input

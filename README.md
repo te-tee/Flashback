@@ -81,6 +81,11 @@ The **map** draws the search itself, ring by ring from the change outward: _what
 learned_ (postmortems, runbooks) and _who_ (owner, related changes, and a decision-record icon for each accepted risk). Press play for
 a guided tour of every risk, or click any node to jump to its finding.
 
+**At a glance and in filters:** a collapsed "Flashback · Verdict" box in the issue's right column shows a lozenge
+("Blocked · 1 must-fix"), and every checked change carries a searchable verdict: `flashbackVerdict = blocked` or
+`flashbackMustFix >= 1` in any Jira filter, board or Rovo answer. It is the verdict from the last check (panel, Radar or
+release gate), written only when it changes.
+
 Every finding says **how it matched** ("Matched by exact guard", "same component", "same area label", "cause link",
 "component lead"), so a weak match reads as one. If the area has incidents you aren't allowed to open, the map says
 "1 more incident in this area you can't open" instead of silently showing less: a count only, never the issue.
@@ -162,7 +167,9 @@ A merge check inside Bitbucket isn't possible yet: a Forge app installed on a Bi
 site's lessons without leaving Atlassian (see DECISIONS, R16).
 
 **Also included:** a Confluence byline on runbooks ("out of date since the last incident"), an admin page for check
-levels, time windows and area mapping, and a one-click demo seeder.
+levels, time windows and area mapping (plus "Link incidents to their causes": recent incidents with no cause link and
+their most likely cause, one click each), a "Loop gaps" line on the Loop tab (incidents with no cause link or lessons,
+lessons with no guard), and a one-click demo seeder.
 
 ## How it's built
 
@@ -237,7 +244,7 @@ every push to `main`.
 | Loop | 4 full loops: change → incident → lesson → later change flagged |
 | Outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
 | Full flow on the demo site | Blocked → fix → fix → accept → Ready → released, and the follow-up incident shows the recorded history |
-| Tests | 219 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, decision-record outcomes and blameless wording, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
+| Tests | 224 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, decision-record outcomes and blameless wording, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
 
 ## Proof: next to chance and a naive baseline
 

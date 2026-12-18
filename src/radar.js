@@ -168,7 +168,7 @@ async function shippedPoints(projectKey, ctxOf) {
 export async function radarReplay(projectKey, { refresh = false } = {}) {
   if (!refresh) {
     const cached = await getReplayCache(projectKey);
-    if (cached?.evaluation?.proof && cached?.timeline?.lessonDates) return cached; // older caches lack the R15 proof / R11 knowledge: rebuild once
+    if (cached?.evaluation?.proof && cached?.timeline?.lessonGuards) return cached; // older caches lack the R15 proof / R11 knowledge: rebuild once
   }
   // one gatherContext per change, shared by the replay and the trend
   const ctxs = new Map();

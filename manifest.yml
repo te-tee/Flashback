@@ -6,6 +6,17 @@ modules:
         function: resolver
       title: Flashback
       icon: resource:icons;flashback.svg
+  # R19 verdict glance: a collapsible box in the issue's right column; the lozenge shows the verdict while collapsed.
+  # The full issue panel above stays the main surface (Forge can't open one module from another).
+  jira:issueContext:
+    - key: flashback-glance
+      resource: ui
+      resolver:
+        function: resolver
+      title: Flashback
+      label: Verdict
+      dynamicProperties:
+        function: glance-properties
   jira:adminPage:
     - key: flashback-admin
       resource: ui
@@ -41,6 +52,17 @@ modules:
         - path: lastTs
           type: number
           searchAlias: flashbackLedgerTs
+    # R19: the last checked verdict, searchable as flashbackVerdict = blocked (written only when it changes)
+    - key: flashback-verdict-index
+      entityType: issue
+      propertyKey: flashback.verdict
+      values:
+        - path: verdict
+          type: string
+          searchAlias: flashbackVerdict
+        - path: must
+          type: number
+          searchAlias: flashbackMustFix
   rovo:agent:
     - key: flashback-agent
       name: Flashback
@@ -247,6 +269,8 @@ modules:
       handler: index.validateRelease
     - key: byline-properties
       handler: index.bylineProperties
+    - key: glance-properties
+      handler: index.glanceProperties
     - key: rovo-check
       handler: rovo.checkChangeTool
     - key: rovo-check-diff

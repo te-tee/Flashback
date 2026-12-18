@@ -5,6 +5,7 @@ import Radar from '../src/views/Radar.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
 import './sandbox.css';
+import { lozengeFromRecord } from '../../src/engine/glance.js';
 
 // Judge sandbox shell: a minimal Jira-like frame around the app's real components (issue panel, Release Radar).
 // Routes live in the hash (#/browse/TIX-61, #/radar) so links can be shared and the back button works.
@@ -109,6 +110,12 @@ function Issue({ k, route }) {
           <span className={`sb-status ${i.done ? 'done' : 'progress'}`}>{i.done ? 'Done' : 'In Progress'}</span>
           <span className="small muted">Component: {i.area}</span>
           {i.priority && <span className="small muted">Priority: {i.priority}</span>}
+          {/* R19: the collapsed glance's lozenge, from the same indexed verdict Jira shows (and JQL searches) */}
+          {lozengeFromRecord(i.verdictProp) && (
+            <span className={`sb-lozenge sb-lozenge-${i.verdictProp.verdict}`} title="Flashback verdict (searchable: flashbackVerdict = blocked)">
+              Flashback: {lozengeFromRecord(i.verdictProp).value.label}
+            </span>
+          )}
         </p>
         <h2 className="sb-h2">Description</h2>
         <p className="sb-desc">{desc}</p>

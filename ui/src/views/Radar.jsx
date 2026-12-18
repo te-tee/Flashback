@@ -10,6 +10,7 @@ import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
+import { loopGaps } from '../../../src/engine/glance.js';
 
 // Release Radar (project page). One noun per tab, in story order (R13): warned before it broke → each incident taught a
 // lesson that caught the next change → what happened to accepted risks → today → how accurate it is.
@@ -281,7 +282,38 @@ function Loop({ state, openChanges, openPending, onRetry }) {
   if (!state.data) return <Status state={state} what="the loop" onRetry={onRetry} />;
   const { timeline } = state.data;
   if (!timeline?.events?.length) return <p className="muted">Nothing has shipped yet, so there is no history to trace.</p>;
-  return <FamilyTree timeline={timeline} openChanges={openChanges} openPending={openPending} IssueLink={IssueLink} onOpen={open} />;
+  return (
+    <>
+      <LoopGaps gaps={loopGaps(timeline)} />
+      <FamilyTree timeline={timeline} openChanges={openChanges} openPending={openPending} IssueLink={IssueLink} onOpen={open} />
+    </>
+  );
+}
+
+/**
+ * R19: what keeps the loop from closing, each item linking to where it's fixed: the incident's panel suggests a cause
+ * and holds the lesson writer, where a guard can be added too.
+ */
+function LoopGaps({ gaps }) {
+  const none = !gaps.noCause.length && !gaps.noLessons.length && !gaps.noGuard.length;
+  if (none) return <p className="small muted loop-gaps">{gaps.text}</p>;
+  const list = (title, items, hint, render) =>
+    items.length > 0 && (
+      <li>
+        <strong>{title}</strong> <span className="muted">({hint})</span>
+        <ul>{items.map((x, i) => <li key={`${x.key}-${i}`}>{render(x)}</li>)}</ul>
+      </li>
+    );
+  return (
+    <details className="small loop-gaps">
+      <summary><strong>Loop gaps:</strong> {gaps.text}</summary>
+      <ul>
+        {list('No cause link', gaps.noCause, 'the incident panel suggests likely causes', (x) => <><IssueLink k={x.key} /> {x.summary}</>)}
+        {list('No lessons', gaps.noLessons, 'write them in the incident panel', (x) => <><IssueLink k={x.key} /> {x.summary}</>)}
+        {list('No guard', gaps.noGuard, 'end the lesson with “— guard: key >= N” to make it checkable', (x) => <><IssueLink k={x.key} /> “{x.text}”</>)}
+      </ul>
+    </details>
+  );
 }
 
 /** Outcomes tab: decision records with their stamps, then the full signed ledger. */

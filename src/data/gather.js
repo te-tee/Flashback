@@ -1,5 +1,6 @@
 import { jira, jiraApp, confluence, route } from './http.js';
 import { hiddenCount } from '../engine/evidence.js';
+import { VERDICT_PROP } from '../engine/glance.js';
 import { adfToText } from './adf.js';
 import { extractLessons, stripTags } from '../engine/lessons.js';
 import { areaFromLabels } from '../engine/runbook.js';
@@ -183,7 +184,7 @@ async function findPages(area) {
  * @returns {Promise<object|null>} normalised context, or null when the change has no area (panel shows mapping hint)
  */
 export async function gatherContext(issueKey, { siteUrl, cache } = {}) {
-  const [config, issue] = await Promise.all([memo(cache, 'config', getConfig), jira.get(route`/rest/api/3/issue/${issueKey}?fields=${ISSUE_FIELDS.join(',')}`)]);
+  const [config, issue] = await Promise.all([memo(cache, 'config', getConfig), jira.get(route`/rest/api/3/issue/${issueKey}?fields=${ISSUE_FIELDS.join(',')}&properties=${VERDICT_PROP}`)]);
   const f = issue.fields;
   const area = await resolveArea(f, config, cache);
 
@@ -216,6 +217,7 @@ export async function gatherContext(issueKey, { siteUrl, cache } = {}) {
       description: adfToText(f.description),
       subtasks,
       links: normaliseLinks(f.issuelinks),
+      verdictProp: issue.properties?.[VERDICT_PROP] ?? null, // R19: last indexed verdict (written only on change)
     },
     area,
     incidents: [],
