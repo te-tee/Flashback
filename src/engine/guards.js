@@ -137,3 +137,76 @@ export function replaceValue(text, key, n) {
   const re = new RegExp(`((?:^|[\\s(\`'"])${key.replace(/[.]/g, '\\.')}\\s*[:=]\\s*)-?\\d+(?:\\.\\d+)?`, 'i');
   return re.test(text) ? text.replace(re, `$1${n}`) : null;
 }
+
+// ---- R17 dry-run: what a guard would have done to past changes -----------------------------------------------------
+
+/**
+ * Run one lesson line's guard over past shipped changes in the area, before it is saved.
+ * Scope matches the live check (checks.js brokenLessons): a value guard binds changes that set its key; subtask/label
+ * guards bind only changes that set one of the lesson's `touches` keys.
+ * Held out: a change whose only incident is the lesson's own source incident. The guard was written from that incident,
+ * so counting it would score the guard on the answer it was copied from.
+ * @param changes   [{ key, summary, description, subtasks[], labels[] }]  shipped changes in the area
+ * @param incidents [{ key, causedBy[] }]  incidents in the area with their cause links
+ * @returns {{ guard, checked, flagged[{ key, summary, matched, caused[] }], caught, heldOut[] } | null}  null without a guard
+ */
+export function guardDryRun(line, { changes = [], incidents = [], sourceIncident = null } = {}) {
+  const p = parseLessonLine(line);
+  if (!p.guard) return null;
+  const causes = new Map();
+  for (const i of incidents) for (const k of i.causedBy ?? []) causes.set(k, [...(causes.get(k) ?? []), i.key]);
+  const seen = new Set();
+  const flagged = [];
+  const heldOut = [];
+  let checked = 0;
+  for (const c of changes) {
+    if (!c?.key || seen.has(c.key)) continue;
+    seen.add(c.key);
+    const caused = [...new Set(causes.get(c.key) ?? [])];
+    const others = caused.filter((k) => k !== sourceIncident);
+    if (caused.length && !others.length) {
+      heldOut.push(c.key);
+      continue;
+    }
+    checked++;
+    const view = { values: changeValues(`${c.summary ?? ''}\n${c.description ?? ''}`), subtasks: c.subtasks ?? [], labels: c.labels ?? [] };
+    if (p.guard.type !== 'value' && !p.touches.some((k) => view.values.has(k))) continue;
+    const r = evalGuard(p.guard, view);
+    if (r.applies && r.broken) flagged.push({ key: c.key, summary: c.summary ?? null, matched: r.matched ?? null, caused: others });
+  }
+  return { guard: guardText(p.guard), checked, flagged, caught: flagged.filter((f) => f.caused.length).length, heldOut };
+}
+
+/** The dry-run as one sentence (panel, sandbox, Rovo/MCP say the same). */
+export function dryRunText(r, { area = 'this area', sourceIncident = null } = {}) {
+  if (!r) return '';
+  const n = r.flagged.length;
+  const past = `${r.checked} past change${r.checked === 1 ? '' : 's'} in ${area}`;
+  const head = !r.checked
+    ? `No past changes in ${area} to try this guard on yet.`
+    : !n
+      ? `This guard would not have flagged any of the ${past}.`
+      : `This guard would have flagged ${n} of the ${past}; ${r.caught === 0 ? 'none' : r.caught === n && n > 1 ? 'all' : r.caught} of them caused an incident.`;
+  const held = r.heldOut.length
+    ? ` Not counting ${r.heldOut.join(', ')}, the change${r.heldOut.length > 1 ? 's' : ''} behind ${sourceIncident ?? 'the incident'} this lesson came from.`
+    : '';
+  return head + held;
+}
+
+/** Shared by the app and the sandbox: one result per guarded line, with the sentence everyone shows. */
+export function dryRunResults(lines, { changes = [], incidents = [], sourceIncident = null, area } = {}) {
+  return lines.map((line) => {
+    const p = parseLessonLine(line);
+    if (!p.guard) return { line, guardError: p.guardError };
+    const d = guardDryRun(line, { changes, incidents, sourceIncident });
+    return { line, ...d, text: dryRunText(d, { area, sourceIncident }) };
+  });
+}
+
+/** Lesson lines with a guard (or a guard that doesn't parse), at most MAX_DRY_RUN: the only lines a dry-run is for. */
+export const MAX_DRY_RUN = 6;
+export const guardedLines = (input) =>
+  (Array.isArray(input) ? input : String(input ?? '').split(/\r?\n/))
+    .map((l) => String(l ?? '').trim())
+    .filter((l) => l && (parseLessonLine(l).guard || parseLessonLine(l).guardError))
+    .slice(0, MAX_DRY_RUN);

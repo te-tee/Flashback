@@ -142,3 +142,23 @@ test('sandbox R14: ship TIX-61 with an accepted risk → simulated incident → 
   const bit = r.radarLedger().find((e) => e.kind === 'ack' && e.issueKey === 'TIX-61');
   assert.ok(bit.outcome.followedBy.some((f) => f.key === key && f.causedByThisChange));
 });
+
+test('sandbox R17: dry-run on the example lesson, source incident held out, hidden count + evidence words match the app', () => {
+  const r = fresh();
+  const line = 'Any change that adds a queue or background job in booking must alert when its oldest item is older than 5 minutes. — guard: queue_alert_minutes <= 5';
+  const d = r.lessonDryRun({ issueKey: 'INC-21', items: [line, 'no guard on this one'] });
+  assert.equal(d.area, 'booking');
+  assert.equal(d.results.length, 1);
+  assert.deepEqual(d.results[0].flagged.map((f) => [f.key, f.caused]), [['TIX-43', ['INC-16']], ['TIX-49', []]]);
+  assert.equal(d.results[0].text, 'This guard would have flagged 2 of the 8 past changes in booking; 1 of them caused an incident.');
+  // the guard written from INC-19 is not scored on the change that caused INC-19
+  const own = r.lessonDryRun({ issueKey: 'INC-19', items: ['Re-check the hold — guard: seat_hold_minutes >= 5'] }).results[0];
+  assert.deepEqual(own.heldOut, ['TIX-46']);
+  assert.match(own.text, /Not counting TIX-46, the change behind INC-19 this lesson came from\.$/);
+  // hidden evidence and match words on the hero
+  const c = r.getCheck({ issueKey: 'TIX-61' });
+  assert.equal(c.map.hidden, 1);
+  assert.deepEqual(c.findings.map((f) => f.matchedBy), ['exact guard', 'component lead', 'same component', 'same component', 'same area label']);
+  // a read: the dry-run changes nothing
+  assert.deepEqual(ids(r.getCheck({ issueKey: 'TIX-61' })), ids(c));
+});

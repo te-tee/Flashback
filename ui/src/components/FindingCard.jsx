@@ -127,6 +127,8 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       {f.escalatedBy && <p className="muted small">Raised to must-fix because this area has recent incident history.</p>}
       {f.evidence?.length > 0 && (
         <div className="evidence">
+          {/* R17: how this finding matched the change, in the same words Rovo/MCP get */}
+          {f.matchedBy && <span className="matched-by small muted">Matched by {f.matchedBy}</span>}
           {f.evidence.map((e) => (
             <Evidence key={`${e.type}-${e.key}`} e={e} />
           ))}

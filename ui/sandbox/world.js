@@ -5,7 +5,7 @@
 // It mirrors src/data/gather.js (context shape) and src/seed/seed.js (keys, watchers, links, pages, accepted risks).
 // Issue keys follow the order the seed creates them in, so they match the demo video (hero = TIX-61).
 
-import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, SYNTH_NOTE, runbooks, postmortemBody } from '../../src/seed/scenario.js';
+import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, SYNTH_NOTE, RESTRICTED_INCIDENTS, runbooks, postmortemBody } from '../../src/seed/scenario.js';
 import { DEMO_LABEL } from '../../src/engine/labels.js';
 import { checkChange, DEFAULT_CONFIG } from '../../src/engine/checkChange.js';
 import { asOf } from '../../src/engine/context.js';
@@ -14,7 +14,7 @@ import { annotateLessons, approvalsFrom, builtInsFrom, checkBuiltIn, incidentLes
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
 import { appendEntry, ledgerEntries, withLastFixes } from '../../src/engine/ledger.js';
 import { lastPlans } from '../../src/engine/premortem.js';
-import { replaceValue } from '../../src/engine/guards.js';
+import { replaceValue, dryRunResults, guardedLines } from '../../src/engine/guards.js';
 import { lastRelease } from '../../src/engine/trend.js';
 import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engine/eval.js';
 import { byRisk, changeRow, ledgerForProject } from '../../src/engine/radar.js';
@@ -263,8 +263,9 @@ export function contextOf(world, key) {
 
 // ---- resolvers (mirror src/service.js, src/radar.js, src/lessons.js) ----
 
-function mapData(ctx) {
+function mapData(ctx, hidden = 0) {
   return {
+    hidden, // R17: as service.runCheck (a count of incidents in the area the viewer can't open)
     area: ctx.area,
     incidents: ctx.incidents.map(({ key, summary, serious, resolved, occurredAt, synthetic, status }) => ({ key, summary, serious, resolved, occurredAt, synthetic, status })),
     pages: ctx.pages.map(({ id, title, url, kind, lastReviewedAt, incidentKey }) => ({ id, title, url, kind, lastReviewedAt, incidentKey })),
@@ -316,7 +317,7 @@ export function runCheck(world, key) {
     const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
     return last ? { ...f, lastPlan: last } : f;
   });
-  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx), _ctx: ctx };
+  return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
 }
 
 const pub = ({ _ctx, ...rest }) => rest;
@@ -400,6 +401,17 @@ export function createResolvers(world) {
       world.issues.get(issueKey).done = true;
       appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
       return { released: true, status: 'Done', result: pub(runCheck(world, issueKey)) };
+    },
+    // R17 (mirrors lessons.lessonDryRun): each guarded line run over the area's shipped changes, own incident held out
+    lessonDryRun: ({ issueKey, items }) => {
+      const lines = guardedLines(items);
+      const res = runCheck(world, issueKey);
+      const area = res.lessons?.area ?? null;
+      if (!lines.length || !area) return { area, results: [] };
+      const changes = [...world.issues.values()]
+        .filter((x) => x.area === area && x.done && !x.labels.includes('incident'))
+        .map((x) => ({ key: x.key, summary: x.summary, description: x.description, labels: x.labels, subtasks: x.subtasks.map((t) => t.summary) }));
+      return { area, results: dryRunResults(lines, { changes, incidents: res._ctx.incidents, sourceIncident: issueKey, area }) };
     },
     saveLessons: ({ issueKey, items: input }) => {
       const items = parseLessonItems(input);

@@ -1,7 +1,8 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { router } from '@forge/bridge';
 import { call } from '../api.js';
 import { fmtDate } from '../format.js';
+import { guardedLines } from '../../../src/engine/guards.js';
 
 // Learning loop (M12) on a resolved incident: write (or have Rovo draft) the lessons, review, then save under your
 // name. Flashback quotes them on every new change in the area. Works without Rovo: the textarea is the whole flow.
@@ -18,6 +19,8 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
   const [error, setError] = useState(null);
   const fieldId = useId();
   const items = toItems(text);
+  const guarded = guardedLines(items);
+  const dry = useDryRun(stage !== 'idle' ? guarded : []);
 
   const save = async () => {
     setBusy(true);
@@ -87,6 +90,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
             End the line with <code>— guard: seat_hold_minutes &gt;= 5</code> and Flashback blocks any later change that
             sets a lower value. Also: <code>— guard: needs label pci-reviewed</code>.
           </details>
+          <DryRun dry={dry} />
           {error && <div className="notice error" role="alert">{error}</div>}
           <div className="actions">
             <button className="btn btn-primary" onClick={() => setStage('confirm')} disabled={!items.length}>Review</button>
@@ -103,6 +107,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
               <li key={t}>{t}</li>
             ))}
           </ol>
+          <DryRun dry={dry} />
           <div className="actions">
             <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save lessons'}</button>
             <button className="btn" onClick={() => setStage('edit')} disabled={busy}>Back to editing</button>
@@ -113,7 +118,64 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
   );
 }
 
+/**
+ * R17: while a guard is being written, what it would have done to the area's past changes. Debounced, read only, and
+ * dropped if the text changed in the meantime (a stale answer never shows under newer text).
+ */
+function useDryRun(lines) {
+  const [dry, setDry] = useState(null);
+  const key = lines.join('\n');
+  useEffect(() => {
+    if (!key) return setDry(null);
+    let live = true;
+    const t = setTimeout(() => {
+      call('lessonDryRun', { items: key.split('\n') })
+        .then((r) => live && setDry(r))
+        .catch(() => live && setDry(null));
+    }, 500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [key]);
+  return key ? dry : null;
+}
+
+function DryRun({ dry }) {
+  if (!dry?.results?.length) return null;
+  return (
+    <div className="dry-run" role="status" aria-live="polite">
+      {dry.results.map((r) =>
+        r.guardError ? (
+          <p key={r.line} className="small dry-error">{r.guardError}</p>
+        ) : (
+          <div key={r.line} className="dry-item">
+            <p className="small"><span className="chip lesson-tag">Dry run: {r.guard}</span> {r.text}</p>
+            {r.flagged.length > 0 && (
+              <ul className="dry-changes">
+                {r.flagged.map((f) => (
+                  <li key={f.key} className="small">
+                    <button className="link small" onClick={() => router.open(`/browse/${f.key}`)}>{f.key}</button>{' '}
+                    <span className="muted">{f.summary}</span>
+                    {f.matched && <> · <code>{f.matched}</code></>}
+                    {f.caused.length > 0 && (
+                      <> · <span className="dry-caused">caused {f.caused.map((k, i) => (
+                        <React.Fragment key={k}>{i ? ', ' : ''}<button className="link small" onClick={() => router.open(`/browse/${k}`)}>{k}</button></React.Fragment>
+                      ))}</span></>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
 /** A realistic first lesson to edit, not to keep as is: names the area and one measurable signal. */
 export function exampleLesson(area) {
-  return `Any change that adds a queue or background job in ${area ?? 'this area'} must alert when its oldest item is older than 5 minutes.`;
+  // ends with a guard so the R17 dry-run shows right away what such a rule would have caught
+  return `Any change that adds a queue or background job in ${area ?? 'this area'} must alert when its oldest item is older than 5 minutes. — guard: queue_alert_minutes <= 5`;
 }

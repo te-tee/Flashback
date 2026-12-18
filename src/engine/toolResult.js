@@ -1,5 +1,6 @@
 // Shapes check results for AI callers (Rovo agent, MCP clients). Pure, unit-tested from test/toolResult.test.js.
 // Rules decide, AI explains: the output carries the verdict and evidence; the model only puts it into words.
+import { hiddenText } from './evidence.js';
 
 export const RULES_NOTE =
   'Verdict and findings come from fixed, deterministic rules over Jira and Confluence data. Do not add, drop or soften findings; explain them and cite the evidence.';
@@ -42,6 +43,7 @@ function findingOut(f, i, full = false) {
     ...(f.quotes?.length ? { lessons: f.quotes } : {}),
     ...(f.approvedBy ? { lessonsApprovedBy: { name: f.approvedBy.byName, at: f.approvedBy.at } } : {}),
     evidence: (f.evidence ?? []).map(evidenceText),
+    ...(f.matchedBy ? { matchedBy: f.matchedBy } : {}),
     ...(f.escalatedBy ? { raisedToMustFixBecause: f.escalatedBy } : {}),
     accepted: f.acknowledged ? { by: f.acknowledged.byName, reason: f.acknowledged.reason, at: f.acknowledged.at } : null,
     ...(f.ackIgnored ? { acceptanceIgnored: f.ackIgnored.note } : {}),
@@ -68,6 +70,7 @@ export function checkOut(r) {
     findings: r.findings.map((f, i) => findingOut(f, i)),
     integrity: integrityOut(r),
     searched: r.searched,
+    ...(r.map?.hidden > 0 ? { hiddenIncidents: r.map.hidden, hiddenNote: hiddenText(r.map.hidden) } : {}),
     rules: RULES_NOTE,
   };
 }

@@ -1,4 +1,5 @@
-import { jira, confluence, route } from './http.js';
+import { jira, jiraApp, confluence, route } from './http.js';
+import { hiddenCount } from '../engine/evidence.js';
 import { adfToText } from './adf.js';
 import { extractLessons, stripTags } from '../engine/lessons.js';
 import { areaFromLabels } from '../engine/runbook.js';
@@ -102,6 +103,22 @@ export async function findIncidents(area, config) {
       ...(i.properties?.[LEDGER_PROP] ? ledgerFacts(i.key, i.properties[LEDGER_PROP]) : { lessonApprovals: null, lessonBuiltIns: null }),
     };
   });
+}
+
+/**
+ * R17: how many incidents in the area exist that the viewer can't open. The same search as findIncidents runs once as
+ * the app; only the difference in keys is returned (a number), never a key, summary or date of a restricted issue.
+ */
+export async function hiddenIncidentCount(area, config, visibleKeys, cache) {
+  const base = config.incidentJql || 'labels = incident';
+  const jql = `(${base}) AND (component = ${jqlQuote(area.name)} OR labels = ${jqlQuote(`area:${area.name}`)}) ORDER BY created DESC`;
+  const appKeys = await memo(cache, `appIncidentKeys:${area.name}`, async () => {
+    const res = await jiraApp.post(route`/rest/api/3/search/jql`, { jql, fields: ['created'], maxResults: 100 });
+    return (res.issues ?? []).map((i) => i.key);
+  });
+  // past 100 either list is a different slice of the same history, so a difference would not mean "restricted"
+  if (appKeys.length >= 100 || visibleKeys.length >= 100) return 0;
+  return hiddenCount(appKeys, visibleKeys);
 }
 
 const PAGE_EXPAND = 'body.storage,version,metadata.labels,history,space';

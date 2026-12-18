@@ -21,7 +21,7 @@ export const SYNTH_NOTE = '— Synthetic demo data created by Flashback.';
 
 // Changes that later caused incidents (released, Done). `id` is a local reference used for linking.
 export const CAUSING_CHANGES = [
-  { id: 'c-pool', area: core, releasedDaysAgo: 206, summary: 'Shrink waiting-room server pool to cut cloud costs', description: 'Reduce the virtual queue pool from 40 to 16 instances outside on-sale hours.\n\nRollback: revert autoscaling policy queue-pool.', watchOwner: true },
+  { id: 'c-pool', area: core, releasedDaysAgo: 206, summary: 'Shrink waiting-room server pool to cut cloud costs', description: 'Reduce the virtual queue pool from 40 to 16 instances outside on-sale hours.\n\nqueue_alert_minutes = 30\n\nRollback: revert autoscaling policy queue-pool.', watchOwner: true },
   { id: 'c-sdk', area: core, releasedDaysAgo: 125, summary: 'Upgrade venue seat-map SDK to v3', description: 'Bump seatmap-sdk to 3.0 for the new stadium layouts.' },
   { id: 'c-batch', area: tickets, releasedDaysAgo: 76, summary: 'Generate QR tickets in a nightly batch job', description: 'Move QR ticket generation from the purchase request to an asynchronous nightly job with a queue.' },
   { id: 'c-replay', area: core, releasedDaysAgo: 47, summary: 'Release expired seat holds automatically', description: 'When a fan\'s seat hold expires, put the seat straight back on sale.\n\nRollback: turn off feature flag auto-release-holds.' },
@@ -49,6 +49,11 @@ export const INCIDENTS = [
   { id: 'i-backlog', area: core, daysAgo: 9, hours: 2, priority: 'High', summary: 'Order confirmation emails delayed 40 minutes during on-sale', causedBy: null, lessons: null },
 ];
 
+// R17 hidden evidence (sandbox only): incidents per area under issue security that the demo viewer can't open. The map
+// shows the count ("1 more incident in this area you can't open"), never the issue. The live site would need an issue
+// security scheme (paid Jira plans), so the seed doesn't create one.
+export const RESTRICTED_INCIDENTS = { [core]: 1 };
+
 // Background history so the app has something to search (shown as "searched N items"). Third value: synthetic release
 // date (days ago), spread over ~30 weeks so the Radar risk trend has history; some ship into an area shortly after an
 // incident there, so they reconstruct as flagged without causing one (honest: not every flag ends in an incident).
@@ -56,7 +61,7 @@ export const INCIDENTS = [
 // Three already-flagged harmless changes have no rollback plan, and two incident causes do, so "No rollback plan" is an
 // honest hygiene check (fires on incidents and non-incidents alike), not a check that only fires on the guilty.
 export const HISTORY = [
-  [core, 'Add Apple Pay to ticket checkout', 196], [core, 'Log seat-hold expiry events', 182, 'Write an event when a seat hold expires, for the on-sale dashboard.'], [core, 'Retry DNS lookups for the payment provider', 168, 'Retry failed DNS lookups for the payment provider up to 3 times.'],
+  [core, 'Add Apple Pay to ticket checkout', 196], [core, 'Log seat-hold expiry events', 182, 'Write an event when a seat hold expires, for the on-sale dashboard.\n\nqueue_alert_minutes = 15'], [core, 'Retry DNS lookups for the payment provider', 168, 'Retry failed DNS lookups for the payment provider up to 3 times.'],
   [tickets, 'Ticket confirmation email template', 154], [tickets, 'Add tickets to Apple and Google Wallet', 140], [quiet, 'Redesign artist page header', 112],
   [quiet, 'Dark mode for event pages', 98], [quiet, 'Fix focus ring on "Get tickets" button', 84], [core, 'Add a 5% rollout switch for seat changes', 105],
   [tickets, 'Transfer tickets to a friend', 56, 'Fans can send a ticket to a friend by email; the old QR code stops working.'], [quiet, 'Localise price formatting', 28], [core, 'Remove legacy v1 booking endpoint', 33],

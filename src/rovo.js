@@ -3,7 +3,7 @@ import { replayOne, radarReplay } from './radar.js';
 import { jira, route, runAsApp, runAsUser } from './data/http.js';
 import { checkOut, explainOut, findFinding, evaluationOut, diffOut } from './engine/toolResult.js';
 import { snippetValues } from './engine/diff.js';
-import { lessonsMaterial, saveLessons } from './lessons.js';
+import { lessonsMaterial, saveLessons, lessonDryRun } from './lessons.js';
 
 // Rovo agent actions = MCP tools (the same action modules are listed by rovo:agent and rovo:mcp).
 // Every tool goes through runCheck → checkChange, so the panel, Rovo and Claude Code give the same verdict.
@@ -115,6 +115,9 @@ export const draftLessonsTool = tool('draft-lessons', async (payload, context) =
  * Writes a Confluence page in the caller's name, so it runs asUser only: no asApp fallback here. If the platform
  * can't act as the user yet (consent gap), the panel on the incident is the way to save.
  */
+/** A dry-run result for an AI client: the sentence plus the keys behind it. */
+const dryRunOut = (d) => (d.guardError ? { lesson: d.line, error: d.guardError } : { lesson: d.line, guard: d.guard, result: d.text, wouldHaveFlagged: d.flagged.map((f) => ({ key: f.key, causedIncident: f.caused })), heldOut: d.heldOut });
+
 export const saveLessonsTool = tool('save-lessons', async (payload, context) => {
   const key = issueKeyOf(payload, 'incidentKey');
   const accountId = accountIdOf(payload, context);
@@ -126,6 +129,8 @@ export const saveLessonsTool = tool('save-lessons', async (payload, context) => 
       saved: `Saved ${r.items.length} lesson${r.items.length === 1 ? '' : 's'} for ${key} to "${r.page.title}", approved under your name and recorded in the ledger. The next change in ${r.area} will be checked against them.`,
       lessons: r.items,
       page: r.page.url ?? r.page.title,
+      // R17: what each guard would have done to past changes (same sentence as the panel); best effort
+      ...(await lessonDryRun(key, r.items).then((d) => (d.results.length ? { guardDryRun: d.results.map(dryRunOut) } : {})).catch(() => ({}))),
     };
   } catch (e) {
     if (needsAuth(e)) return { error: `Flashback can't write to Confluence as you from here yet. Open ${key} in Jira and save the lessons from the Flashback panel.` };
