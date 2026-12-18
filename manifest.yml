@@ -312,6 +312,7 @@ permissions:
     - read:space:confluence
     - read:page:confluence
     - write:page:confluence
+    - delete:page:confluence
 app:
   rovo:
     tag: flashbk

@@ -479,8 +479,11 @@ Open a runbook page labelled with an area. The **Flashback** byline at the top s
 
 ### 4.13 Reset the demo
 **Jira settings → Apps → Flashback → Reset demo.** A fresh copy is created, so the story starts from 🔴 again. Old demo
-issues are retired, not deleted: they get a `[stale demo]` prefix and a `flashback-stale` label, no check finds them,
-and their accepted risks and ledger entries are cleared. For a clean board, filter `labels != flashback-stale`.
+issues are deleted and old demo pages go to the space trash; their accepted risks and ledger entries are cleared. Only
+items carrying the demo label are touched. If your site doesn't let you delete issues or pages (Jira often doesn't grant
+"Delete issues" on new projects, even to their creator), they are retired instead: a `[stale demo]` prefix and a
+`flashback-stale` label, so no check finds them. For a clean board then, filter `labels != flashback-stale`, or add
+yourself to the project's Administrators role so the next reset can delete.
 
 ### 4.14 Try it without installing
 Open **[te-tee.github.io/Flashback](https://te-tee.github.io/Flashback/)**. It runs the real panel, ripple map and

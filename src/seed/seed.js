@@ -133,20 +133,38 @@ async function clearDemoIssues(state, name, projectKey) {
 }
 
 const STALE_PREFIX = '[stale demo';
-// Old demo pages: rename (titles must be unique per space, and the space is reused; the page id keeps a page retired by
-// this reset from clashing with the same page retired by an earlier one) and swap every label for
-// the stale label, so neither the runbook nor the lessons search can find them. Page stays readable; nothing deleted.
-async function retirePage(id) {
-  const page = await confluence.get(route`/wiki/api/v2/pages/${id}?body-format=storage`);
-  if (!page.title.startsWith(STALE_PREFIX)) {
-    await confluence.put(route`/wiki/api/v2/pages/${id}`, {
-      id,
-      status: 'current',
-      title: `${STALE_PREFIX} ${id}] ${page.title}`.slice(0, 255),
-      body: { representation: 'storage', value: page.body.storage.value },
-      version: { number: page.version.number + 1, message: 'Flashback demo reset' },
-    });
+// Old demo pages: rename, then delete. Confluence moves deleted pages to the space trash (still restorable), and a
+// trashed page KEEPS its title reserved in the space: deleting without renaming made the fresh demo fail with
+// "A page with this title already exists". Use v2 DELETE (scope delete:page:confluence): the v1
+// DELETE /wiki/rest/api/content/{id} answers 410 Gone to apps (it still works from a browser session, which hides it).
+// If deleting is refused (a judge's site may not allow it), the page is retired instead (below).
+async function removePage(id) {
+  try {
+    await renamePage(id);
+    await confluence.del(route`/wiki/api/v2/pages/${id}`);
+  } catch (e) {
+    if (e.status === 404) return; // already gone
+    if (e.status !== 403) throw e;
+    await retirePage(id);
   }
+}
+// Titles must be unique per space (trash included), and the space is reused; the page id keeps a page renamed by this
+// reset from clashing with the same page renamed by an earlier one.
+async function renamePage(id) {
+  const page = await confluence.get(route`/wiki/api/v2/pages/${id}?body-format=storage`);
+  if (page.title.startsWith(STALE_PREFIX)) return;
+  await confluence.put(route`/wiki/api/v2/pages/${id}`, {
+    id,
+    status: 'current',
+    title: `${STALE_PREFIX} ${id}] ${page.title}`.slice(0, 255),
+    body: { representation: 'storage', value: page.body.storage.value },
+    version: { number: page.version.number + 1, message: 'Flashback demo reset' },
+  });
+}
+// Fallback when deleting isn't allowed: rename, and swap every label for the stale label, so neither the runbook nor
+// the lessons search can find the page. It stays readable.
+async function retirePage(id) {
+  await renamePage(id);
   const { results = [] } = await confluence.get(route`/wiki/api/v2/pages/${id}/labels?limit=100`);
   for (const l of results.filter((x) => x.name !== STALE_LABEL)) {
     await confluence.del(route`/wiki/rest/api/content/${id}/label?name=${l.name}`).catch((e) => {
@@ -195,7 +213,7 @@ const steps = {
       const res = await confluence.get(route`/wiki/rest/api/content/search?cql=${cql}&limit=100`);
       state.stalePages = (res.results ?? []).map((p) => p.id);
     });
-    await eachOnce(state, 'pages', state.stalePages ?? [], (id) => retirePage(id).catch((e) => Promise.reject(new Error(`page ${id}: ${e.message}`))));
+    await eachOnce(state, 'pages', state.stalePages ?? [], (id) => removePage(id).catch((e) => Promise.reject(new Error(`page ${id}: ${e.message}`))));
   },
 
   // Project creation is split into separate steps: JSM project creation alone can take most of the 25 s limit.
