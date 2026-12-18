@@ -6,7 +6,7 @@ import { getConfig } from './store.js';
 import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
 import { runAsApp, runAsUser } from './data/http.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
-import { saveLessons } from './lessons.js';
+import { saveLessons, lessonDryRun } from './lessons.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -42,6 +42,7 @@ resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(iss
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
 resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
+resolver.define('lessonDryRun', safe(async (req) => lessonDryRun(issueKeyOf(req), req.payload?.items)));
 resolver.define('saveLessons', safe(async (req) => saveLessons(issueKeyOf(req), req.payload?.items, req.context.accountId)));
 resolver.define('getLedger', safe(async (req) => getLedger(req.payload?.issueKey ? assertIssueKey(req.payload.issueKey) : issueKeyOf(req))));
 resolver.define('seedStatus', safe(async () => seedStatus()));

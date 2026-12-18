@@ -81,6 +81,10 @@ The **map** draws the search itself, ring by ring from the change outward: _what
 learned_ (postmortems, runbooks) and _who_ (owner, related changes, and a decision-record icon for each accepted risk). Press play for
 a guided tour of every risk, or click any node to jump to its finding.
 
+Every finding says **how it matched** ("Matched by exact guard", "same component", "same area label", "cause link",
+"component lead"), so a weak match reads as one. If the area has incidents you aren't allowed to open, the map says
+"1 more incident in this area you can't open" instead of silently showing less: a count only, never the issue.
+
 ### 3. Makes risk accountable
 - **One-click fixes:** add the owner as reviewer, turn postmortem lessons into a checklist subtask, link the
   incidents, create a runbook-review task.
@@ -104,6 +108,9 @@ change → incident → lesson → next change flagged.
 - **Lessons that check themselves:** end a lesson with `— guard: seat_hold_minutes >= 5` and any later change whose
   description sets a lower value is Blocked, with the line quoted and a one-click "Set seat_hold_minutes to 5". (Also
   `needs label X` and `needs subtask /text/`.) No AI reads prose: only `key = number` lines count.
+- **Dry run before you save:** while you type a guard, Flashback runs it over the area's shipped changes: "This guard
+  would have flagged 2 of the 8 past changes in booking; 1 of them caused an incident", each change linked. The change
+  behind the incident you're writing about is held out, so a guard is never scored on the answer it was copied from.
 - **Built in:** once a shipped change enforces a lesson, mark it "built in" by that change. Flashback stops warning
   about it, and brings it back as must-fix if the area breaks again. Warnings get rarer as the team actually fixes
   things.
@@ -132,6 +139,22 @@ check-diff  issueKey: TIX-167  snippet: "+seat_hold_minutes = 6"
 The snippet can be plain settings or a unified diff (only added lines count; comments are ignored). Same engine, same
 verdict as the issue panel; nothing is saved. Copy [`skills/flashback-precheck/SKILL.md`](skills/flashback-precheck/SKILL.md)
 into your repo's `.claude/skills/` so Claude Code runs the check on its own before a PR.
+
+**As a pre-push hook** (no Bitbucket app needed): save as `.git/hooks/pre-push` and make it executable. It takes the
+issue key from the branch name and stops the push when the verdict is Blocked.
+
+```sh
+#!/bin/sh
+key=$(git rev-parse --abbrev-ref HEAD | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1)
+[ -z "$key" ] && exit 0
+out=$(git diff origin/main...HEAD | claude -p --allowedTools "mcp__flashback__check-diff" \
+  "Call check-diff for $key with this diff as the snippet. Answer with the verdict line only.")
+echo "Flashback $key: $out"
+case "$out" in *Blocked*) exit 1 ;; esac
+```
+
+A merge check inside Bitbucket isn't possible yet: a Forge app installed on a Bitbucket workspace can't read the Jira
+site's lessons without leaving Atlassian (see DECISIONS, R16).
 
 **Also included:** a Confluence byline on runbooks ("out of date since the last incident"), an admin page for check
 levels, time windows and area mapping, and a one-click demo seeder.
@@ -209,7 +232,7 @@ every push to `main`.
 | Loop | 4 full loops: change → incident → lesson → later change flagged |
 | Outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
 | Full flow on the demo site | Blocked → fix → fix → accept → Ready → released, and the follow-up incident shows the recorded history |
-| Tests | 203 (`npm test`): every check incl. lesson guards and built-in lessons, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
+| Tests | 212 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
 
 ## Proof: next to chance and a naive baseline
 
@@ -243,7 +266,8 @@ it), so a past verdict can be traced to the rules of its day.
 
 ## Data and privacy
 
-- All reads run as the current user, so Jira and Confluence permissions apply.
+- All reads run as the current user, so Jira and Confluence permissions apply. One exception: the map's "N more
+  incidents you can't open" runs the incident search once as the app and keeps only the count.
 - App state lives on Atlassian: signed issue and app properties in Jira, plus Forge storage. Nothing leaves the site.
 - The demo seeder only assigns the person running it as owner and never mentions other real users. All demo data is
   synthetic and labelled.

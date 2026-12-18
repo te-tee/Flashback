@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@forge/bridge';
 import { CENTER, findingsForNode, layoutLabels, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
+import { hiddenText } from '../../../src/engine/evidence.js';
 
 // The blast map (R3 ripple map): rings around the change, read from the inside out.
 //   centre: the change and the area it touches
@@ -286,6 +287,8 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           <span>
             <strong>{nodes.length}</strong> items checked around {map.area.name}, <strong>{flagged}</strong> flagged
           </span>
+          {/* R17: say what the viewer can't open instead of silently drawing less */}
+          {map.hidden > 0 && <span className="map-hidden" role="note">{hiddenText(map.hidden)}</span>}
           <span className="shapes" aria-label="Shape key">
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M0,-10 L10,8 L-10,8 Z" /></svg>Incident
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-7" y="-9" width="14" height="18" rx="2" /></svg>Page

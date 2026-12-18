@@ -2,7 +2,9 @@ import { runCheck, publicResult, me } from './service.js';
 import { getConfig, appendLedger } from './store.js';
 import { jira, confluence, route } from './data/http.js';
 import { adfToText } from './data/adf.js';
-import { areaLabel } from './data/gather.js';
+import { areaLabel, searchJql, jqlQuote } from './data/gather.js';
+import { isIncident } from './engine/backlink.js';
+import { dryRunResults, guardedLines } from './engine/guards.js';
 import { draftMaterial, parseLessonItems, lessonsPageBody, lessonsPageTitle, lessonsLabels } from './engine/learn.js';
 import { DEMO_LABEL, DEMO_LABELS } from './engine/labels.js';
 
@@ -35,6 +37,29 @@ export async function lessonsMaterial(incidentKey) {
   if (!r.lessons.resolved) material.note = `${incidentKey} is not resolved yet. Lessons can be drafted, but only saved once it is resolved.`;
   if (!r.lessons.area) material.note = `${incidentKey} has no area (component), so lessons would not reach any change. Set a component first.`;
   return material;
+}
+
+/**
+ * R17: before a lesson is saved, what its guard would have done to the area's shipped changes. Read only, as the
+ * caller: a change they can't browse is neither counted nor linked. Changes behind this incident are held out.
+ */
+export async function lessonDryRun(incidentKey, input) {
+  const lines = guardedLines(input);
+  const r = await incidentCheck(incidentKey);
+  const area = r.lessons?.area;
+  if (!lines.length || !area) return { area: area ?? null, results: [] };
+  const jql = `(component = ${jqlQuote(area)} OR labels = ${jqlQuote(`area:${area}`)}) AND statusCategory = Done ORDER BY resolutiondate DESC`;
+  const issues = await searchJql(jql, ['summary', 'description', 'labels', 'issuetype', 'subtasks'], [], 100);
+  const changes = issues
+    .filter((i) => !isIncident({ labels: i.fields?.labels, issueType: i.fields?.issuetype?.name }))
+    .map((i) => ({
+      key: i.key,
+      summary: i.fields?.summary ?? null,
+      description: adfToText(i.fields?.description),
+      labels: i.fields?.labels ?? [],
+      subtasks: (i.fields?.subtasks ?? []).map((t) => t.fields?.summary ?? ''),
+    }));
+  return { area, results: dryRunResults(lines, { changes, incidents: r._ctx.incidents, sourceIncident: incidentKey, area }) };
 }
 
 // Confluence v2 pages API (the v1 content create is gone: 410). The space key comes from page search; v2 wants its id.

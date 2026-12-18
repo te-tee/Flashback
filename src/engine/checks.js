@@ -1,5 +1,6 @@
 import { runbookStatus } from './runbook.js';
 import { parseLessonLine, changeValues, evalGuard, guardText, keepingValue } from './guards.js';
+import { MATCH, areaMatch } from './evidence.js';
 // Each check is a pure function (ctx) => finding | finding[] | null.
 // ctx is built by gatherContext() (live data) or asOf() (Hindsight replay); see ./context.js for the shape.
 
@@ -60,6 +61,7 @@ export function areaBrokeBefore(ctx) {
   const latest = hits.reduce((a, b) => (a.occurredAt > b.occurredAt ? a : b));
   return {
     checkId: 'area-broke-before',
+    matchedBy: areaMatch(ctx.area),
     title: `${ctx.area.name} broke ${daysBetween(latest.occurredAt, ctx.now)} days ago`,
     detail: `${hits.length} serious incident${hits.length > 1 ? 's' : ''} in ${ctx.area.name} in the last ${ctx.config.windowDays} days: ${hits.map((h) => `${h.key} "${h.summary}"`).join(', ')}.`,
     evidence: hits.map((h) => ref('incident', h)),
@@ -76,6 +78,7 @@ export function ownerNotInvolved(ctx) {
   if (involved.has(lead.accountId)) return null;
   return {
     checkId: 'owner-not-involved',
+    matchedBy: MATCH.owner,
     title: `${ctx.area.name} owner isn't on this change`,
     detail: `${lead.displayName} owns ${ctx.area.name} but isn't assigned or watching. Changes to owned areas should be seen by the owner.`,
     evidence: [{ type: 'person', key: lead.accountId, label: lead.displayName }],
@@ -100,6 +103,7 @@ export function activeFire(ctx) {
   }
   return {
     checkId: 'active-fire',
+    matchedBy: byThis.length ? MATCH.cause : areaMatch(ctx.area),
     title: shipped ? `Open incident in ${ctx.area.name} after release` : `Active incident in ${ctx.area.name}`,
     detail,
     evidence: open.map((i) => ref('incident', i)),
@@ -124,6 +128,7 @@ export function staleRunbook(ctx) {
   const p = stale[0];
   return {
     checkId: 'stale-runbook',
+    matchedBy: 'same area label', // runbooks are found by their area-* label
     title: `Runbook "${p.title.replace(/^runbook\s*[:\-–]\s*/i, '') || p.title}" is out of date`,
     detail: p.beforeIncident
       ? `Last reviewed ${p.age} days ago, before the most recent incident in ${ctx.area.name}. Whoever is on call for this release may follow outdated steps.`
@@ -155,6 +160,7 @@ export function unfinishedDependency(ctx) {
   if (!deps.length) return null;
   return {
     checkId: 'unfinished-dependency',
+    matchedBy: MATCH.link,
     title: `Depends on unfinished work`,
     detail: deps.map((d) => `${d.key} "${d.summary}" is ${d.status}`).join('; ') + '.',
     evidence: deps.map((d) => ref('issue', d)),
@@ -208,6 +214,7 @@ export function lessonsLearned(ctx) {
       checkId: 'lessons-learned',
       instance: inc.key,
       matchedOn: shared,
+      matchedBy: lessons.some((l) => l.guard?.type === 'value' && change.values.has(l.guard.key)) ? MATCH.guard : touched ? MATCH.setting : areaMatch(ctx.area),
       ...(touched ? { top: true } : {}),
       ...(reopened ? { forceLevel: 'must', top: true, reopened: { builtIn: reopened.lesson.builtIn, incident: { key: reopened.incident.key, summary: reopened.incident.summary } } } : {}),
       title: reopened
@@ -270,6 +277,7 @@ export function lessonBroken(ctx) {
         : `Missing ${g}, required by the lesson from ${inc.key}`;
       return {
         checkId: 'lesson-broken',
+        matchedBy: MATCH.guard,
         instance: inc.key,
         top: true,
         title: head,

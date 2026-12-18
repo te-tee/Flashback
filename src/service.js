@@ -1,4 +1,4 @@
-import { gatherContext, searchJql, jqlQuote, SYNTH } from './data/gather.js';
+import { gatherContext, searchJql, jqlQuote, SYNTH, hiddenIncidentCount } from './data/gather.js';
 import { checkChange } from './engine/checkChange.js';
 import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger } from './store.js';
 import { LEDGER_PROP, withLastFixes } from './engine/ledger.js';
@@ -140,7 +140,12 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
     return { issueKey, noArea: true, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched };
   }
   // Only acks with a valid signature reach the verdict; the rest are shown as ignored, never silently dropped.
-  const [acks, ledger] = await Promise.all([acksP, getLedger(issueKey).catch(() => [])]);
+  // R17: incidents in the area the viewer can't open, as a count (best effort: the map just says nothing on failure)
+  const [acks, ledger, hidden] = await Promise.all([
+    acksP,
+    getLedger(issueKey).catch(() => []),
+    hiddenIncidentCount(ctx.area, ctx.config, ctx.incidents.map((i) => i.key), cache).catch((e) => (console.warn('hidden count failed', e.message), 0)),
+  ]);
   const checked = withIntegrity(checkChange(ctx, acks.trusted), acks);
   const result = { ...checked, findings: withLastFixes(checked.findings, ledger) }; // "Pinged Robin · 11 Dec
   return {
@@ -149,7 +154,7 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
     issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory },
     ...result,
     rules: rulesHash(ctx.config), // R15: which rules decided this verdict
-    map: mapData(ctx),
+    map: { ...mapData(ctx), hidden },
     _ctx: ctx, // stripped before returning to clients
   };
 }

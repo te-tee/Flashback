@@ -712,3 +712,14 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .proof-table tbody th { font-weight: 600; }
 .proof-table td:last-child, .proof-table thead th:last-child { text-align: right; }
 @media (max-width: 560px) { .proof-table th, .proof-table td { padding: 4px; font-size: 12px; } }
+
+/* R17 evidence words, dry-run, hidden evidence */
+.matched-by { align-self: center; margin-right: 2px; }
+.map-hidden { color: var(--subtlest); font-size: 12px; }
+.dry-run { display: grid; gap: 8px; padding: 8px 10px; border-left: 2px solid var(--border); background: var(--sunken); border-radius: 3px; }
+.dry-item p { margin: 0; }
+.dry-changes { margin: 4px 0 0; padding-left: 18px; }
+.dry-changes li { margin-bottom: 2px; overflow-wrap: anywhere; }
+.dry-changes code { font-size: 11px; }
+.dry-caused { font-weight: 600; }
+.dry-error { margin: 0; color: var(--must); }
