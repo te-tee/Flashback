@@ -274,7 +274,8 @@ export async function gatherPage(contentId) {
     metadata: { labels: { results: labels?.results ?? [] } },
   });
   const areaName = areaFromLabels(page.labels);
-  if (page.kind !== 'runbook' || !areaName) return null;
+  // runbooks (staleness) and, R18, postmortem / lessons pages of one incident (the lesson scoreboard)
+  if (!areaName || !(page.kind === 'runbook' || (page.kind === 'postmortem' && page.incidentKey))) return null;
   const config = await getConfig();
   const incidents = await findIncidents({ name: areaName }, config);
   return { page, area: areaName, incidents, config };

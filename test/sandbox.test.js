@@ -29,12 +29,14 @@ test('sandbox: replay and scorecard match the live demo (4 of 5 warned, 4 of 10 
   assert.ok(rp.evaluation.whatIf.ships.length > 0);
 });
 
-test('sandbox: ledger has both demo acceptances, each with its outcome', () => {
+test('sandbox: ledger has both demo acceptances and the built-in record (R18), each with its outcome', () => {
   const lg = fresh().radarLedger();
   assert.deepEqual(lg.map((e) => [e.issueKey, e.kind, e.integrity, e.outcome?.followedBy.map((i) => i.key)]), [
+    ['INC-17', 'builtin', 'ok', []],
     ['TIX-47', 'ack', 'ok', ['INC-20']],
     ['TIX-59', 'ack', 'ok', ['INC-21']],
   ]);
+  assert.equal(lg[0].changeKey, 'TIX-56');
 });
 
 test('sandbox: one-click fix and accepting a risk change the verdict; blocked changes cannot be released', () => {
