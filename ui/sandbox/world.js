@@ -23,6 +23,7 @@ import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayMo
 import { badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
 import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
+import { builtInOutcome, lagRange } from '../../src/engine/outcomes.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -399,7 +400,7 @@ export function createResolvers(world) {
         return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
       }
       world.issues.get(issueKey).done = true;
-      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
+      appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), flagged: res.findings.map((f) => f.id), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
       return { released: true, status: 'Done', result: pub(runCheck(world, issueKey)) };
     },
     // R17 (mirrors lessons.lessonDryRun): each guarded line run over the area's shipped changes, own incident held out
@@ -432,17 +433,26 @@ export function createResolvers(world) {
       return { changes: byRisk(rows), limit: 15 };
     },
     radarLedger: () => {
+      // mirrors radar.radarLedger: ack outcomes with the area's past lag (R18), plus built-in records from incidents
       const keys = [...world.ledgers.keys()].filter((k) => k.startsWith(`${PROJECT}-`));
+      const lagOf = (area) => lagRange(incidentsIn(world, area), [...world.issues.values()].filter((x) => x.area === area && x.done).map((x) => changeOf(world, x.key)));
       const shipped = keys.filter((k) => world.issues.get(k)?.done).map((k) => ({ ...changeOf(world, k), areaIncidents: incidentsIn(world, world.issues.get(k).area) })).filter((c) => c.releasedAt);
-      const outcomes = new Map(acceptedOutcomes(shipped).map((o) => [`${o.changeKey}|${o.ack.findingId}|${o.ack.at}`, { releasedAt: o.releasedAt, followedBy: o.followedBy }]));
+      const outcomes = new Map(acceptedOutcomes(shipped).map((o) => [`${o.changeKey}|${o.ack.findingId}|${o.ack.at}`, { releasedAt: o.releasedAt, followedBy: o.followedBy, area: o.area, lag: lagOf(o.area) }]));
       const entries = keys
         .flatMap((k) => ledgerOf(world, k).map((e) => ({ ...e, issueSummary: world.issues.get(k)?.summary ?? null })))
         .map((e) => {
           const o = outcomes.get(`${e.issueKey}|${e.findingId}|${e.at}`);
           return e.kind === 'ack' && o ? { ...e, outcome: o } : e;
-        })
-        .sort((a, b) => (a.at < b.at ? 1 : -1));
-      return ledgerForProject(entries, PROJECT).slice(0, 200);
+        });
+      const builtIns = [...world.ledgers.keys()]
+        .filter((k) => world.issues.get(k)?.labels.includes('incident'))
+        .flatMap((k) => {
+          const inc = world.issues.get(k);
+          return ledgerOf(world, k)
+            .filter((e) => e.kind === 'builtin')
+            .map((e) => ({ ...e, issueSummary: inc.summary, outcome: { ...builtInOutcome(e, { area: inc.area, incidents: incidentsIn(world, inc.area) }), lag: lagOf(inc.area) } }));
+        });
+      return ledgerForProject([...entries, ...builtIns].sort((a, b) => (a.at < b.at ? 1 : -1)), PROJECT).slice(0, 200);
     },
     radarReplay: () => {
       const all = [...world.issues.values()];

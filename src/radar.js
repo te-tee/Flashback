@@ -9,6 +9,7 @@ import { replayIncident } from './engine/replay.js';
 import { byRisk, changeRow, ledgerForProject, replayRow } from './engine/radar.js';
 import { lastRelease } from './engine/trend.js';
 import { acceptedOutcomes, releaseDateOf } from './engine/eval.js';
+import { builtInOutcome, lagRange } from './engine/outcomes.js';
 import { NOT_STALE_JQL } from './engine/labels.js';
 import { fitResult } from './engine/flashback.js';
 import { shipPoint, replayRows, assembleReplay } from './engine/replayModel.js';
@@ -41,19 +42,38 @@ export async function radarLedger(projectKey) {
   const jql = `project = ${jqlQuote(projectKey)} AND flashbackLedgerTs > 0 ORDER BY updated DESC`;
   const issues = await searchJql(jql, ['summary', 'resolutiondate', 'components', 'labels', 'status'], [LEDGER_PROP, SYNTH], 100);
   const perIssue = issues.map((i) => ({ issue: i, entries: verifiedLedger(i.key, i.properties?.[LEDGER_PROP]).entries }));
-  const outcomes = await ledgerOutcomes(perIssue).catch((e) => (console.warn('ledger outcomes failed', e.message), new Map()));
+  const builtIns = await builtInEntries(projectKey).catch((e) => (console.warn('built-in records failed', e.message), []));
+  const { outcomes, areaFacts } = await ledgerOutcomes(perIssue, builtIns).catch((e) => (console.warn('ledger outcomes failed', e.message), { outcomes: new Map(), areaFacts: new Map() }));
   const entries = perIssue
     .flatMap(({ issue, entries: es }) => es.map((e) => ({ ...e, issueSummary: issue.fields?.summary ?? null })))
-    .map((e) => (e.kind === 'ack' && outcomes.has(outcomeKey(e)) ? { ...e, outcome: outcomes.get(outcomeKey(e)) } : e))
-    .sort((a, b) => (a.at < b.at ? 1 : -1));
-  return ledgerForProject(entries, projectKey).slice(0, 200);
+    .map((e) => (e.kind === 'ack' && outcomes.has(outcomeKey(e)) ? { ...e, outcome: outcomes.get(outcomeKey(e)) } : e));
+  // R18: lessons marked built in by a change in this project (the record lives on the incident), with their outcome
+  const builtInRows = builtIns.map(({ entry, area, incidentSummary }) => {
+    const f = areaFacts.get(area);
+    return { ...entry, issueSummary: incidentSummary, outcome: { ...builtInOutcome(entry, { area, incidents: f?.incidents ?? [] }), lag: f?.lag ?? null } };
+  });
+  return ledgerForProject([...entries, ...builtInRows].sort((a, b) => (a.at < b.at ? 1 : -1)), projectKey).slice(0, 200);
 }
 
 const outcomeKey = (e) => `${e.issueKey}|${e.findingId}|${e.at}`;
 const areaOfFields = (f) => f?.components?.[0]?.name ?? f?.labels?.find((l) => l.startsWith('area:'))?.slice(5) ?? null;
 
-/** For acks on shipped changes: one incident search per area, then the pure join from engine/eval.js. */
-async function ledgerOutcomes(perIssue) {
+/** R18: built-in records on incidents whose fixing change is in this project. */
+async function builtInEntries(projectKey) {
+  const { incidentJql } = await getConfig();
+  const issues = await searchJql(`(${incidentJql || 'labels = incident'}) AND flashbackLedgerTs > 0 ORDER BY updated DESC`, ['summary', 'components', 'labels'], [LEDGER_PROP], 50);
+  return issues.flatMap((i) =>
+    verifiedLedger(i.key, i.properties?.[LEDGER_PROP])
+      .entries.filter((e) => e.kind === 'builtin' && typeof e.changeKey === 'string' && e.changeKey.startsWith(`${projectKey}-`))
+      .map((entry) => ({ entry, area: areaOfFields(i.fields), incidentSummary: i.fields?.summary ?? null })),
+  );
+}
+
+/**
+ * For acks on shipped changes: one incident search per area, then the pure join from engine/eval.js. Also per area:
+ * the incidents (for built-in outcomes) and the real ship → incident gaps (R18 "Watching" quotes them).
+ */
+async function ledgerOutcomes(perIssue, builtIns = []) {
   const shipped = perIssue
     .filter(({ issue: i, entries }) => entries.some((e) => e.kind === 'ack') && (i.fields?.status?.statusCategory?.key === 'done' || lastRelease(entries)))
     .map(({ issue: i, entries }) => ({
@@ -64,15 +84,26 @@ async function ledgerOutcomes(perIssue) {
       ackEntries: entries.filter((e) => e.kind === 'ack'),
     }))
     .filter((c) => c.area && c.releasedAt);
-  if (!shipped.length) return new Map();
+  const areas = [...new Set([...shipped.map((c) => c.area), ...builtIns.map((b) => b.area)].filter(Boolean))];
+  if (!areas.length) return { outcomes: new Map(), areaFacts: new Map() };
   const config = await getConfig();
-  const areas = [...new Set(shipped.map((c) => c.area))];
-  const found = new Map(await Promise.all(areas.map(async (a) => [a, await findIncidents({ name: a }, config)])));
+  const known = new Map(shipped.map((c) => [c.key, c.releasedAt]));
+  const areaFacts = new Map(
+    await Promise.all(
+      areas.map(async (a) => {
+        const incidents = await findIncidents({ name: a }, config);
+        // release dates of the changes that caused them (few: bounded per area), for the lag range
+        const causes = [...new Set(incidents.flatMap((i) => i.causedBy ?? []))].slice(0, 10);
+        const dated = await Promise.all(causes.map(async (k) => ({ key: k, releasedAt: known.get(k) ?? (await releasedAtOf(k).catch(() => null)) })));
+        return [a, { incidents, lag: lagRange(incidents, dated) }];
+      }),
+    ),
+  );
   const out = new Map();
-  for (const r of acceptedOutcomes(shipped.map((c) => ({ ...c, areaIncidents: found.get(c.area) ?? [] })))) {
-    out.set(outcomeKey({ issueKey: r.changeKey, ...r.ack }), { releasedAt: r.releasedAt, followedBy: r.followedBy });
+  for (const r of acceptedOutcomes(shipped.map((c) => ({ ...c, areaIncidents: areaFacts.get(c.area)?.incidents ?? [] })))) {
+    out.set(outcomeKey({ issueKey: r.changeKey, ...r.ack }), { releasedAt: r.releasedAt, followedBy: r.followedBy, area: r.area, lag: areaFacts.get(r.area)?.lag ?? null });
   }
-  return out;
+  return { outcomes: out, areaFacts };
 }
 
 /** When the change shipped: the labelled synthetic date on demo data, else Jira's resolution date. */
@@ -137,7 +168,7 @@ async function shippedPoints(projectKey, ctxOf) {
 export async function radarReplay(projectKey, { refresh = false } = {}) {
   if (!refresh) {
     const cached = await getReplayCache(projectKey);
-    if (cached?.evaluation?.proof && cached?.timeline?.knowledge) return cached; // older caches lack the R15 proof / R11 knowledge: rebuild once
+    if (cached?.evaluation?.proof && cached?.timeline?.lessonDates) return cached; // older caches lack the R15 proof / R11 knowledge: rebuild once
   }
   // one gatherContext per change, shared by the replay and the trend
   const ctxs = new Map();

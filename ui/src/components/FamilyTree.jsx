@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { familyTree } from '../../../src/engine/flashback.js';
+import { lessonTimeText } from '../../../src/engine/outcomes.js';
 import { fmtDate } from '../format.js';
 import { useWidth } from './useWidth.js';
 
@@ -15,6 +16,9 @@ const NODE_H = 46;
 const GAP_Y = 10; // between stacked learners
 const ROW_GAP = 40; // between families, room for the loop-back arc
 const TOP = 30;
+/** R18: the lesson box says how soon it was written: "Lesson · in 2 days", or that it came with the postmortem. */
+const lessonTitle = (t) => (t?.kind === 'written' ? `Lesson · ${lessonTimeText(t).replace(/^lesson /, '')}` : t?.kind === 'postmortem' ? 'Lesson · from the postmortem' : 'Lesson');
+
 const COL = { cause: 0, incident: 200, lesson: 400, learner: 620 };
 
 /** Geometry for a chart `width` px wide (viewBox = width, so 1 unit = 1 px): boxes, columns and how much text fits. */
@@ -315,7 +319,7 @@ export function FamilyTree({ timeline, openChanges = [], openPending = false, Is
                 )}
                 <Node x={COL.incident} y={top} kind="incident" title={f.incident.key} w={NODE_W} sub={trunc(f.incident.summary, fit(NODE_W))} label={`Incident ${f.incident.key} ${f.incident.summary}`} active={on} dim={dim} onSelect={pick('incident', COL.incident, top, NODE_W, f.incident)} />
                 {hasLesson ? (
-                  <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson" title="Lesson" sub={`“${trunc(f.lesson.text, fit(LESSON_W) - 2)}”`} label={`Lesson from ${f.incident.key}: ${f.lesson.text}`} active={on} dim={dim} onSelect={pick('lesson', COL.lesson, top, LESSON_W)} />
+                  <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson" title={lessonTitle(f.lessonTime)} sub={`“${trunc(f.lesson.text, fit(LESSON_W) - 2)}”`} label={`Lesson from ${f.incident.key} (${lessonTimeText(f.lessonTime)}): ${f.lesson.text}`} active={on} dim={dim} onSelect={pick('lesson', COL.lesson, top, LESSON_W)} />
                 ) : anyLearner ? (
                   <Node x={COL.lesson} y={top} w={LESSON_W} kind="lesson ghost" title="No lesson written" sub="area broke, so flagged" label={`${f.incident.key}: no lesson written; later changes were flagged because the area broke`} active={on} dim={dim} onSelect={pick('ghost', COL.lesson, top, LESSON_W)} />
                 ) : (

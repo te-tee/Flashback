@@ -1,3 +1,5 @@
+import { lagText } from '../../src/engine/outcomes.js';
+
 // Risk receipts (R3): every accepted risk as a receipt with a stamp saying how it turned out. Pure (no React),
 // unit-tested from test/receipts.test.js. Same 30-day window and same join as the M13 scorecard (engine/eval.js).
 
@@ -17,7 +19,52 @@ export function receiptStamp(entry, now = new Date().toISOString()) {
   if (near) return { kind: 'nearby', label: 'Incident nearby', detail: `${near.key}, ${dayText(near.daysAfter)} after release, same area (not linked as cause).`, incident: near };
   const elapsed = Math.floor((Date.parse(now) - Date.parse(o.releasedAt)) / DAY);
   if (elapsed >= WATCH_DAYS) return { kind: 'held', label: 'Held up', detail: `No incident in the ${WATCH_DAYS} days after release.` };
-  return { kind: 'watching', label: 'Watching', detail: `Day ${Math.max(0, elapsed)} of ${WATCH_DAYS} after release, no incident so far.`, progress: Math.max(0, elapsed) / WATCH_DAYS };
+  return watching(o.releasedAt, elapsed, o, 'after release');
+}
+
+/** R18: "Until 19 Dec. booking broke 4–7 days after past ships." The range is quoted history, never a forecast. */
+function watching(from, elapsed, o, after) {
+  const until = untilText(from);
+  const past = lagText(o.area, o.lag);
+  return {
+    kind: 'watching',
+    label: 'Watching',
+    detail: past ? `Until ${until} (${past}).` : `Until ${until}, day ${Math.max(0, elapsed)} of ${WATCH_DAYS} ${after}. No incident so far.`,
+    until,
+    progress: Math.max(0, elapsed) / WATCH_DAYS,
+  };
+}
+
+const untilText = (from) => new Date(Date.parse(from) + WATCH_DAYS * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/**
+ * R18: a lesson marked built in, stamped like an accepted risk. Came back = the area broke again after it (the engine
+ * then flags the lesson again); held up = WATCH_DAYS without; else watching.
+ * @param entry builtin ledger entry with `outcome` { since, area, lag, followedBy: [{ key, daysAfter }] }
+ */
+export function builtInStamp(entry, now = new Date().toISOString()) {
+  const o = entry.outcome;
+  if (!o?.since) return { kind: 'pending', label: 'Not dated', detail: 'No date on this record, so there is no outcome to track.' };
+  const back = o.followedBy?.[0];
+  if (back) return { kind: 'came-back', label: 'Came back', detail: `${back.key}, ${back.daysAfter < 1 ? 'the same day' : `${dayText(back.daysAfter)} later`}, same area. The lesson is flagged again.`, incident: back };
+  const elapsed = Math.floor((Date.parse(now) - Date.parse(o.since)) / DAY);
+  if (elapsed >= WATCH_DAYS) return { kind: 'held', label: 'Held up', detail: `No incident in ${o.area ?? 'the area'} in the ${WATCH_DAYS} days after it was built in.` };
+  return watching(o.since, elapsed, o, 'since it was built in');
+}
+
+/** Built-in records newest first, worst outcome first, plus a tally ("2 lessons built in · 1 came back"). */
+export function builtInReceipts(entries, now) {
+  const RANK = { 'came-back': 0, watching: 1, held: 2, pending: 3 };
+  const list = entries
+    .filter((e) => e.kind === 'builtin')
+    .map((e) => ({ ...e, stamp: builtInStamp(e, now) }))
+    .sort((a, b) => RANK[a.stamp.kind] - RANK[b.stamp.kind] || (a.at < b.at ? 1 : -1));
+  const n = (k) => list.filter((r) => r.stamp.kind === k).length;
+  const parts = [`${list.length} lesson${list.length === 1 ? '' : 's'} built in`];
+  if (n('came-back')) parts.push(`${n('came-back')} came back`);
+  if (n('held')) parts.push(`${n('held')} held up`);
+  if (n('watching')) parts.push(`${n('watching')} still in the ${WATCH_DAYS}-day window`);
+  return { list, tally: parts.join(' · ') };
 }
 
 /** The gap between release and bite, said like a story beat: "4 days later". */

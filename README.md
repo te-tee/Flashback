@@ -114,6 +114,11 @@ change → incident → lesson → next change flagged.
 - **Built in:** once a shipped change enforces a lesson, mark it "built in" by that change. Flashback stops warning
   about it, and brings it back as must-fix if the area breaks again. Warnings get rarer as the team actually fixes
   things.
+- **Every decision record has an outcome:** built-in lessons get stamps like accepted risks (Came back / Held up /
+  Watching). "Watching" quotes the area's history instead of guessing: "Until 7 Jan (booking broke 5–7 days after past
+  ships)". The Loop says how soon each lesson was written, and a postmortem's Confluence byline shows what its lessons
+  did since: "Flagged 2 changes · 1 fixed before ship · no booking incident since". Counts of changes, never people;
+  never "prevented".
 
 ### 5. Same answer everywhere: Rovo and MCP
 Nine actions (`check-change`, `check-diff`, `explain-finding`, `replay-incident`, `acknowledge-finding`,
@@ -232,7 +237,7 @@ every push to `main`.
 | Loop | 4 full loops: change → incident → lesson → later change flagged |
 | Outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
 | Full flow on the demo site | Blocked → fix → fix → accept → Ready → released, and the follow-up incident shows the recorded history |
-| Tests | 212 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
+| Tests | 219 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, decision-record outcomes and blameless wording, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
 
 ## Proof: next to chance and a naive baseline
 

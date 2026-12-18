@@ -36,7 +36,11 @@ export function byRisk(rows) {
 
 /** Ledger entries that belong to issues in this project. Trailing '-' keeps PAY from matching PAYX. */
 export const ledgerForProject = (entries, projectKey) =>
-  entries.filter((e) => typeof e.issueKey === 'string' && e.issueKey.startsWith(`${projectKey}-`));
+  entries.filter((e) => {
+    const inProject = (k) => typeof k === 'string' && k.startsWith(`${projectKey}-`);
+    // R18: a built-in record lives on the incident but belongs to the project of the change that built it in
+    return e.kind === 'builtin' ? inProject(e.changeKey) : inProject(e.issueKey);
+  });
 
 /** Compact replay row for the Hindsight tab: what fired (with quoted lessons) or an honest miss reason. */
 export function replayRow(r) {

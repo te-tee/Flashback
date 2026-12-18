@@ -13,7 +13,7 @@ export default function Byline() {
       .catch((e) => setState({ error: e.message }));
   }, []);
 
-  if (state.loading) return <div className="pc byline muted small">Checking this runbook…</div>;
+  if (state.loading) return <div className="pc byline muted small">Checking this page…</div>;
   if (state.error) return <div className="pc byline"><div className="notice error small">Couldn't check this page: {state.error}</div></div>;
 
   const b = state.data;
@@ -21,11 +21,13 @@ export default function Byline() {
     return (
       <div className="pc byline">
         <p className="small muted">
-          Flashback checks runbooks labelled <code>runbook</code> and <code>area-&lt;name&gt;</code> against incidents in that area. This page isn't one of them.
+          Flashback checks runbooks labelled <code>runbook</code> and <code>area-&lt;name&gt;</code> against incidents in that area, and shows what a postmortem's lessons did since. This page isn't one of them.
         </p>
       </div>
     );
   }
+
+  if (b.type === 'postmortem') return <PostmortemByline b={b} />;
 
   const inc = b.lastIncident;
   const open = (key) => router.open(`/browse/${key}`);
@@ -66,6 +68,31 @@ export default function Byline() {
         <p className="small muted">
           To clear this, review the steps and update the line <code>Last reviewed: YYYY-MM-DD</code>. Changes in {b.area} show this runbook as a finding until then.
         </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * R18: on a postmortem (or lessons) page, what its lessons did since, counted from change records in the area.
+ * Blameless and modest: "flagged" and "fixed before ship", never "prevented"; changes, never people.
+ */
+function PostmortemByline({ b }) {
+  const open = (key) => router.open(`/browse/${key}`);
+  return (
+    <div className="pc byline">
+      <div className="byline-head is-ok">Lessons from {b.incident.key}</div>
+      <p className="small byline-score"><strong>{b.text}</strong></p>
+      <p className="small muted">
+        Since {fmtDate(b.since)}. Flagged = changes in <strong>{b.area}</strong> where Flashback quoted these lessons; fixed before
+        ship = the finding was fixed before the change was released.{b.incident.synthetic ? ' Demo data.' : ''}
+      </p>
+      {b.score.repeat && (
+        <div className="byline-incident small">
+          <span className="muted">Next incident in {b.area}</span>
+          <button className="chip chip-link" onClick={() => open(b.score.repeat.key)}>{b.score.repeat.key}</button>
+          <span className="muted">{fmtDate(b.score.repeat.at)}</span>
+        </div>
       )}
     </div>
   );

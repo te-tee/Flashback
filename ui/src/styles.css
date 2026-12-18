@@ -723,3 +723,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .dry-changes code { font-size: 11px; }
 .dry-caused { font-weight: 600; }
 .dry-error { margin: 0; color: var(--must); }
+
+/* R18 built-in records and outcomes */
+.stamp-came-back { color: var(--must); background: var(--must-bg); }
+.receipts-builtin { margin-top: 24px; }
+.byline-score { display: block; }

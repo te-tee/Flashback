@@ -7,7 +7,7 @@ import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
 import { ApacheProof, DemoProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
-import { Receipts } from '../components/Receipts.jsx';
+import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
 
@@ -99,7 +99,7 @@ function Changes({ state, onRetry }) {
   );
 }
 
-const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', integrity: 'Tampered' };
+const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', builtin: 'Built in', integrity: 'Tampered' };
 const RELEASED_AS = { ready: 'Ready', care: 'Ship with care', blocked: 'Blocked' };
 const INTEGRITY = { tampered: 'Changed outside Flashback', unsigned: 'Unsigned' };
 
@@ -135,10 +135,15 @@ function Ledger({ state, onRetry }) {
             <span className={`chip ledger-kind ledger-${e.kind}`}>{KIND[e.kind] ?? e.kind}</span>
             <span className="radar-main">
               <span className="radar-title">
-                <IssueLink k={e.issueKey} /> {e.kind === 'release' ? `released as ${RELEASED_AS[e.verdict] ?? e.verdict}` : e.title}
+                {e.kind === 'builtin' ? (
+                  // R18: the record lives on the incident; say which change built which incident's lesson in
+                  <><IssueLink k={e.changeKey} /> built in a lesson from <IssueLink k={e.issueKey} /></>
+                ) : (
+                  <><IssueLink k={e.issueKey} /> {e.kind === 'release' ? `released as ${RELEASED_AS[e.verdict] ?? e.verdict}` : e.title}</>
+                )}
               </span>
               {e.reason && <span className="small">“{e.reason}”</span>}
-              {e.outcome && <Outcome o={e.outcome} />}
+              {e.outcome && e.kind === 'ack' && <Outcome o={e.outcome} />}
               <span className="muted small">
                 {e.byName ?? 'Unknown'}
                 {e.via ? ` via ${e.via}` : ''} · {fmtDate(e.at)}
@@ -286,6 +291,7 @@ function Outcomes({ state, onRetry }) {
   return (
     <>
       <Receipts entries={state.data} IssueLink={IssueLink} />
+      <BuiltInReceipts entries={state.data} IssueLink={IssueLink} />
       <h3 className="section-title ledger-title">Full ledger</h3>
       <Ledger state={state} onRetry={onRetry} />
     </>

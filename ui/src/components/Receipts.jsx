@@ -1,12 +1,12 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { laterText, receipts } from '../receipts.js';
+import { builtInReceipts, laterText, receipts } from '../receipts.js';
 import { pressStamp } from '../motion.js';
 
 // Outcomes (R3, renamed in R6): every decision record for an accepted risk, stamped with how it turned out (same join
 // as the scorecard). Blameless: the person is a mention on the record, never counted or ranked.
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const STAMP_ICON = { bit: '✕', nearby: '!', held: '✓', watching: '◔', pending: '…' };
+const STAMP_ICON = { bit: '✕', 'came-back': '↺', nearby: '!', held: '✓', watching: '◔', pending: '…' };
 
 export function Receipts({ entries, IssueLink }) {
   const { list, tally } = receipts(entries);
@@ -86,6 +86,62 @@ export function Receipts({ entries, IssueLink }) {
               )}
             </div>
             {r.integrity === 'tampered' && <p className="small integrity-tampered">⚠ Changed outside Flashback: ignored by the verdict.</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * R18: lessons marked built in, stamped the same way. The record lives on the incident; the card names the change that
+ * built it in and what happened in the area since. Blameless as above: who marked it is a mention, never a score.
+ */
+export function BuiltInReceipts({ entries, IssueLink }) {
+  const { list, tally } = builtInReceipts(entries);
+  if (!list.length) return null;
+  return (
+    <section className="receipts receipts-builtin" aria-labelledby="builtin-title">
+      <h3 id="builtin-title" className="section-title">Lessons built in</h3>
+      <p className="small muted">{tally}. Outcome = the area breaking again after the lesson was marked built in; if it does, Flashback flags the lesson again.</p>
+      <ul className="receipt-grid">
+        {list.map((r, i) => (
+          <li key={`${r.issueKey}-${r.at}-${i}`} className={`receipt receipt-${r.stamp.kind}`}>
+            <div className="receipt-top">
+              <span className="receipt-label">Built in</span>
+              <span className="receipt-date">{fmtDate(r.at)}</span>
+            </div>
+            <div className="receipt-change">
+              <IssueLink k={r.changeKey} /> <span className="receipt-summary">built in a lesson from </span><IssueLink k={r.issueKey} />
+            </div>
+            {(r.items ?? []).map((t) => (
+              <blockquote key={t} className="receipt-reason">“{t.replace(/\s*[—–]\s*(guard|touches)\s*:.*$/i, '')}”</blockquote>
+            ))}
+            <div className="receipt-who">
+              <span className="small">
+                Marked built in · <span className="mention">@{r.byName ?? 'unknown'}</span>
+                {r.via ? ` via ${r.via}` : ''}
+              </span>
+            </div>
+            <div className="receipt-tear" aria-hidden="true" />
+            <div className={`stamp stamp-${r.stamp.kind}`}>
+              <span className="stamp-icon" aria-hidden="true">{STAMP_ICON[r.stamp.kind]}</span>
+              <span className="stamp-text">
+                <span className="stamp-label">{r.stamp.label}</span>
+                <span className="stamp-detail small">
+                  {r.stamp.incident ? (
+                    <>
+                      <IssueLink k={r.stamp.incident.key} />{r.stamp.detail.slice(r.stamp.incident.key.length)}
+                    </>
+                  ) : (
+                    r.stamp.detail
+                  )}
+                </span>
+              </span>
+              {r.stamp.kind === 'watching' && (
+                <span className="stamp-bar" aria-hidden="true"><span style={{ width: `${Math.round(r.stamp.progress * 100)}%` }} /></span>
+              )}
+            </div>
           </li>
         ))}
       </ul>

@@ -99,6 +99,8 @@ export async function bylineProperties(payload, context) {
   try {
     const b = await runbookByline(payload?.extension?.content?.id, { onlyVisibleTo: accountId });
     if (!b) return {};
+    // R18: a postmortem's byline counts what its lessons did since (changes only, never people)
+    if (b.type === 'postmortem') return { title: `Lessons flagged ${b.score.flagged}`, tooltip: `Flashback: ${b.text}` };
     return b.stale
       ? { title: 'Stale runbook', icon: STALE_ICON, tooltip: b.beforeIncident ? 'Flashback: last reviewed before the latest incident in this area' : `Flashback: not reviewed in ${b.age} days` }
       : { title: 'Runbook current', tooltip: 'Flashback: reviewed after the latest incident in this area' };

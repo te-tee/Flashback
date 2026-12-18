@@ -237,6 +237,7 @@ export async function markReleased(issueKey, accountId) {
     checks: [...new Set(r.findings.map((f) => f.checkId))], // M13 scorecard: which checks fired at ship time (signed with the entry)
     rules: r.rules, // R15: rules hash, signed with the entry
     offered: offeredFixes(r.findings), // R14: one-click fixes on the table at ship time, not taken (quoted in the receipt)
+    flagged: r.findings.map((f) => f.id), // R18: findings still there at ship time (the postmortem byline counts them)
     by: user.accountId,
     byName: user.displayName,
     status,

@@ -1,9 +1,11 @@
-import { gatherPage, searchJql } from './data/gather.js';
+import { gatherPage, searchJql, jqlQuote } from './data/gather.js';
+import { LEDGER_PROP } from './engine/ledger.js';
+import { lessonScore, lessonScoreText } from './engine/outcomes.js';
 import { jira, route } from './data/http.js';
 import { runbookStatus } from './engine/runbook.js';
 import { validateSettings, coverageSummary } from './engine/settings.js';
 import { CHECK_META } from './engine/checks.js';
-import { getConfig, setConfig } from './store.js';
+import { getConfig, setConfig, verifiedLedger } from './store.js';
 import { NOT_STALE_JQL } from './engine/labels.js';
 
 // Admin settings + Confluence byline. Same rules as the panel; only the entry points differ.
@@ -14,9 +16,11 @@ export async function runbookByline(contentId, { onlyVisibleTo } = {}) {
   const ctx = await gatherPage(String(contentId));
   if (!ctx) return null;
   if (onlyVisibleTo) ctx.incidents = await visibleTo(onlyVisibleTo, ctx.incidents);
+  if (ctx.page.kind === 'postmortem') return postmortemByline(ctx, { onlyVisibleTo });
   const now = new Date().toISOString();
   const s = runbookStatus(ctx.page, ctx.incidents, ctx.config, now);
   return {
+    type: 'runbook',
     area: ctx.area,
     stale: s.stale,
     age: s.age,
@@ -27,6 +31,23 @@ export async function runbookByline(contentId, { onlyVisibleTo } = {}) {
     lastIncident: s.lastIncident && { key: s.lastIncident.key, summary: s.lastIncident.summary, occurredAt: s.lastIncident.occurredAt, synthetic: s.lastIncident.synthetic },
     incidentCount: ctx.incidents.length,
   };
+}
+
+/**
+ * R18 byline on a postmortem (or Flashback lessons) page: what this incident's lessons did since, from the area's
+ * change ledgers. Counts changes, never people; says "flagged" and "fixed", never "prevented".
+ */
+async function postmortemByline(ctx, { onlyVisibleTo } = {}) {
+  const { page, area, incidents } = ctx;
+  const incident = incidents.find((i) => i.key === page.incidentKey);
+  if (!incident) return null; // the viewer can't see the incident (or it isn't in this area): stay quiet
+  const jql = `(component = ${jqlQuote(area)} OR labels = ${jqlQuote(`area:${area}`)}) AND flashbackLedgerTs > 0 ORDER BY updated DESC`;
+  let issues = await searchJql(jql, ['summary'], [LEDGER_PROP], 100).catch(() => []);
+  if (onlyVisibleTo) issues = await visibleTo(onlyVisibleTo, issues);
+  const changes = issues.map((i) => ({ key: i.key, entries: verifiedLedger(i.key, i.properties?.[LEDGER_PROP]).entries }));
+  const since = page.createdAt ?? incident.occurredAt;
+  const score = lessonScore(incident.key, { changes, incidents, since });
+  return { type: 'postmortem', area, incident: { key: incident.key, summary: incident.summary, synthetic: incident.synthetic }, since, score, text: lessonScoreText(score, area) };
 }
 
 /** asApp fallback: keep only incidents this user may browse, so the byline never reflects issues they can't see. */
