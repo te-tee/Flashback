@@ -103,3 +103,30 @@ export function lessonScoreText(s, area = null) {
   parts.push(s.repeat ? `${where || 'the area '}broke again since (${s.repeat.key})` : `no ${where}incident since`);
   return parts.join(' · ');
 }
+
+/**
+ * R20 first screen: the one past decision record in this area worth showing above a change's findings. A risk that
+ * bit back first (newest), then one followed by an incident nearby, then the newest one that held up.
+ * @param rows acceptedOutcomes() rows for shipped changes in the area (any change but the one being checked)
+ * @returns a Receipts-shaped entry { issueKey, issueSummary, title, reason, byName, at, outcome } or null
+ */
+export function pastReceipt(rows = [], { exclude = null } = {}) {
+  const rank = (r) => (r.followedBy.some((i) => i.causedByThisChange) ? 0 : r.followedBy.length ? 1 : 2);
+  const best = rows
+    .filter((r) => r.changeKey !== exclude)
+    .sort((a, b) => rank(a) - rank(b) || (a.releasedAt < b.releasedAt ? 1 : -1))[0];
+  if (!best) return null;
+  const { ack } = best;
+  return {
+    kind: 'ack',
+    issueKey: best.changeKey,
+    issueSummary: best.summary,
+    findingId: ack.findingId,
+    title: ack.title,
+    reason: ack.reason,
+    byName: ack.byName,
+    via: ack.via ?? null,
+    at: ack.at,
+    outcome: { releasedAt: best.releasedAt, followedBy: best.followedBy, area: best.area },
+  };
+}

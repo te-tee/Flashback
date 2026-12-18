@@ -77,7 +77,9 @@ an area are each other's history.
 \* Becomes **must** when the area also has incident history.
 **Any open must-fix → Blocked. Any open should → Ship with care. Nothing open → Ready.**
 
-The **map** draws the search itself, ring by ring from the change outward: _what broke_ (incidents), _what we
+The panel opens on the **last risk accepted in this area** and how it turned out ("Robin accepted 'INC-19 already
+taught us…' on TIX-59 → Incident nearby, 24 days after release"), then the must-fix cards. The **map** (folded by
+default, one click to open) draws the search itself, ring by ring from the change outward: _what broke_ (incidents), _what we
 learned_ (postmortems, runbooks) and _who_ (owner, related changes, and a decision-record icon for each accepted risk). Press play for
 a guided tour of every risk, or click any node to jump to its finding.
 
@@ -244,7 +246,7 @@ every push to `main`.
 | Loop | 4 full loops: change → incident → lesson → later change flagged |
 | Outcomes | One "Bit back" (incident 4 days later), one "Incident nearby" (same area, not caused) |
 | Full flow on the demo site | Blocked → fix → fix → accept → Ready → released, and the follow-up incident shows the recorded history |
-| Tests | 224 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, decision-record outcomes and blameless wording, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
+| Tests | 227 (`npm test`): every check incl. lesson guards, guard dry-runs and built-in lessons, decision-record outcomes and blameless wording, evidence words, hidden-incident counts, verdict rules, as-of reconstruction, replay, scorecard, what-if, ledger integrity, outcomes, check-diff parsing, suspect ranking, proof parity, sandbox parity |
 
 ## Proof: next to chance and a naive baseline
 
