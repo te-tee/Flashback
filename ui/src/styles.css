@@ -728,3 +728,14 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .stamp-came-back { color: var(--must); background: var(--must-bg); }
 .receipts-builtin { margin-top: 24px; }
 .byline-score { display: block; }
+
+/* R19 verdict glance, loop gaps, cause suggestions */
+.glance { display: grid; gap: 6px; padding: 4px 0; }
+.glance-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.glance-first { margin: 0; }
+.loop-gaps { margin: 0 0 12px; }
+.loop-gaps summary { cursor: pointer; }
+.loop-gaps ul { margin: 6px 0 0; padding-left: 18px; }
+.loop-gaps li { margin-bottom: 2px; }
+.cause-suggestions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.cause-suggestions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }

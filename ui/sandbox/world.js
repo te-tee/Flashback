@@ -24,6 +24,7 @@ import { badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/sus
 import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
 import { builtInOutcome, lagRange } from '../../src/engine/outcomes.js';
+import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -318,6 +319,9 @@ export function runCheck(world, key) {
     const last = inc && !f.acknowledged ? plans.get(inc.key) : null;
     return last ? { ...f, lastPlan: last } : f;
   });
+  // R19 (as service.indexVerdict): the searchable verdict property, rewritten only when it changed
+  const rec = verdictRecord({ ...result, rules: rulesHash(ctx.config) });
+  if (needsVerdictWrite(world.issues.get(key).verdictProp, rec)) world.issues.get(key).verdictProp = rec;
   return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
 }
 

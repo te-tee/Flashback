@@ -6,6 +6,7 @@
 // findings, map items known that day), so the UI can rebuild the blast map at any point in time without a fetch.
 
 import { timeToLesson } from './outcomes.js';
+import { parseLessonLine } from './guards.js';
 
 const DAY = 864e5;
 const isFlagged = (v) => v === 'blocked' || v === 'care';
@@ -52,7 +53,7 @@ export function knowledgeOf(ctx) {
   return {
     incidents: (ctx.incidents ?? []).filter((i) => i.occurredAt).map(({ key, summary, serious, occurredAt }) => ({ key, summary, serious: !!serious, at: occurredAt })),
     lessons: (ctx.lessons ?? [])
-      .map((l) => ({ incidentKey: l.incidentKey, text: clip(l.text), pageId: l.pageId ?? null, at: l.writtenAt ?? incidentAt.get(l.incidentKey) ?? null, written: !!l.writtenAt }))
+      .map((l) => ({ incidentKey: l.incidentKey, text: clip(l.text), pageId: l.pageId ?? null, at: l.writtenAt ?? incidentAt.get(l.incidentKey) ?? null, written: !!l.writtenAt, guard: !!parseLessonLine(l.text).guard }))
       .filter((l) => l.at && l.text),
     pages: (ctx.pages ?? [])
       .map((p) => ({ id: p.id, title: p.title, kind: p.kind, url: p.url ?? null, incidentKey: p.incidentKey ?? null, at: later(!p.reviewedFromText ? p.createdAt : null, p.lastReviewedAt) }))
@@ -149,6 +150,7 @@ export function buildTimeline(ships, replays, { now } = {}) {
     events,
     knowledge: mergeKnowledge(ships), // R11: per area, dated, split at the cursor by stateAt
     lessonDates: true, // R18: knowledge lessons say whether their date is when they were written (radar cache marker)
+    lessonGuards: true, // R19: and whether they carry a guard (read before the text is clipped)
   };
 }
 

@@ -88,3 +88,7 @@ body { background: var(--surface); }
 .sb-step.is-done .sb-step-k { color: var(--ok); }
 .sb-finale-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .sb-finale-links .btn { text-decoration: none; }
+.sb-lozenge { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; }
+.sb-lozenge-blocked { background: var(--must-bg); color: var(--must); }
+.sb-lozenge-care { background: var(--should-bg); color: var(--should); }
+.sb-lozenge-ready { background: var(--ok-bg); color: var(--ok); }

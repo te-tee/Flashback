@@ -1,10 +1,11 @@
 import Resolver from '@forge/resolver';
 import { releaseGate } from './engine/gate.js';
-import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause } from './service.js';
+import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause, causeSuggestions } from './service.js';
 import { runNextStep, seedStatus } from './seed/seed.js';
 import { getConfig } from './store.js';
 import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
-import { runAsApp, runAsUser } from './data/http.js';
+import { runAsApp, runAsUser, jiraApp, route } from './data/http.js';
+import { VERDICT_PROP, lozengeFromRecord } from './engine/glance.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons, lessonDryRun } from './lessons.js';
 
@@ -39,6 +40,7 @@ const safe = (fn) => async (req) => {
 resolver.define('getCheck', safe(async (req) => publicResult(await runCheck(issueKeyOf(req)))));
 resolver.define('fixFinding', safe(async (req) => fixFinding(issueKeyOf(req), String(req.payload.findingId), req.context.accountId)));
 resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(issueKeyOf(req), String(req.payload.findingId), req.payload.reason, req.context.accountId, { premortem: req.payload.premortem ?? null, planFor: req.payload.planFor ?? null, plan: req.payload.plan ?? null })));
+resolver.define('causeSuggestions', safe(async () => causeSuggestions()));
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
 resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
@@ -109,5 +111,22 @@ export async function bylineProperties(payload, context) {
     return {};
   } finally {
     runAsUser();
+  }
+}
+
+/**
+ * R19 jira:issueContext dynamicProperties: the collapsed glance's lozenge ("Blocked · 2 must-fix"). Reads only the
+ * verdict property Flashback indexed at the last check (the app's own data, no user token here); nothing stored → the
+ * manifest label. Opening the glance runs a fresh check as the viewer.
+ */
+export async function glanceProperties(payload) {
+  try {
+    const key = assertIssueKey(payload?.extension?.issue?.key ?? '');
+    const prop = await jiraApp.get(route`/rest/api/3/issue/${key}/properties/${VERDICT_PROP}`).catch(() => null);
+    const status = lozengeFromRecord(prop?.value);
+    return status ? { status } : {};
+  } catch (e) {
+    console.error('glance properties', e);
+    return {};
   }
 }

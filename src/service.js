@@ -1,12 +1,13 @@
 import { gatherContext, searchJql, jqlQuote, SYNTH, hiddenIncidentCount } from './data/gather.js';
 import { checkChange } from './engine/checkChange.js';
-import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger } from './store.js';
+import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger, getConfig } from './store.js';
 import { LEDGER_PROP, withLastFixes } from './engine/ledger.js';
 import { lastRelease } from './engine/trend.js';
 import { acceptedBefore, releaseDateOf } from './engine/eval.js';
 import { withIntegrity } from './engine/integrity.js';
 import { applyFix, releaseIssue } from './fixes.js';
-import { jira, route } from './data/http.js';
+import { jira, jiraApp, route } from './data/http.js';
+import { VERDICT_PROP, verdictRecord, needsVerdictWrite, uncausedIncidents } from './engine/glance.js';
 import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlink.js';
 
 /** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
@@ -148,6 +149,8 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
   ]);
   const checked = withIntegrity(checkChange(ctx, acks.trusted), acks);
   const result = { ...checked, findings: withLastFixes(checked.findings, ledger) }; // "Pinged Robin · 11 Dec
+  // R19: keep the JQL-searchable verdict current (flashbackVerdict = blocked). Never for a what-if diff check.
+  if (!snippet) await indexVerdict(issueKey, gathered.issue.verdictProp, { ...result, rules: rulesHash(ctx.config) });
   return {
     issueKey,
     history,
@@ -160,6 +163,13 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
 }
 
 export const publicResult = ({ _ctx, ...rest }) => rest;
+
+/** Writes the verdict property as the app, only when the verdict, must-fix count or rules changed. Best effort. */
+async function indexVerdict(issueKey, prev, result) {
+  const next = verdictRecord(result);
+  if (!needsVerdictWrite(prev, next)) return;
+  await jiraApp.put(route`/rest/api/3/issue/${issueKey}/properties/${VERDICT_PROP}`, next).catch((e) => console.warn('verdict index failed', e.message));
+}
 
 export async function me(accountId) {
   try {
@@ -261,6 +271,35 @@ export async function linkCause(incidentKey, changeKey) {
   // Jira's API is inverted: inwardIssue gets the outward phrase, so the incident reads "is caused by <change>" (as in the seed)
   await jira.post(route`/rest/api/3/issueLink`, { type: { name: type.name }, inwardIssue: { key }, outwardIssue: { key: incidentKey } });
   return { ...publicResult(await runCheck(incidentKey)), linked: key };
+}
+
+/**
+ * R19 cold start (admin page): recent resolved incidents with no "is caused by" link, each with its top suspect from
+ * the same R14 ranking (component match, then timing), so a new site can close its first loops in a few clicks.
+ * Runs as the admin; "Link as cause" goes through linkCause (only a suggested change can be linked).
+ */
+export async function causeSuggestions({ max = 5 } = {}) {
+  const config = await getConfig();
+  const base = config.incidentJql || 'labels = incident';
+  const issues = await searchJql(`(${base}) AND statusCategory = Done ORDER BY resolutiondate DESC`, ['summary', 'issuelinks', 'created'], [SYNTH], 30);
+  const incidents = issues.map((i) => ({
+    key: i.key,
+    summary: i.fields?.summary ?? null,
+    resolved: true,
+    occurredAt: i.properties?.[SYNTH]?.occurredAt ?? i.fields?.created ?? null,
+    // same rule as the incident panel: any cause-type link counts (direction varies by site)
+    linkedCauses: causingChangeKeys((i.fields?.issuelinks ?? []).map((l) => ({ key: (l.inwardIssue ?? l.outwardIssue)?.key, type: l.type?.name, relation: l.inwardIssue ? l.type?.inward : l.type?.outward }))),
+  }));
+  const linked = incidents.filter((i) => i.linkedCauses.length).length;
+  const picks = uncausedIncidents(incidents, max);
+  const rows = await Promise.all(
+    picks.map(async (inc) => {
+      const r = await runCheck(inc.key).catch(() => null);
+      const top = r?.suspects?.list?.[0] ?? null;
+      return { incident: { key: inc.key, summary: inc.summary, occurredAt: inc.occurredAt }, suspect: top && { key: top.key, summary: top.summary, reason: top.reason, badges: top.badges } };
+    }),
+  );
+  return { checked: incidents.length, linked, unlinked: incidents.length - linked, suggestions: rows.filter((x) => x.suspect), noSuspect: rows.filter((x) => !x.suspect).map((x) => x.incident) };
 }
 
 export { getLedger };
