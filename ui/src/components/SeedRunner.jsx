@@ -61,7 +61,7 @@ export default function SeedRunner({ onDone }) {
       ) : st?.done && confirming ? (
         <div className="actions reset-confirm" role="group" aria-label="Confirm demo reset">
           <span className="small">
-            Load a fresh copy? Old demo items stay readable, marked <code>[stale demo]</code>.
+            Load a fresh copy? The old demo issues and pages are deleted (only items labelled <code>flashback-demo</code>).
           </span>
           <button className="btn btn-primary" onClick={() => run(true)}>Reset demo</button>
           <button className="btn" onClick={() => setConfirming(false)}>Cancel</button>
