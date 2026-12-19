@@ -40,10 +40,10 @@ export function judge(id, seen = {}, error = null) {
     case 'replay':
       return seen.total ? row(id, 'pass', `Warned before ${seen.caught} of ${seen.total} incidents a release caused.`) : row(id, 'fail', 'No incident is linked to the change that caused it, so there is nothing to replay.');
     case 'signoff':
-      return seen.decision ? row(id, seen.decision === 'hold' ? 'pass' : 'warn', `${seen.decision === 'hold' ? 'Hold' : seen.decision === 'go' ? 'Go' : 'Go with risks'}: ${seen.reason}`) : row(id, 'fail', 'No sign-off came back.');
+      return seen.decision ? row(id, seen.decision === 'hold' ? 'pass' : 'warn', firstSentence(seen.reason) || (seen.decision === 'hold' ? 'Hold.' : seen.decision === 'go' ? 'Go.' : 'Go with risks.')) : row(id, 'fail', 'No sign-off came back.');
     case 'change-request':
       if (!seen.key) return row(id, 'skip', 'No demo change request on this site (its incidents project has no change type). Optional.');
-      return seen.items ? row(id, 'pass', `${seen.key} lists ${seen.items} work item${seen.items === 1 ? '' : 's'}: ${seen.headline}`) : row(id, 'warn', `${seen.key} has no linked work items yet.`);
+      return seen.items ? row(id, 'pass', `${seen.key} lists ${seen.items} work item${seen.items === 1 ? '' : 's'}. ${firstSentence(seen.headline)}`.trim()) : row(id, 'warn', `${seen.key} has no linked work items yet.`);
     case 'ai':
       return seen.available ? row(id, 'pass', `Forge LLMs ready (${seen.model}).`) : row(id, 'skip', 'Forge LLMs aren’t available on this site. Everything else works without them.');
     case 'ci':
@@ -51,6 +51,13 @@ export function judge(id, seen = {}, error = null) {
     default:
       return row(id, 'fail', 'Unknown check.');
   }
+}
+
+/** "Hold: 2 of 4 changes are blocked. TIX-61: …" → "Hold: 2 of 4 changes are blocked." so a row reads in one glance. */
+function firstSentence(text) {
+  const t = String(text ?? '').trim();
+  const m = t.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : t;
 }
 
 /** The summary line: "9 of 10 passed" plus what needs a look. Skipped (optional) checks don't count against it. */
