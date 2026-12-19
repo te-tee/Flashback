@@ -5,6 +5,7 @@ import SettingsForm from '../components/SettingsForm.jsx';
 import Coverage from '../components/Coverage.jsx';
 import CauseSuggestions from '../components/CauseSuggestions.jsx';
 import CiGate from '../components/CiGate.jsx';
+import Signing from '../components/Signing.jsx';
 
 export default function Admin() {
   return (
@@ -16,6 +17,7 @@ export default function Admin() {
       <Coverage />
       <CauseSuggestions />
       <CiGate />
+      <Signing />
 
       <section className="card">
         <h3 className="section-title">Release gate (optional)</h3>

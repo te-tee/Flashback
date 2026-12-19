@@ -7,6 +7,7 @@ import { validateSettings, coverageSummary } from './engine/settings.js';
 import { CHECK_META } from './engine/checks.js';
 import { getConfig, setConfig, verifiedLedger } from './store.js';
 import { NOT_STALE_JQL } from './engine/labels.js';
+import { ledgerHmac } from './integrityKey.js';
 
 // Admin settings + Confluence byline. Same rules as the panel; only the entry points differ.
 
@@ -60,7 +61,8 @@ async function visibleTo(accountId, incidents) {
 }
 
 export async function getSettings() {
-  return { config: await getConfig(), checks: Object.entries(CHECK_META).map(([id, m]) => ({ id, name: m.name, defaultLevel: m.defaultLevel })) };
+  // R27: say plainly whether decision records are signed, so an admin never assumes tamper evidence that isn't on
+  return { config: await getConfig(), checks: Object.entries(CHECK_META).map(([id, m]) => ({ id, name: m.name, defaultLevel: m.defaultLevel })), signing: !!ledgerHmac() };
 }
 
 /** Validate, check incident JQL against Jira, then store. */
