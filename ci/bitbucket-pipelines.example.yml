@@ -1,0 +1,10 @@
+# Add to bitbucket-pipelines.yml. FLASHBACK_URL and FLASHBACK_TOKEN are secured repository variables.
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Flashback lesson check
+          image: atlassian/default-image:4
+          script:
+            - curl -sSfo flashback-check.sh https://raw.githubusercontent.com/te-tee/Flashback/main/ci/flashback-check.sh
+            - sh flashback-check.sh

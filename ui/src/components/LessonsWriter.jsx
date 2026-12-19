@@ -21,6 +21,30 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
   const items = toItems(text);
   const guarded = guardedLines(items);
   const dry = useDryRun(stage !== 'idle' ? guarded : []);
+  // R33: Claude on Forge LLMs drafts from the incident's facts; hidden when the model isn't available on the site
+  const [ai, setAi] = useState(null); // null | { available } | { drafting } | { note }
+  useEffect(() => {
+    if (!resolved || !area) return;
+    call('aiStatus').then((s) => setAi(s?.available ? { available: true } : null), () => setAi(null));
+  }, [resolved, area]);
+  const draftAi = async () => {
+    setAi({ available: true, drafting: true });
+    setError(null);
+    try {
+      const r = await call('draftLessonsAi', {});
+      if (!r.available || !r.lessons?.length) {
+        setAi({ available: true, note: r.reason ?? 'The draft had nothing grounded in this incident’s facts. Write the lessons by hand.' });
+        return;
+      }
+      setText(r.text);
+      setStage('edit');
+      const guards = r.lessons.filter((l) => l.guard).length;
+      const who = r.simulated ? 'Sandbox: a fixed stand-in for Claude, put through the same checks as a real draft' : 'Drafted by Claude on Atlassian';
+      setAi({ available: true, note: `${who}, from ${incidentKey}’s own facts${guards ? `, with ${guards} checkable rule${guards > 1 ? 's' : ''} from the setting that caused it` : ''}${r.dropped ? `; ${r.dropped} ungrounded line${r.dropped > 1 ? 's' : ''} dropped` : ''}. Edit before you save: you approve, rules decide.` });
+    } catch (e) {
+      setAi({ available: true, note: e.message });
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -68,6 +92,10 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
       ) : stage === 'idle' ? (
         <div className="actions">
           <button className="btn btn-primary" onClick={() => setStage('edit')}>{page ? 'Edit the lessons' : 'Write the lessons'}</button>
+          {ai?.available && !page && (
+            <button className="btn btn-subtle" disabled={ai.drafting} onClick={draftAi}>{ai.drafting ? 'Drafting…' : 'Draft from the facts with AI'}</button>
+          )}
+          {ai?.note && <p className="small ai-note">{ai.note}</p>}
           {rovoOn && (
             <button className="btn btn-subtle" onClick={() => onAsk(`Help me write the lessons for ${incidentKey}`)}>Draft with Flashback in Rovo</button>
           )}
@@ -90,6 +118,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
             End the line with <code>— guard: seat_hold_minutes &gt;= 5</code> and Flashback blocks any later change that
             sets a lower value. Also: <code>— guard: needs label pci-reviewed</code>.
           </details>
+          {ai?.note && <p className="small ai-note">{ai.note}</p>}
           <DryRun dry={dry} />
           {error && <div className="notice error" role="alert">{error}</div>}
           <div className="actions">

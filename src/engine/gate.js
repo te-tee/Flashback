@@ -5,6 +5,6 @@ export function releaseGate(r) {
   const n = must.length;
   return {
     result: false,
-    errorMessage: `Flashback: ${n} must-fix item${n === 1 ? '' : 's'} open: ${must.join('; ')}. Open the Flashback panel on ${r.issueKey} to fix.`,
+    errorMessage: `Flashback: ${n} blocker${n === 1 ? '' : 's'} open: ${must.join('; ')}. Open the Flashback panel on ${r.issueKey} to fix.`,
   };
 }

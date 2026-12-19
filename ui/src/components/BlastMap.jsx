@@ -60,7 +60,7 @@ const pageLabel = (p) => {
 const short = (s, n = 22) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 const KIND = { incident: 'Incident', runbook: 'Runbook', postmortem: 'Postmortem', page: 'Confluence page', person: 'Person', change: 'Change', center: 'This change', seal: 'Decision record' };
-const STATUS = { must: 'Must fix', should: 'Review', accepted: 'Accepted', fine: 'Checked' };
+const STATUS = { must: 'Blocker', should: 'Review', accepted: 'Accepted', fine: 'Checked' };
 const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 /** Build every node with position, parent (the node its edge comes from) and status. Exported for the panel. */
@@ -234,7 +234,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
 
   const chips = [
     ['all', 'All'],
-    ['must', 'Must fix'],
+    ['must', 'Blocker'],
     ['should', 'Review'],
     ['accepted', 'Accepted'],
   ];

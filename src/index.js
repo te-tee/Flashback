@@ -1,13 +1,15 @@
 import Resolver from '@forge/resolver';
 import { releaseGate } from './engine/gate.js';
-import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause, causeSuggestions } from './service.js';
+import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause, causeSuggestions, reviewPlan } from './service.js';
 import { runNextStep, seedStatus } from './seed/seed.js';
 import { getConfig } from './store.js';
-import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
+import { radarChanges, radarLedger, radarReplay, pageTextAt, radarSignoff, publishSignoff } from './radar.js';
 import { runAsApp, runAsUser, jiraApp, route } from './data/http.js';
 import { VERDICT_PROP, lozengeFromRecord } from './engine/glance.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons, lessonDryRun } from './lessons.js';
+import { ciStatus, ciCreateToken, ciRevoke } from './ci.js';
+import { draftLessonsAi, aiStatus } from './ai.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -42,8 +44,11 @@ resolver.define('fixFinding', safe(async (req) => fixFinding(issueKeyOf(req), St
 resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(issueKeyOf(req), String(req.payload.findingId), req.payload.reason, req.context.accountId, { premortem: req.payload.premortem ?? null, planFor: req.payload.planFor ?? null, plan: req.payload.plan ?? null })));
 resolver.define('causeSuggestions', safe(async () => causeSuggestions()));
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
+resolver.define('reviewPlan', safe(async (req) => reviewPlan(issueKeyOf(req), req.payload?.changeKey, req.payload?.findingId, req.payload?.result, req.payload?.note, req.context.accountId)));
 resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
+resolver.define('aiStatus', safe(async () => aiStatus()));
+resolver.define('draftLessonsAi', safe(async (req) => draftLessonsAi(issueKeyOf(req))));
 resolver.define('lessonDryRun', safe(async (req) => lessonDryRun(issueKeyOf(req), req.payload?.items)));
 resolver.define('saveLessons', safe(async (req) => saveLessons(issueKeyOf(req), req.payload?.items, req.context.accountId)));
 resolver.define('getLedger', safe(async (req) => getLedger(req.payload?.issueKey ? assertIssueKey(req.payload.issueKey) : issueKeyOf(req))));
@@ -52,6 +57,8 @@ resolver.define('seedNext', safe(async (req) => runNextStep({ restart: !!req.pay
 resolver.define('radarChanges', safe(async (req) => radarChanges(projectKeyOf(req))));
 resolver.define('radarLedger', safe(async (req) => radarLedger(projectKeyOf(req))));
 resolver.define('radarReplay', safe(async (req) => radarReplay(projectKeyOf(req), { refresh: !!req.payload?.refresh })));
+resolver.define('radarSignoff', safe(async (req) => radarSignoff(projectKeyOf(req), { version: req.payload?.version ?? null })));
+resolver.define('publishSignoff', safe(async (req) => publishSignoff(projectKeyOf(req), { version: req.payload?.version ?? null }, req.context.accountId)));
 resolver.define('pageTextAt', safe(async (req) => pageTextAt(req.payload?.pageIds, req.payload?.at)));
 resolver.define('getConfig', safe(async () => getConfig()));
 resolver.define('runbookByline', safe(async (req) => runbookByline(req.context?.extension?.content?.id)));
@@ -63,6 +70,10 @@ const adminOnly = (fn) => async (req) => {
 resolver.define('getSettings', safe(adminOnly(async () => getSettings())));
 resolver.define('saveSettings', safe(adminOnly(async (req) => saveSettings(req.payload?.settings))));
 resolver.define('areaCoverage', safe(adminOnly(async () => areaCoverage())));
+// R30 CI gate: the token is shown once to the admin who creates it; only its hash is kept
+resolver.define('ciStatus', safe(adminOnly(async () => ciStatus())));
+resolver.define('ciCreateToken', safe(adminOnly(async (req) => ciCreateToken(req.payload?.projects, req.context?.accountId))));
+resolver.define('ciRevoke', safe(adminOnly(async () => ciRevoke())));
 
 export const handler = resolver.getDefinitions();
 
@@ -130,3 +141,6 @@ export async function glanceProperties(payload) {
     return {};
   }
 }
+
+export { ciCheck } from './ci.js';
+export { onIssueChanged } from './autocheck.js';

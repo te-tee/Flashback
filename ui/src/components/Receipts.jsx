@@ -9,7 +9,7 @@ const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { da
 const STAMP_ICON = { bit: '✕', 'came-back': '↺', nearby: '!', held: '✓', watching: '◔', pending: '…' };
 
 export function Receipts({ entries, IssueLink }) {
-  const { list, tally } = receipts(entries);
+  const { list, tally, plans } = receipts(entries);
   // R13b moment 4: when the Outcomes open, the first Bit back record gets stamped: "N days later", then the stamp
   // presses in with a 1 px impact on the card. Every other stamp is simply there.
   const ref = useRef(null);
@@ -33,6 +33,7 @@ export function Receipts({ entries, IssueLink }) {
     <section className="receipts" aria-labelledby="receipts-title" ref={ref}>
       <h3 id="receipts-title" className="section-title">Risks you accepted</h3>
       <p className="small muted">{tally}. Outcome = incidents in the same area within 30 days. Outcomes calibrate the team's judgement; they are not for blame.</p>
+      {plans?.text && <p className="small plan-tally">{plans.text}. Each plan is graded from the incident it was written for.</p>}
       <ul className="receipt-grid">
         {list.map((r, i) => (
           <li key={`${r.issueKey}-${r.at}-${i}`} className={`receipt receipt-${r.stamp.kind}${r.integrity === 'tampered' ? ' receipt-tampered' : ''}`}>
@@ -85,6 +86,11 @@ export function Receipts({ entries, IssueLink }) {
                 <span className="stamp-bar" aria-hidden="true"><span style={{ width: `${Math.round(r.stamp.progress * 100)}%` }} /></span>
               )}
             </div>
+            {r.review && (
+              <p className={`plan-result plan-${r.review.tone} small`}>
+                <strong>{r.review.label}</strong>{r.review.note ? `: “${r.review.note}”` : ''}
+              </p>
+            )}
             {r.integrity === 'tampered' && <p className="small integrity-tampered">⚠ Changed outside Flashback: ignored by the verdict.</p>}
           </li>
         ))}

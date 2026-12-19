@@ -5,9 +5,10 @@ import { atFromPath } from '../format.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
-import { ApacheProof, DemoProof } from '../components/Proof.jsx';
+import { ApacheProof, DemoProof, GitLabProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
+import { SignOff } from '../components/SignOff.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
 import { loopGaps } from '../../../src/engine/glance.js';
@@ -18,6 +19,7 @@ const TABS = [
   { id: 'timeline', label: 'Timeline' },
   { id: 'loop', label: 'Loop' },
   { id: 'outcomes', label: 'Outcomes' },
+  { id: 'signoff', label: 'Sign-off' },
   { id: 'changes', label: 'Open changes' },
   { id: 'accuracy', label: 'Accuracy' },
 ];
@@ -87,7 +89,7 @@ function Changes({ state, onRetry }) {
                   : c.noArea
                     ? 'No area (component) set, so nothing to compare against.'
                     : c.top
-                      ? `${c.top.level === 'must' ? 'Must fix' : 'Review'}: ${c.top.title}`
+                      ? `${c.top.level === 'must' ? 'Blocker' : 'Review'}: ${c.top.title}`
                       : 'Nothing the team already knows about this area.'}
                 {c.acceptedCount ? ` · ${c.acceptedCount} accepted risk${c.acceptedCount > 1 ? 's' : ''}` : ''}
               </span>
@@ -100,7 +102,7 @@ function Changes({ state, onRetry }) {
   );
 }
 
-const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', builtin: 'Built in', integrity: 'Tampered' };
+const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', builtin: 'Built in', 'plan-review': 'Plan reviewed', integrity: 'Tampered' };
 const RELEASED_AS = { ready: 'Ready', care: 'Ship with care', blocked: 'Blocked' };
 const INTEGRITY = { tampered: 'Changed outside Flashback', unsigned: 'Unsigned' };
 
@@ -115,7 +117,7 @@ function Outcome({ o }) {
       {o.followedBy.map((i, n) => (
         <React.Fragment key={i.key}>
           {n > 0 && '; '}
-          <IssueLink k={i.key} /> {days(i.daysAfter)} later{' '}
+          <IssueLink k={i.key} /> {i.daysAfter < 1 ? 'the same day' : `${days(i.daysAfter)} later`}{' '}
           <span className={i.causedByThisChange ? 'chip chip-bit' : 'chip'}>{i.causedByThisChange ? 'caused by this change' : 'same area'}</span>
         </React.Fragment>
       ))}
@@ -241,11 +243,13 @@ function Accuracy({ replay, onRerun }) {
       <span className="small muted">Data:</span>
       <span className="seg">
         <button aria-pressed={data === 'here'} onClick={() => setData('here')}>{synthetic ? 'Demo (synthetic)' : 'This project'}</button>
+        <button aria-pressed={data === 'gitlab'} onClick={() => setData('gitlab')}>GitLab.com (real)</button>
         <button aria-pressed={data === 'apache'} onClick={() => setData('apache')}>Apache Flink (real)</button>
       </span>
     </div>
   );
   if (data === 'apache') return <div className="hwc-body">{switcher}<ApacheProof /></div>;
+  if (data === 'gitlab') return <div className="hwc-body">{switcher}<GitLabProof /></div>;
   return (
     <div className="hwc-body">
       {switcher}
@@ -337,6 +341,8 @@ export default function Radar() {
   const [changes, reloadChanges] = useResolver('radarChanges', true);
   const [ledger, reloadLedger] = useResolver('radarLedger', true);
   const [replay, reloadReplay] = useResolver('radarReplay', true);
+  // R34: the sign-off checks every change going out, so it loads only when its tab is opened
+  const [signoff, reloadSignoff] = useResolver('radarSignoff', tab === 'signoff');
   // R10: the incident receipt links here as …/apps/{app}/{env}/at/YYYY-MM-DD; open the timeline at that date
   const [initialAt, setInitialAt] = useState(null);
   useEffect(() => {
@@ -389,6 +395,7 @@ export default function Radar() {
         {tab === 'timeline' && <TimelineCard state={replay} onRerun={rerun} openChanges={openChanges} records={records} initialAt={initialAt} />}
         {tab === 'loop' && <Loop state={replay} openChanges={openChanges} openPending={!changes.data && !changes.error} onRetry={rerun} />}
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
+        {tab === 'signoff' && <SignOff state={signoff} onReload={reloadSignoff} IssueLink={IssueLink} />}
         {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
         {tab === 'accuracy' && <Accuracy replay={replay} onRerun={rerun} />}
       </section>

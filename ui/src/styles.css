@@ -751,3 +751,74 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .suspect-accepted q { font-style: italic; color: var(--subtle); }
 /* R20: links and inputs get the same focus ring as buttons inside the Jira iframe */
 a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* R30 CI gate (admin page) */
+.ci-created label { display: block; margin: 6px 0; font-weight: 600; }
+.ci-created input { display: block; width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 4px 6px; border: 1px solid var(--ds-border, #dfe1e6); border-radius: 3px; background: var(--ds-surface-sunken, #f7f8f9); color: inherit; }
+.ci-created pre { background: var(--ds-surface-sunken, #f7f8f9); padding: 8px; border-radius: 3px; overflow-x: auto; }
+
+/* R31: the strongest reason leads; counts under it; folded review items */
+.head-counts { color: var(--subtle); font-weight: 600; margin-top: 2px; }
+.fold-more { width: 100%; margin-top: 4px; text-align: left; }
+.ai-note { margin: 4px 0; padding: 6px 8px; border-radius: 4px; background: var(--accent-bg); color: var(--text); }
+
+/* R41 the decision that let it ship, and the plan's review */
+.decision { margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.decision p { margin: 0; }
+.decision-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px !important; }
+.decision-k { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.decision-who { line-height: 20px; }
+.decision-plan { margin: 6px 0 8px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--raised); border-radius: 0 6px 6px 0; font-style: italic; }
+.plan-ask { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); }
+.plan-ask-q { line-height: 20px; }
+.plan-note { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--ds-border-input, #8590a2); border-radius: 4px; background: var(--ds-background-input, #fff); color: var(--text); }
+.plan-ask-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-ok { background: var(--ok-bold); color: var(--ds-text-inverse, #fff); }
+.btn-bad { background: var(--must-bold); color: var(--ds-text-inverse, #fff); }
+.btn-ok:hover:not(:disabled), .btn-bad:hover:not(:disabled) { filter: brightness(1.08); }
+.plan-result { padding: 6px 10px; border-radius: 6px; }
+.plan-ok { background: var(--ok-bg); color: var(--ok); }
+.plan-care { background: var(--should-bg); color: var(--should); }
+.plan-bad { background: var(--must-bg); color: var(--must); }
+.plan-result .small { color: var(--text); }
+.plan-tally { margin: 2px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--accent-bg); color: var(--text); }
+.receipt .plan-result { margin: 8px 12px 10px; }
+
+/* R34 release sign-off */
+.signoff { display: flex; flex-direction: column; gap: 12px; max-width: 980px; }
+.signoff-scope { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.signoff-scope select { font: inherit; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--ds-border-input, #8590a2); background: var(--ds-background-input, #fff); color: var(--text); }
+.signoff-decision { border-radius: 12px; padding: 16px 18px; border: 1px solid var(--border); border-left-width: 6px; }
+.signoff-decision p { margin: 0; }
+.signoff-bad { border-left-color: var(--must-bold); background: var(--must-bg); }
+.signoff-care { border-left-color: var(--should-bold); background: var(--should-bg); }
+.signoff-ok { border-left-color: var(--ok-bold); background: var(--ok-bg); }
+.signoff-word { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.signoff-bad .signoff-word { color: var(--must); } .signoff-care .signoff-word { color: var(--should); } .signoff-ok .signoff-word { color: var(--ok); }
+.signoff-headline { font-size: 19px; line-height: 26px; font-weight: 650; margin: 4px 0 6px !important; }
+.signoff-counts { color: var(--subtle); }
+.st-text-bad { color: var(--must); }
+.st-text-ok { color: var(--ok); }
+.signoff-warn { margin: 0; padding: 8px 12px 8px 28px; border-radius: 8px; background: var(--should-bg); color: var(--text); }
+.signoff-table { width: 100%; border-collapse: collapse; }
+.signoff-table th { text-align: left; font-size: 12px; color: var(--subtle); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--border); }
+.signoff-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.signoff-risks, .signoff-record { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.signoff-record li.is-warn { color: var(--must); }
+.signoff-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
+.signoff-preview { margin-top: 8px; }
+.signoff-page { margin-top: 8px; padding: 12px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; max-height: 420px; overflow: auto; }
+.signoff-page table { border-collapse: collapse; width: 100%; }
+.signoff-page td, .signoff-page th { border: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+.cf-status { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; background: var(--neutral-bg); }
+.cf-red { background: var(--must-bg); color: var(--must); } .cf-yellow { background: var(--should-bg); color: var(--should); } .cf-green { background: var(--ok-bg); color: var(--ok); }
+.cf-panel { padding: 8px 12px; border-radius: 6px; background: var(--neutral-bg); margin-bottom: 8px; }
+.cf-error { background: var(--must-bg); } .cf-warning { background: var(--should-bg); } .cf-success { background: var(--ok-bg); }
+
+/* R35 change request */
+.cr { display: flex; flex-direction: column; gap: 10px; }
+.cr-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cr-items li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.cr-items li .block { grid-column: 1 / -1; }
+.cr-risks { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.cr-alongside { border-top: 1px dashed var(--border); padding-top: 8px; margin: 0; }

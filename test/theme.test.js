@@ -11,7 +11,7 @@ const used = (css) => new Set([...css.matchAll(/var\((--ds-[a-z-]+)/g)].map((m) 
 
 test('every --ds-* colour/shadow token the app uses has a dark value in the sandbox', () => {
   const sandbox = read('../ui/sandbox/sandbox.css');
-  const dark = sandbox.slice(sandbox.indexOf('prefers-color-scheme: dark'), sandbox.indexOf('color-scheme: dark;'));
+  const dark = sandbox.slice(sandbox.indexOf("data-theme='dark'"), sandbox.indexOf('color-scheme: dark;'));
   const defined = new Set([...dark.matchAll(/(--ds-[a-z-]+)\s*:/g)].map((m) => m[1]));
   const missing = [...new Set([...used(read('../ui/src/styles.css')), ...used(sandbox)])].filter((t) => !t.startsWith('--ds-font') && !defined.has(t));
   assert.deepEqual(missing, [], `no dark value for: ${missing.join(', ')}`);

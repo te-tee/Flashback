@@ -10,6 +10,8 @@ import { applyFix, releaseIssue } from './fixes.js';
 import { jira, jiraApp, route } from './data/http.js';
 import { VERDICT_PROP, verdictRecord, needsVerdictWrite, uncausedIncidents } from './engine/glance.js';
 import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlink.js';
+import { planReviewEntry } from './engine/planReview.js';
+import { isChangeRequest, workKeys, changeRequestView } from './engine/changeRequest.js';
 
 /** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
 const userError = (message) => Object.assign(new Error(message), { user: true });
@@ -141,7 +143,7 @@ async function incidentSuspects(ctx) {
 }
 
 /** `snippet` (R9 check-diff): a config change or diff whose `key = N` lines count as part of the change. */
-export async function runCheck(issueKey, { cache, snippet } = {}) {
+export async function runCheck(issueKey, { cache, snippet, nested = false } = {}) {
   // acks only need the key: fetch them alongside the context instead of after it
   const acksP = getVerifiedAcks(issueKey);
   acksP.catch(() => {}); // incidents/no-area return early without awaiting it
@@ -162,6 +164,13 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
       searched: ctx.searched,
       _ctx: ctx,
     };
+  }
+  // R35: a JSM change request shows the work behind it, each item checked as usual (one level deep, never recursive)
+  if (!nested && !snippet && isChangeRequest(ctx.issue)) {
+    const shared = cache ?? new Map();
+    const results = (await Promise.all(workKeys(ctx.issue.links, issueKey).map((k) => runCheck(k, { cache: shared, nested: true }).catch(() => null)))).filter((r) => r && !r.incident && !r.noArea && !r.changeRequest);
+    const cr = changeRequestView({ key: issueKey, results });
+    return { issueKey, changeRequest: cr, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: cr.verdict, findings: [], searched: ctx.searched };
   }
   if (!ctx.area) {
     return { issueKey, noArea: true, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched };
@@ -228,7 +237,7 @@ export async function acknowledgeFinding(issueKey, findingId, reason, accountId,
   const r = await runCheck(issueKey);
   const finding = r.findings?.find((f) => f.id === findingId);
   if (!finding) throw userError('That finding no longer applies. Refresh to see the current state.');
-  if (!finding.canAcknowledge) throw userError('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
+  if (!finding.canAcknowledge) throw userError('Blockers cannot be accepted. Fix them, or ask an admin to change the check level.');
   // R7 → live in R14: a signed pre-mortem ("plan if INC-19 happens again") travels with the ack into the receipt
   const checkedPlan = typeof plan === 'string' && plan.trim() ? premortemPlan(plan) : null;
   if (checkedPlan?.error) throw userError(checkedPlan.error);
@@ -264,7 +273,7 @@ export async function markReleased(issueKey, accountId) {
   const r = await runCheck(issueKey);
   if (r.verdict === 'blocked') {
     const must = r.findings.filter((f) => f.level === 'must' && !f.acknowledged).map((f) => f.title);
-    return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: publicResult(r) };
+    return { released: false, reason: `Blocked by ${must.length} blocker${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: publicResult(r) };
   }
   const status = await releaseIssue(issueKey);
   const user = await me(accountId);
@@ -329,6 +338,26 @@ export async function causeSuggestions({ max = 5 } = {}) {
     }),
   );
   return { checked: incidents.length, linked, unlinked: incidents.length - linked, suggestions: rows.filter((x) => x.suspect), noSuspect: rows.filter((x) => !x.suspect).map((x) => x.incident) };
+}
+
+/**
+ * R41: from an incident, grade the signed plan on a decision record of the change that caused it. Written as a signed
+ * entry on the change's ledger, next to the decision it grades. Only a linked cause, and only a record with a plan.
+ */
+export async function reviewPlan(incidentKey, changeKey, findingId, result, note, accountId) {
+  const key = assertIssueKey(changeKey);
+  const r = await runCheck(incidentKey);
+  if (!r.incident) throw userError('Plans are reviewed from the incident the change caused.');
+  const entries = await getLedger(key);
+  let entry;
+  try {
+    entry = planReviewEntry({ incidentKey, changeKey: key, findingId: String(findingId ?? ''), result, note, causedBy: (r.history ?? []).map((h) => h.key), acks: entries.filter((e) => e.kind === 'ack') });
+  } catch (e) {
+    throw userError(e.message);
+  }
+  const user = await me(accountId);
+  await appendLedger(key, { ...entry, by: user.accountId, byName: user.displayName });
+  return { ...publicResult(await runCheck(incidentKey)), reviewed: entry.title };
 }
 
 export { getLedger };
