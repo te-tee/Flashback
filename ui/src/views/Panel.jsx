@@ -13,6 +13,7 @@ import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
 import { foldAway, leavesOpenList, reducedMotion, rollIn, sleep, traceTarget, traceVerdict } from '../motion.js';
+import { leadFinding, foldFindings } from '../../../src/engine/panel.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
@@ -74,6 +75,7 @@ export default function Panel({ context }) {
   const [busy, setBusy] = useState(null); // finding id or 'release'
   const [notice, setNotice] = useState(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [showAll, setShowAll] = useState(false); // R31: review items past the third card stay folded until asked
   // R20: the map starts folded so the first fold reads verdict → past receipt → must-fix; the choice is remembered
   const [showMap, setShowMapState] = useState(() => {
     try {
@@ -287,6 +289,9 @@ export default function Panel({ context }) {
   // a placed message: right after its card while the card is still there (errors), else in the card's old slot
   const placedAt = notice?.at && notice.at !== 'release' ? (open.some((f) => f.id === notice.at) ? open.findIndex((f) => f.id === notice.at) + 1 : Math.max(0, Math.min(notice.slot ?? 0, open.length))) : -1;
   const placed = placedAt >= 0 ? <Notice key="placed" n={notice} placed /> : null;
+  // R31: blockers always show; review items past the third card fold (not while a message sits in the list or a filter is on)
+  const fold = showAll || placedAt >= 0 || filter !== 'all' ? { shown: open, folded: [] } : foldFindings(open, 3);
+  const lead = done ? null : leadFinding(result.findings);
   const accepted = shown.filter((f) => f.acknowledged);
   const focusNode = hoverNode ?? selected;
   const focusIds = focusNode ? findingsForNode(focusNode, result.findings).map((f) => f.id) : [];
@@ -297,6 +302,7 @@ export default function Panel({ context }) {
 
   const selectNode = (id, { tour = false } = {}) => {
     setSelected(id);
+    if (id) setShowAll(true);
     if (!id) return;
     if (tour) {
       // During the tour keep the map in view; the linked findings are highlighted, not scrolled to.
@@ -337,7 +343,8 @@ export default function Panel({ context }) {
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result)} />
+          <RollText className="head-title" text={done ? shippedCopy(result) : lead ? lead.title : verdictCopy(result)} />
+          {lead && <div className="head-counts small">{verdictCopy(result)}</div>}
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
@@ -373,7 +380,7 @@ export default function Panel({ context }) {
       <IntegrityBanner integrity={result.integrity} />
 
       <section className="findings">
-        {open.flatMap((f, i) => [i === placedAt ? placed : null, (
+        {fold.shown.flatMap((f, i) => [i === placedAt ? placed : null, (
           <FindingCard
             key={f.id}
             ref={(el) => (cardRefs.current[f.id] = el)}
@@ -391,6 +398,11 @@ export default function Panel({ context }) {
           />
         )])}
         {placedAt === open.length && placed}
+        {fold.folded.length > 0 && (
+          <button className="btn btn-subtle fold-more" onClick={() => setShowAll(true)}>
+            {fold.folded.length} more thing{fold.folded.length > 1 ? 's' : ''} the team knows about {result.map.area.name}
+          </button>
+        )}
         {hidden > 0 && (
           <p className="muted small">
             {n(hidden, 'finding')} hidden by the filter. <button className="link small" onClick={() => setFilter('all')}>Show all</button>

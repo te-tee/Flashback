@@ -17,3 +17,19 @@ export function panelPropertyKey(appId, environmentId, moduleKey = PANEL_MODULE_
 export function panelOpenValue(now = Date.now(), id = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0')) {
   return [{ added: now, id, collapsed: false }];
 }
+
+// R31: the panel opens on one sentence. The strongest open reason leads; the counts follow in smaller type.
+const FIRST = { must: 0, should: 1 };
+
+/** The open finding the panel leads with: blockers first, then `top` (a broken guard, a touched setting), then order. */
+export function leadFinding(findings = []) {
+  return [...findings.filter((f) => !f.acknowledged)].sort((a, b) => FIRST[a.level] - FIRST[b.level] || !!b.top - !!a.top)[0] ?? null;
+}
+
+/** Which open findings show before the fold: every blocker, then review items up to `max` cards in all. */
+export function foldFindings(open = [], max = 3) {
+  const shown = [];
+  const folded = [];
+  for (const f of open) (f.level === 'must' || shown.length < max ? shown : folded).push(f);
+  return { shown, folded };
+}

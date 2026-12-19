@@ -756,3 +756,7 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .ci-created label { display: block; margin: 6px 0; font-weight: 600; }
 .ci-created input { display: block; width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 4px 6px; border: 1px solid var(--ds-border, #dfe1e6); border-radius: 3px; background: var(--ds-surface-sunken, #f7f8f9); color: inherit; }
 .ci-created pre { background: var(--ds-surface-sunken, #f7f8f9); padding: 8px; border-radius: 3px; overflow-x: auto; }
+
+/* R31: the strongest reason leads; counts under it; folded review items */
+.head-counts { color: var(--subtle); font-weight: 600; margin-top: 2px; }
+.fold-more { width: 100%; margin-top: 4px; text-align: left; }
