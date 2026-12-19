@@ -1,8 +1,9 @@
+import { createScene } from './faultScene.js';
 import React, { useEffect, useRef, useState } from 'react';
 import data from '../proof/gitlab-quakes.json';
 
-// R43 Fault lines: the GitLab.com study as a place you can walk around. The scene loads on demand, so the issue panel
-// never pays for it; where a canvas can't be drawn the same numbers show as a list.
+// R43 Fault lines: the GitLab.com study as a place you can walk around. The scene is plain Canvas 2D (no WebGL), so it
+// draws in any browser; where a canvas can't be drawn the same numbers show as a list.
 
 const FROM = Date.parse(`${data.from}T00:00:00Z`);
 const monthOf = (d) => new Date(FROM + d * 864e5).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -44,8 +45,9 @@ export default function FaultLines({ compact = false, autoPlay = true, onExplore
     let alive = true;
     let raf = 0;
     const rm = reduced();
-    import('./faultScene.js')
-      .then(({ createScene }) => {
+    // a static import: the scene is 8 KB, and a separate chunk left an empty box on a slow first load
+    Promise.resolve()
+      .then(() => {
         if (!alive || !host.current) return;
         const sc = createScene(host.current, data, {
           reducedMotion: rm,
