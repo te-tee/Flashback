@@ -83,12 +83,15 @@ must notice failures that raise no errors. Edit one word, save.
 ### 7. One page for the release manager (2:40–3:05)
 
 On screen: Release Radar → **Sign-off**: **Hold**, with the blocked changes, accepted risks and how risks in these
-areas turned out before. Press **Publish to Confluence for the change board**, then open the page. Then, for two
+areas turned out before, and the fewest steps to Go. Press **Publish to Confluence for the change board**, then open
+the page. Cut to the **Flashback release sign-off** gadget on a Jira dashboard, then to TIX-63: still blocked, and the
+panel's red line says its code is already in production. Then, for two
 seconds, the change request "Friday stadium on-sale" in INC with the same verdicts beside JSM's risk score.
 
 > The release manager gets one page: go, go with risks, or hold, with every accepted risk and how those calls turned out
 > before. It goes to Confluence for the change board, and it sits next to Jira Service Management's own risk score on the
-> change request.
+> change request. It sits on the team's dashboard too. And when a change slips out before the check, Flashback says so:
+> already in production, roll back or fix forward.
 
 ### 8. Proof before trust (3:05–3:30)
 

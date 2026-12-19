@@ -36,6 +36,7 @@ accessibility.
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
+| ![Already in production](docs/media/screens/14-already-in-production.png) Still blocked, already in production: the panel says so | ![Dashboard gadget](docs/media/screens/15-dashboard-gadget.png) The release sign-off as a dashboard gadget, with the fewest steps to Go |
 | ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | |
 
 </details>

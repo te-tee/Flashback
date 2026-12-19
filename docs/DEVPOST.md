@@ -9,8 +9,8 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
   the same ten tools, plus a SKILL.md for Claude Code). Add Best Marketplace published app only if the listing was
   submitted (review ticket link).
 - **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 01 Fault lines
-  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 03 pull request with the lesson on the line, 08 the
-  decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 04 JSM change request,
+  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 14 still blocked but already in production, 03 pull request with the lesson on the line, 08 the
+  decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 15 the dashboard gadget, 04 JSM change request,
   11 Accuracy (GitLab.com, a service selected), Check this install on your site (take it after installing), 13 the
   sandbox's accessibility check, 10 Rovo, 12 dark mode.
 - **Video:** TO FILL (public YouTube link, under 5 minutes)
