@@ -25,6 +25,7 @@ import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
 import { withSnippet } from '../../src/engine/diff.js';
 import { ciReport } from '../../src/engine/ci.js';
+import { causeSettings, parseLessons, draftLines } from '../../src/engine/aiLessons.js';
 import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes.js';
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 
@@ -551,6 +552,23 @@ export function createResolvers(world) {
         occurredAt: at, resolvedAt: null, causedBy: [], createdAt: at, simulatedFrom: fromKey,
       });
       return { key };
+    },
+    // R33 sandbox stand-in for Claude on Forge LLMs: a fixed draft, then the same validation the site runs
+    aiStatus: () => ({ available: true, model: 'sandbox stand-in' }),
+    draftLessonsAi: ({ issueKey }) => {
+      const inc = world.issues.get(issueKey);
+      const causes = (inc.causedBy ?? []).map((k) => ({ key: k, description: world.issues.get(k)?.description ?? '' }));
+      const material = { incident: { key: issueKey, summary: inc.summary }, description: inc.description, area: inc.area, causeSettings: causeSettings(causes), lessonsAlreadyWritten: [] };
+      const words = inc.summary.split(/[:,]/)[0];
+      const reply = {
+        lessons: [
+          { text: `Any change that could slow ${inc.area} during an on-sale must be load-tested at on-sale traffic before release.`, quote: words },
+          { text: `Page on-call when ${inc.area} falls more than 5 minutes behind during an on-sale, and say so in the runbook.`, quote: words },
+          ...material.causeSettings.slice(0, 1).map((st) => ({ text: `Never ship ${st.key} at ${st.value} again without a load test.`, quote: st.line, guard: { key: st.key, op: '>=', value: st.value + 1 } })),
+        ],
+      };
+      const { lessons, dropped } = parseLessons(JSON.stringify(reply), material);
+      return { available: true, model: 'sandbox stand-in', simulated: true, lessons, dropped, text: draftLines(lessons) };
     },
     // R30 CI gate (sandbox stand-in for the web trigger): what a pipeline gets back for a diff
     ciCheck: ({ issueKey, diff, mode = 'lessons' }) => ciReport({ result: runCheck(world, issueKey, { snippet: diff }), diff, mode, issueKey }),

@@ -6,7 +6,8 @@ This page says where that data lives, who each entry point runs as, and why the 
 ## In one line each
 
 - **Nothing leaves Atlassian.** The manifest declares no external egress. The CI gate is a web trigger: pipelines call
-  in, the app never calls out. There is no outside AI: Rovo explains, rules decide.
+  in, the app never calls out. The only model is Claude through Forge LLMs, which runs on Atlassian's platform; it
+  drafts lessons for a person to approve and never decides a verdict.
 - **People see only what Jira and Confluence already let them see.** Screens, Rovo and MCP read as the signed-in user.
 - **Rules decide, text can't.** Verdicts come from fixed checks over structured data. Instructions written into an
   issue, a diff or a postmortem are just text (`test/injection.test.js`); the Rovo prompt says so too.
@@ -40,6 +41,7 @@ Flashback copies no incident text anywhere new. It stores its own records and qu
 | Confluence byline | The app (dynamic properties get no user token) | Counts only incidents the viewer may browse (`permissions/check` for that account); returns a title and tooltip only |
 | Receipt comment when an incident is linked to its cause | The app (a trigger has no user) | What the comment shows is gated by a permission check for the person who made the link |
 | Rovo agent and MCP tools | The user | If an MCP client cannot act as the user yet (a known platform gap), one issue is read as the app only after Jira's permission check confirms the caller can browse it. Project-wide tools never fall back. |
+| Draft lessons with AI | The user | Reads the incident and its causes as the user, sends those facts to Claude through Forge LLMs (on Atlassian), validates the reply against them (a quote must be in the facts, a guard must be on a setting the cause set) and returns a draft. Nothing is saved until the person approves. |
 | CI gate web trigger | The app (a web trigger has no user) | Requires the admin-issued token (constant-time compare against its hash). Optional project limit. Reads only; returns the verdict, finding titles and quoted lesson lines. No token configured: the trigger answers 503. |
 
 ## Why each permission
