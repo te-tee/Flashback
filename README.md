@@ -18,6 +18,20 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 ![Flashback](docs/media/cover-light.png)
 
+<details>
+<summary><strong>Screens</strong> (all from the sandbox, light and dark)</summary>
+
+| | |
+|---|---|
+| ![Welcome](docs/media/screens/01-welcome.png) Welcome and 3-minute tour | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson |
+| ![Pull request](docs/media/screens/03-pr-check.png) The pipeline check on the exact line | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
+| ![It bites](docs/media/screens/07-it-bites.png) The incident suggests its likely cause | ![Bit back](docs/media/screens/08-decision-bit-back.png) The decision that let it ship, and its plan |
+| ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
+| ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study, with the no-go |
+| ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
+
+</details>
+
 ## Why
 
 Most outages start with a change. In Google's analysis of thousands of postmortems from 2010 to 2017, binary pushes
@@ -85,7 +99,25 @@ knew then. On the demo data, 4 of 5 incidents caused by a release had a warning 
 ever in that area, and Flashback says so. **Accuracy** puts every score next to chance and a naive baseline, for the
 demo, for GitLab.com and for Apache Flink.
 
-### 6. Same answer everywhere
+### 6. Grades the plan, not the person
+When an incident tests a signed plan, the incident panel asks the people handling it: **did this plan work?** Worked,
+partly or did not work, with a note, signed into the change's ledger. **Outcomes** counts tested plans ("1 signed plan
+tested by a real incident: 1 did not"), and **Draft from the facts with AI** turns a failed plan into a lesson for the
+next pre-mortem in that area, such as _"a plan must say how it notices a failure that raises no error"_.
+
+### 7. One page for the release manager
+**Release Radar → Sign-off** gives **Go**, **Go with risks** or **Hold** for everything going out (or one fix version),
+with each change's verdict, every accepted risk and its signed plan, and how risks accepted in those areas turned out
+before. **Publish to Confluence for the change board** writes it as a page under your name. Rovo answers the same
+question ("Can this week's TIX release go out?") through the `release-signoff-summary` action.
+
+### 8. Beside Jira Service Management's change requests
+On a JSM **change request** the panel reads the linked work items and shows which ones a team lesson blocks and which
+risks were already accepted on them. JSM's own risk assessment stays where it is: Atlassian scores how risky a change
+looks, Flashback says who already decided that risk was fine and what happened next. See
+[docs/ATLASSIAN_FIT.md](docs/ATLASSIAN_FIT.md).
+
+### 9. Same answer everywhere
 Ten actions power a **Rovo agent**, three reusable **Rovo skills** (release sign-off, lessons after an incident,
 the coding-agent pre-check) and an **MCP server**. Panel, release gate, Radar, Rovo, Claude Code and the CI gate
 all call the same engine, so they give the same verdict.
@@ -190,6 +222,9 @@ With the app installed and the demo loaded (Jira settings → Apps → Flashback
    seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**: Ship with care.
 2. On _"INC-17 already taught us something about booking"_ press **Accept risk…**, write a plan and sign. Then **Mark as released…**.
 3. **Release Radar → Outcomes**: every decision record with its stamp. TIX-47's accepted risk **bit back** four days after release.
+   **Sign-off** holds the release while TIX-61 is blocked; **Publish to Confluence** writes the page for the change board.
+   Open the change request _"Friday stadium on-sale: booking and ticket release"_ in the incidents project (CHG-12 in the
+   sandbox) to see the same verdicts on a JSM change request.
 4. **Release Radar → Timeline**: press **Play**. Blue arcs are warnings that came before incidents. **Accuracy**: switch
    between demo, GitLab.com and Apache Flink.
 5. Open **INC-21**: **Write the lessons**, try an example with a guard, read the dry run, save. TIX-61 now quotes it.
@@ -198,7 +233,8 @@ With the app installed and the demo loaded (Jira settings → Apps → Flashback
    open a pull request from a branch named `TIX-61-…` that sets `seat_hold_minutes: 3`.
 
 No site? The [sandbox](https://te-tee.github.io/Flashback/) runs the same steps, including the pull request, Rovo and
-Claude Code views.
+Claude Code views. Its tour also fast-forwards to Friday's on-sale: the accepted load-test risk bites, the incident
+suggests TIX-61 as its cause, and you grade the plan that was signed for it.
 
 ## Run it
 

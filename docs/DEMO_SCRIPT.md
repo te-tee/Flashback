@@ -1,6 +1,6 @@
 # Demo video script
 
-About 3 minutes 20 seconds; Devpost allows up to 5. Upload to YouTube as **public** and put the link in the README and
+About 3 minutes 50 seconds; Devpost allows up to 5. Upload to YouTube as **public** and put the link in the README and
 on Devpost. Many judges watch without sound, so turn on captions and correct the product names (Forge, Rovo, Jira,
 Flashback, Bitbucket).
 
@@ -12,8 +12,8 @@ Flashback, Bitbucket).
   from `docs/CI.md`. Push a branch `TIX-61-shorten-seat-hold` that sets `seat_hold_minutes: 3` and open a pull request,
   so the failed check and the annotation are waiting. If that isn't possible, record scene 3 in the sandbox
   (`#/pr`) and say on screen that it's the sandbox.
-- Tabs, in order: the cover image; TIX-61; the Bitbucket pull request; INC-20 (unlinked, for the live receipt);
-  Release Radar; INC-21; Rovo chat with the Flashback agent; a terminal for Claude Code.
+- Tabs, in order: the cover image; TIX-61; the Bitbucket pull request; the INC project (to open the new incident);
+  Release Radar; the change request "Friday stadium on-sale"; Rovo chat with the Flashback agent; a terminal for Claude Code.
 - Browser zoom 110 to 125%, bookmarks and other tabs hidden. Rehearse once in the sandbox.
 - Say "about half", not a sharper number, for the GitLab result. Never say Flashback predicts incidents.
 
@@ -55,24 +55,39 @@ On screen: back on TIX-61, on "INC-17 already taught us something about booking"
 > No time for a load test before Friday. Fine, but that's now a decision with a name, a reason and a plan, signed so
 > nobody can quietly edit it later.
 
-### 5. It bites (1:40–2:10)
+### 5. It bites, and the plan is graded (1:40–2:20)
 
-On screen: INC-20 "Tickets showed the wrong start time for Tokyo shows". The panel suggests causes, ranked by component
-and timing. Press **Link as cause** on TIX-47. The receipt appears: who accepted which risk, their reason, the fix that
-was on the table. Then Release Radar → **Outcomes**: TIX-47's record gets its **Bit back** stamp.
+Off camera, right after scene 4: create an incident in INC with component **booking**, label `incident` and the summary
+"Seat map froze under Friday's on-sale load: fans saw sold seats as free". (Or record this scene in the sandbox: step 3,
+**Fast-forward to Friday's on-sale**.)
 
-> When an incident is linked to its cause, the record arrives when it matters: who accepted what, and why. Every accepted
-> risk ends up with an outcome. This one bit back four days after release. It's counted per change, never per person.
+On screen: the new incident. The panel suggests TIX-61, shipped the same day, with the risk you just accepted. Press
+**Link as cause**. **Bit back** stamps the record, and the decision that let it ship appears with its signed plan. Type
+"The seat map froze without errors, so the alert never fired" and press **Did not work**.
 
-### 6. Write the lesson once (2:10–2:30)
+> Friday comes. The panel already knows which change shipped into booking that day, and who accepted the risk. One
+> click links it, and the decision comes back with the plan we signed. The plan relied on an error alert, and this
+> failure raised no errors. So we grade the plan, not the person, and it goes on the record.
 
-On screen: INC-21, **Write the lessons**, **Try an example** with a guard, the dry run ("would have flagged 2 of 8 past
-changes; 1 caused an incident"), save.
+### 6. The lesson writes itself from the facts (2:20–2:40)
 
-> The team writes the lesson once. The dry run shows what it would have caught, and from now on every change and every
-> pull request in that area is checked against it.
+On screen: on the same incident press **Draft from the facts with AI**. The draft includes a lesson about plans that
+must notice failures that raise no errors. Edit one word, save.
 
-### 7. Proof before trust (2:30–2:55)
+> Claude drafts the lessons from the incident's own facts, including the plan that failed. A person edits and approves.
+> From now on every change in booking is checked against them.
+
+### 7. One page for the release manager (2:40–3:05)
+
+On screen: Release Radar → **Sign-off**: **Hold**, with the blocked changes, accepted risks and how risks in these
+areas turned out before. Press **Publish to Confluence for the change board**, then open the page. Then, for two
+seconds, the change request "Friday stadium on-sale" in INC with the same verdicts beside JSM's risk score.
+
+> The release manager gets one page: go, go with risks, or hold, with every accepted risk and how those calls turned out
+> before. It goes to Confluence for the change board, and it sits next to Jira Service Management's own risk score on the
+> change request.
+
+### 8. Proof before trust (3:05–3:30)
 
 On screen: Release Radar → **Timeline**, press **Play**; arcs light up. Then **Accuracy**, switch to **GitLab.com (real)**.
 
@@ -80,12 +95,12 @@ On screen: Release Radar → **Timeline**, press **Play**; arcs light up. Then *
 > and it says why it missed the fifth. On real public data we pre-registered the test and published it either way: the
 > lesson was usually written down, and Flashback doesn't pretend to predict the rest.
 
-### 8. Same answer everywhere, and close (2:55–3:20)
+### 9. Same answer everywhere, and close (3:30–3:50)
 
-On screen: Rovo: "Can TIX-61 ship?" The answer matches the panel. Then the terminal: Claude Code's pre-push check
-blocks `seat_hold_minutes = 3`. End on the tagline.
+On screen: Rovo: "Can this week's TIX release go out?" The answer matches the sign-off. Then the terminal: Claude
+Code's pre-push check blocks `seat_hold_minutes = 3`. End on the tagline.
 
-> The same verdict in Rovo, in Claude Code before a push, and in the pipeline. Rules decide; AI explains. Everything
+> The same answer in Rovo, in Claude Code before a push, and in the pipeline. Rules decide; AI explains. Everything
 > runs on Atlassian. Flashback remembers every risk you accepted, and tells you when it bites.
 
-If a scene runs long, shorten scene 6 first, then scene 8.
+If a scene runs long, shorten scene 8 first, then scene 6. Keep scene 5 whole: it is the moment the product is about.

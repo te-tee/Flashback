@@ -5,7 +5,7 @@
 // It mirrors src/data/gather.js (context shape) and src/seed/seed.js (keys, watchers, links, pages, accepted risks).
 // Issue keys follow the order the seed creates them in, so they match the demo video (hero = TIX-61).
 
-import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, SYNTH_NOTE, RESTRICTED_INCIDENTS, runbooks, postmortemBody } from '../../src/seed/scenario.js';
+import { AREAS, BLOCKER, SPACE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, CHANGE_REQUEST, ACCEPTED_RISKS, BUILT_IN, SYNTH_NOTE, RESTRICTED_INCIDENTS, runbooks, postmortemBody } from '../../src/seed/scenario.js';
 import { DEMO_LABEL } from '../../src/engine/labels.js';
 import { checkChange, DEFAULT_CONFIG } from '../../src/engine/checkChange.js';
 import { asOf } from '../../src/engine/context.js';
@@ -128,8 +128,8 @@ export function createWorld(now = Date.now()) {
   const hero = [...issues.values()].find((x) => x.hero)?.key;
   const going = [...issues.values()].filter((x) => x.projectKey === PROJECT && !x.done && !x.labels.includes('incident')).map((x) => x.key);
   issues.set('CHG-12', {
-    key: 'CHG-12', id: '30012', projectKey: 'CHG', summary: 'Friday stadium on-sale: booking and ticket release',
-    description: `Normal change for Friday's on-sale. Ships the linked work items. Risk assessed by the change advisory board before approval.\n\n${SYNTH_NOTE}`,
+    key: 'CHG-12', id: '30012', projectKey: 'CHG', summary: CHANGE_REQUEST.summary,
+    description: `${CHANGE_REQUEST.description}\n\n${SYNTH_NOTE}`,
     done: false, labels: [DEMO_LABEL], issueType: 'Normal change', area: null, assigneeId: null, reporterId: OWNER.accountId,
     watcherIds: [OWNER.accountId], subtasks: [], links: [], createdAt: iso(2), changeRequest: true,
   });

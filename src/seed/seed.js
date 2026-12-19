@@ -10,7 +10,7 @@ import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCach
 import { pickDoneTransition } from './transitions.js';
 import { indexQuery, indexDecision } from './indexWait.js';
 import { markSeeded } from '../receipt.js';
-import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
+import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, CHANGE_REQUEST, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
 
 // "Load demo scenario" — runs as a sequence of small steps invoked one by one from the UI, so each stays
@@ -25,6 +25,7 @@ export const STEPS = [
   { id: 'changes', label: 'Creating change history' },
   { id: 'incidents', label: 'Recording past incidents' },
   { id: 'incident-links', label: 'Linking incidents to the changes that caused them' },
+  { id: 'change-request', label: 'Opening a change request for Friday\'s release' },
   { id: 'confluence', label: 'Writing runbooks and postmortems' },
   { id: 'index', label: 'Waiting for Confluence search to see the pages' },
   { id: 'accepted-risks', label: 'Recording risks accepted before release' },
@@ -347,6 +348,39 @@ const steps = {
       }
       await resolveIssue(key).catch((e) => console.warn('resolve failed', key, e.message));
     });
+  },
+
+  // R35: a JSM change request linked to the open changes, so the panel can show them beside JSM's own risk score.
+  // Best effort: a site whose incidents project has no change type gets a labelled request, and a refusal never stops
+  // the seed (the rest of the demo doesn't depend on it).
+  async 'change-request'(state) {
+    if (state.changeRequestKey || state.changeRequestSkipped) return;
+    try {
+      const types = await issueTypes(state.incidentsKey);
+      const change = types.find((t) => !t.subtask && /^(change|normal change|change request)$/i.test(t.name));
+      const fallback = types.find((t) => !t.subtask && t.id !== state.incidentTypeId && !/incident/i.test(t.name));
+      const type = change ?? fallback;
+      if (!type) { state.changeRequestSkipped = 'no issue type'; return; }
+      const created = await jira.post(route`/rest/api/3/issue`, {
+        fields: {
+          project: { key: state.incidentsKey },
+          issuetype: { id: type.id },
+          summary: CHANGE_REQUEST.summary,
+          labels: ['change-request', DEMO_LABEL],
+          description: textToAdf(`${CHANGE_REQUEST.description}\n\n${SYNTH_NOTE}`),
+        },
+      });
+      state.changeRequestKey = created.key;
+      for (const id of CHANGE_REQUEST.ships) {
+        if (!state.keys[id]) continue;
+        await jira
+          .post(route`/rest/api/3/issueLink`, { type: { name: 'Relates' }, inwardIssue: { key: created.key }, outwardIssue: { key: state.keys[id] } })
+          .catch((e) => console.warn('change request link failed', id, e.message));
+      }
+    } catch (e) {
+      console.warn('Could not create the demo change request', e.message);
+      state.changeRequestSkipped = e.message;
+    }
   },
 
   async confluence(state) {
