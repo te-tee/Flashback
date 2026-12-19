@@ -154,7 +154,7 @@ export default function FaultLines({ compact = false, autoPlay = true, onExplore
         )}
       </div>
       <div className="fl-bar">
-        <button className="btn btn-primary" onClick={toggle} aria-pressed={playing}>{playing ? '❚❚ Pause' : done ? '↺ Replay 2023–24' : '▶ Play'}</button>
+        <button className="btn btn-primary" onClick={toggle} aria-pressed={playing}>{playing ? '❚❚ Pause' : done ? '↺ Replay' : '▶ Play'}</button>
         {!compact && (
           <input
             className="fl-slider"

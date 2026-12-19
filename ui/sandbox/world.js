@@ -140,7 +140,9 @@ export function createWorld(now = Date.now()) {
     ...runbooks().map((r) => ({ id: `rb-${areaLabel(r.area)}`, title: r.title, body: r.body, labels: ['runbook', areaLabel(r.area), DEMO_LABEL], createdAt: new Date(now).toISOString(), version: new Date(now).toISOString() })),
     ...INCIDENTS.filter((i) => i.lessons).map((i) => {
       const key = keyOf[i.id];
-      return { id: `pm-${key}`, title: `Postmortem ${key}: ${i.summary}`, body: postmortemBody(i, key), labels: ['postmortem', areaLabel(i.area), `incident-${key.toLowerCase()}`, DEMO_LABEL], createdAt: new Date(now).toISOString(), version: new Date(now).toISOString() };
+      // written a few days after the incident, as teams do (the panel's memory strip draws the gap)
+      const at = iso(Math.max(i.daysAgo - 4, 0));
+      return { id: `pm-${key}`, title: `Postmortem ${key}: ${i.summary}`, body: postmortemBody(i, key), labels: ['postmortem', areaLabel(i.area), `incident-${key.toLowerCase()}`, DEMO_LABEL], createdAt: at, version: at };
     }),
   ];
 
