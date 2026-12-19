@@ -17,7 +17,7 @@ export const A11Y_SCREENS = [
   { name: 'Release Radar outcomes', hash: '#/radar', tab: 'Outcomes' },
   { name: 'Release sign-off', hash: '#/radar', tab: 'Sign-off' },
   { name: 'Fault lines (GitLab.com)', hash: '#/radar/gitlab' },
-  { name: 'Check this install', hash: '#/admin' },
+  { name: 'Check accessibility', hash: '#/a11y' },
 ];
 
 /** The axe rule sets the check runs: WCAG 2.2 A and AA plus axe's best practices. */

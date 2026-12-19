@@ -17,7 +17,7 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 | 1:00 | **Pull request #42** | The same lesson fails the pipeline on the exact line. Change 3 to 6 and push: green. |
 | 1:20 | **It bites** | Fast-forward to Friday. The accepted load-test risk comes back; the incident suggests its cause. **Link as cause**, then grade the signed plan: **Did not work**. |
 | 2:00 | **Release Radar** | **Timeline → Play** (warnings before 4 of 5 incidents), **Outcomes**, **Sign-off** (Hold, publish to Confluence), **Accuracy** (demo, GitLab.com, Apache Flink, each beside chance and a naive baseline). |
-| 2:40 | **Check this install** | **Run the check**: the ten checks a judge would make by hand. **Check every screen**: axe-core on all 17 screens in light and dark, colour contrast included. |
+| 2:40 | **Check accessibility** | **Check every screen**: axe-core on all 17 screens in light and dark, colour contrast included, in your own browser. |
 
 ## On your own site (10 minutes)
 
@@ -26,7 +26,7 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 
 1. **Install** from the installation link in the README (Jira, then Confluence).
 2. **Load the demo:** Jira settings → Apps → Flashback → **Load demo scenario** (about a minute).
-3. **Check it:** **Run the check** at the top of the same page. Expect every required check to pass; AI drafting and
+3. **Check it:** **Check this install** at the top of the same page: **Run the check**. Expect every required check to pass; AI drafting and
    the CI gate are optional and say how to turn them on.
 4. **Try it:** the seven steps in [Test it as a judge](README.md#test-it-as-a-judge), starting on TIX-61.
 5. **Rovo:** Ask Rovo → **Flashback** → "Can TIX-61 ship?" **MCP:** the same ten actions as tools for your coding agent.
@@ -37,7 +37,7 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 
 | Criterion | Where to look |
 |---|---|
-| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, admin page, Confluence byline, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 277 tests; `npm run e2e`: 32 steps of the judge's story plus axe on every screen. |
+| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, admin page, Confluence byline, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 277 tests; `npm run e2e`: 31 steps of the judge's story plus axe on every screen. |
 | Design | Atlassian Design System tokens in light and dark; no automated accessibility issues (axe 4.14, WCAG 2.2 A and AA plus best practice) on 17 screens in either theme, checked in the judge's own browser. The panel leads with one reason and one button. Motion respects reduced-motion settings. |
 | Potential impact | Most outages start with a change (37% binary, 31% configuration in Google's postmortem analysis). The release manager gets one signed page per release; the developer gets the lesson in Jira and on the exact line of the pull request. |
 | Innovation | Replay as of each day, so accuracy can't peek ahead. Accepted risks become signed decision records with outcomes, and the incident that tests a plan grades it. Lessons written as checks travel from a postmortem to a line of code. |

@@ -42,7 +42,8 @@ What changed on 19 Dec night, by criterion:
   fallback), R44 the memory strip on the panel, and R46 zero axe issues on 17 screens in both themes after fixing six
   (a duplicated heading, loop node names, small targets, links inside dark stamps, heading order).
 - **Technological implementation:** R45 Check this install (ten probes, one resolver each, admin only, never throws)
-  and R46 the accessibility check in e2e and in the browser. 277 unit tests, 32 e2e steps.
+  on the installed app's admin page, and R46 the accessibility check in e2e and in the sandbox. 277 unit tests, 31
+  e2e steps.
 - **Presentation:** JUDGES.md, a story GIF that opens on the real data and ends on the install check, refreshed
   screenshots, and the demo script opening on Fault lines.
 
@@ -83,7 +84,7 @@ demo). Done in R30.
 |---|---|---|
 | R43 Fault lines | GitLab.com's 2023–24 change-caused incidents as a 3D city on the welcome screen and in Accuracy: play, scrub, turn, select a service | `test/gitlab-quakes.test.js` (parity with the study), e2e, checked by eye in light and dark |
 | R44 Memory strip | The area's incidents, postmortems, runbook reviews and accepted risks on one rewinding line under the verdict | `test/strip.test.js`, e2e, checked by eye |
-| R45 Check this install | Ten checks on the admin page, one call each, with how to fix anything that fails | `test/siteCheck.test.js`, e2e (sandbox); not yet run on a real site |
+| R45 Check this install | Ten checks on the admin page, one call each, with how to fix anything that fails | `test/siteCheck.test.js`; admin page of the installed app only; not yet run on a real site |
 | R46 Accessibility | axe-core on 17 sandbox screens in e2e, and a button that runs it in the browser in light and dark | e2e; zero issues in a real browser on 34 screen checks |
 | R24 (study 2) | Pre-registered GitLab.com study: Q1 go (191 of 385, 49.6%), Q2 narrow no-go (1.497× the baseline, bar 1.5×); in the Accuracy tab | `test/gitlab-proof.test.js` recomputes from the snapshot |
 | R21 (most) | README rewrite, DEVPOST.md, DEMO_SCRIPT.md, SUBMISSION_CHECKLIST.md, CI.md, SECURITY.md, LICENSE | Proof numbers pinned by `test/proof-parity.test.js` |

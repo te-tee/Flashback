@@ -59,6 +59,6 @@ export async function runA11y({ themes = ['light', 'dark'], settle = 1500 } = {}
   } finally {
     document.documentElement.dataset.theme = startTheme;
     set({ running: false, label: '' });
-    window.location.hash = startHash || '#/admin';
+    window.location.hash = startHash || '#/a11y';
   }
 }

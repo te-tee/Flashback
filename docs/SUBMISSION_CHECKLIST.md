@@ -36,7 +36,8 @@ If it passes, the video and Devpost can say "Runs on Atlassian". If not, send me
 ## 4. Try it on the site
 
 Admin page → **Reset demo** (or Load demo scenario), then press **Run the check** at the top of the same page. Every
-required check should pass; if one doesn't, its line says what to fix, and I'd like to see it. Then walk "Test it as a
+required check should pass; if one doesn't, its line says what to fix, and I'd like to see it. Take a screenshot of the
+result for the Devpost gallery; the sandbox doesn't have this card, because it checks a real site. Then walk "Test it as a
 judge" in the README. Check these first,
 because only a real site shows them: the panel on TIX-61, the lozenge in the side panel, Release Radar's Outcomes and
 Timeline, linking INC-20 to TIX-47 (the receipt comment), the admin page's **Signed decision records: on**, the CI gate

@@ -36,7 +36,7 @@ itself.
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
-| ![Check this install](docs/media/screens/13-check-this-install.png) Check this install, and axe on every screen | |
+| ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | |
 
 </details>
 
@@ -141,8 +141,9 @@ Under the verdict, a **memory strip** rewinds the area's history: every incident
 runbook review and the risk accepted last time, with one line such as _"booking: 4 incidents in 208 days, 2 postmortems
 written"_. On the admin page, **Check this install** runs the ten checks a judge would make by hand (demo loaded, the
 verdict, Confluence lessons, signed records, JQL search, replay, sign-off, the change request, AI drafting, the CI gate),
-one call each, and says how to fix anything that fails. The sandbox adds **Check every screen**: axe-core on all 17
-screens in light and dark, in your own browser.
+one call each, and says how to fix anything that fails. It runs on your site, so it lives only in the installed app.
+The sandbox instead has **Check accessibility**: axe-core on all 17 of its screens in light and dark, in your own
+browser.
 
 ## Proof on real data
 

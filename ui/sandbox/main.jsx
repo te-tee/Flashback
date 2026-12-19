@@ -5,7 +5,6 @@ import Radar from '../src/views/Radar.jsx';
 import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
-import SiteCheck from '../src/components/SiteCheck.jsx';
 import { A11yCheck, A11yProgress } from './A11yCheck.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
@@ -110,7 +109,7 @@ function parse(hash) {
   const m = hash.match(/^#\/browse\/([A-Z][A-Z0-9]*-\d+)$/);
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
   if (hash === '#/radar') return { view: 'radar' };
-  if (hash === '#/admin') return { view: 'admin' };
+  if (hash === '#/a11y' || hash === '#/admin') return { view: 'a11y' };
   if (hash === '#/radar/gitlab') return { view: 'radar', initial: { tab: 'accuracy', data: 'gitlab' } };
   if (hash === '#/pr') return { view: 'pr' };
   if (hash === '#/rovo') return { view: 'rovo' };
@@ -352,7 +351,7 @@ const WELCOME_LINES = [
 const NAV = [
   { group: 'Flashback', items: [
     { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
-    { href: '#/admin', label: 'Check this install', icon: '✓', is: (r) => r.view === 'admin' },
+    { href: '#/a11y', label: 'Check accessibility', icon: '✓', is: (r) => r.view === 'a11y' },
   ] },
   { group: 'Stagedoor Ticketing', items: [
     { href: '#/browse/TIX-61', label: 'TIX-61 Shorten seat hold', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
@@ -421,7 +420,7 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', admin: 'Check this install' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
@@ -429,11 +428,10 @@ function Shell() {
   const view =
     route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
     route.view === 'bite' ? <Bite route={route} /> :
-    route.view === 'admin' ? (
-      <section aria-label="Admin" className="sb-admin">
-        <h1 className="sb-h1">Flashback admin: check this install</h1>
-        <p className="small muted">On a site this card sits at the top of Jira settings → Apps → Flashback. It runs the ten checks a judge would make by hand, one call each.</p>
-        <SiteCheck level={2} />
+    route.view === 'a11y' ? (
+      <section aria-label="Sandbox checks" className="sb-admin">
+        <h1 className="sb-h1">Check accessibility</h1>
+        <p className="small muted">The sandbox checks its own screens with axe-core, in your browser. On an installed site, the admin page (Jira settings → Apps → Flashback) has <strong>Check this install</strong> instead: ten checks on the real site, one button.</p>
         <A11yCheck />
       </section>
     ) :
