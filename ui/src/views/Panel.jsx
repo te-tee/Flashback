@@ -9,6 +9,7 @@ import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import Suspects from '../components/Suspects.jsx';
+import ChangeRequest from '../components/ChangeRequest.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
@@ -288,6 +289,8 @@ export default function Panel({ context }) {
       </div>
     );
   }
+  // R35: a JSM change request: the work behind it, beside JSM's own risk assessment
+  if (result.changeRequest) return <div className="pc"><ChangeRequest cr={result.changeRequest} /></div>;
   if (result.noArea) return <>{result.history?.length > 0 && <div className="pc"><IncidentHistory items={result.history} /></div>}<NoArea onSeeded={load} /></>;
 
   const shown = result.findings.filter((f) => matchesFilter(findingStatus(f), filter));

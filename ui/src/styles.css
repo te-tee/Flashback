@@ -814,3 +814,11 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .cf-red { background: var(--must-bg); color: var(--must); } .cf-yellow { background: var(--should-bg); color: var(--should); } .cf-green { background: var(--ok-bg); color: var(--ok); }
 .cf-panel { padding: 8px 12px; border-radius: 6px; background: var(--neutral-bg); margin-bottom: 8px; }
 .cf-error { background: var(--must-bg); } .cf-warning { background: var(--should-bg); } .cf-success { background: var(--ok-bg); }
+
+/* R35 change request */
+.cr { display: flex; flex-direction: column; gap: 10px; }
+.cr-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cr-items li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.cr-items li .block { grid-column: 1 / -1; }
+.cr-risks { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.cr-alongside { border-top: 1px dashed var(--border); padding-top: 8px; margin: 0; }

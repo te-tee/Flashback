@@ -11,6 +11,7 @@ import { jira, jiraApp, route } from './data/http.js';
 import { VERDICT_PROP, verdictRecord, needsVerdictWrite, uncausedIncidents } from './engine/glance.js';
 import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlink.js';
 import { planReviewEntry } from './engine/planReview.js';
+import { isChangeRequest, workKeys, changeRequestView } from './engine/changeRequest.js';
 
 /** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
 const userError = (message) => Object.assign(new Error(message), { user: true });
@@ -142,7 +143,7 @@ async function incidentSuspects(ctx) {
 }
 
 /** `snippet` (R9 check-diff): a config change or diff whose `key = N` lines count as part of the change. */
-export async function runCheck(issueKey, { cache, snippet } = {}) {
+export async function runCheck(issueKey, { cache, snippet, nested = false } = {}) {
   // acks only need the key: fetch them alongside the context instead of after it
   const acksP = getVerifiedAcks(issueKey);
   acksP.catch(() => {}); // incidents/no-area return early without awaiting it
@@ -163,6 +164,13 @@ export async function runCheck(issueKey, { cache, snippet } = {}) {
       searched: ctx.searched,
       _ctx: ctx,
     };
+  }
+  // R35: a JSM change request shows the work behind it, each item checked as usual (one level deep, never recursive)
+  if (!nested && !snippet && isChangeRequest(ctx.issue)) {
+    const shared = cache ?? new Map();
+    const results = (await Promise.all(workKeys(ctx.issue.links, issueKey).map((k) => runCheck(k, { cache: shared, nested: true }).catch(() => null)))).filter((r) => r && !r.incident && !r.noArea && !r.changeRequest);
+    const cr = changeRequestView({ key: issueKey, results });
+    return { issueKey, changeRequest: cr, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: cr.verdict, findings: [], searched: ctx.searched };
   }
   if (!ctx.area) {
     return { issueKey, noArea: true, history, issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched };
