@@ -17,12 +17,14 @@ rubric and the four judge types (executive, design, senior engineer, security).
 | Technological implementation | 8 | 8.5 | 9 | Verified on an installed site (R28); Teamwork Graph (R32) |
 | Design | 6 | 7.5 | 9 | Screenshots checked by eye (R22); the panel opens on one sentence and one button (R31) |
 | Potential impact | 5 | 7.5 | 9 | The video tells the GitLab number and the buyer in 20 s (R22); fewer flags (R26) |
-| Innovation / idea | 6 | 7.5 | 9 | Lessons drafted from prose by Forge LLM, rules still decide (R33); Teamwork Graph (R32) |
+| Innovation / idea | 6 | 8 | 9 | Lessons drafted from prose by Forge LLM, rules still decide (R33); Teamwork Graph (R32) |
 | Presentation | 4 | 7 | 9.5 | The video itself (R22), the install link and a live sandbox (R28) |
-| **Total (of 100)** | **58** | **76** | **90+** | |
+| **Total (of 100)** | **58** | **77** | **90+** | |
 
-76 is what the repository earns today without a video or a verified install. With the video recorded to the script and
-the install verified, the same work is worth about 84. The last 6 points need R26, R31, R32 and R33 on top, done well.
+77 is what the repository earns today without a video or a verified install. With the video recorded to the script and
+the install verified, the same work is worth about 83. The last 7 points need screenshots checked by eye and a design
+pass on what they show (R22), fewer flags (R26), Teamwork Graph (R32) and a video that lands the GitLab number and the
+buyer in the first 20 seconds.
 
 What only Flashback has, and what every milestone should make easier to see:
 
