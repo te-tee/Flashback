@@ -8,9 +8,10 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
 - **Bonus prizes:** Best Agents (`rovo:agent` with ten `action` modules and three reusable `rovo:skill` modules), Best app with Atlassian MCP (`rovo:mcp` with
   the same ten tools, plus a SKILL.md for Claude Code). Add Best Marketplace published app only if the listing was
   submitted (review ticket link).
-- **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 02 panel Blocked,
-  03 pull request with the lesson on the line, 08 the decision that let it ship (Bit back, plan to grade), 09 Outcomes,
-  06 release sign-off, 04 JSM change request, 05 timeline, 11 Accuracy (GitLab.com), 10 Rovo, 12 dark mode.
+- **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 01 Fault lines
+  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 03 pull request with the lesson on the line, 08 the
+  decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 04 JSM change request,
+  11 Accuracy (GitLab.com, a service selected), 13 Check this install and axe, 10 Rovo, 12 dark mode.
 - **Video:** TO FILL (public YouTube link, under 5 minutes)
 - **Installation link:** TO FILL (developer console → Distribution)
 - **Code:** https://github.com/te-tee/Flashback
@@ -58,11 +59,18 @@ says this could break, and who accepted that risk?*
 - **Beside Jira Service Management's own risk score.** On a JSM change request, the panel shows which linked work
   items a team lesson blocks and which risks were already accepted on them. Atlassian scores how risky a change looks;
   Flashback says who already decided that risk was fine and what happened next.
+- **It shows the evidence as a place.** Fault lines replays GitLab.com's two years of change-caused incidents as a 3D
+  city you can turn and click: one plate per service, one block per incident, blue where a review was already on file.
+  On each change, a memory strip under the verdict rewinds the area's own past: incidents, the postmortems written after
+  them, the risk accepted last time.
 - **It proves itself first.** Release Radar replays the project as of each day: 4 of 5 incidents in the demo had a
   warning first, and the miss is explained. Accuracy shows every score beside chance and a naive baseline, on the demo
   and on two real public datasets.
 - **Same answer everywhere.** A Rovo agent and an MCP server share ten actions with the panel, so Rovo, Claude Code
   (`check-diff` before a push) and the CI gate give the same verdict. Rules decide; the AI explains.
+- **It checks its own install.** One button on the admin page runs the ten checks a judge would make by hand, one
+  call each, and says how to fix anything that fails. In the sandbox, a second button runs axe-core on every screen in
+  light and dark.
 - **Native reach:** a searchable verdict (`flashbackVerdict = blocked`) and a lozenge in the issue's side panel, a
   workflow validator that refuses the shipping transition while a blocker is open, a Confluence byline on runbooks and
   postmortems, suggested causes on a new incident.
@@ -80,11 +88,14 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 272 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+We test with Node's test runner: 277 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
 scorecard and proof, ledger integrity, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
 Forge build and the reproducibility of both real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
-so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (28 checks, from
-the blocked change to the published sign-off) in a headless DOM on every run.
+so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (32 checks, from
+the blocked change to the published sign-off and the install check) in a headless DOM on every run, then runs axe-core
+on all 17 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
+colour contrast included. Fault lines is drawn on a plain 2D canvas with its own projection, so it works where WebGL
+doesn't, and falls back to a table where no canvas can be drawn.
 
 ## How it meets the requirements
 
@@ -139,7 +150,8 @@ Forge, Forge LLMs, Claude, Jira, Jira Service Management, Confluence, Rovo, MCP,
 1. Install with the installation link on a site with Jira, Jira Service Management, Confluence and Rovo (a Forge demo
    site has all four). Install on both Jira and Confluence.
 2. Jira settings → Apps → Flashback → **Load demo scenario** (about two minutes). It creates Stagedoor, a fictional
-   ticketing company: projects TIX and INC and a Confluence space, all labelled `flashback-demo`.
+   ticketing company: projects TIX and INC and a Confluence space, all labelled `flashback-demo`. Then press **Run the
+   check** on the same page: every required check should pass.
 3. Open **TIX-61**: Blocked, quoting the INC-19 lesson. Press **Set seat_hold_minutes to 5** and **Add Robin Ito
    (demo) as reviewer**: Ship with care. Accept the INC-17 review item with a plan, then **Mark as released…**.
 4. **Release Radar** (project sidebar): Outcomes (TIX-47's accepted risk bit back), Sign-off (Hold while TIX-61 is
@@ -149,5 +161,6 @@ Forge, Forge LLMs, Claude, Jira, Jira Service Management, Confluence, Rovo, MCP,
 6. Rovo chat → **Flashback**: "Can TIX-61 ship?"
 7. Optional: admin page → CI gate → create a token, then follow docs/CI.md on any Bitbucket repository.
 
-No site? https://te-tee.github.io/Flashback/ runs the same story with a 3-minute guided tour, including the bite, the plan review, the sign-off, the pull request, Rovo
-and Claude Code views. In the sandbox the Rovo replies are written by a template from the tool output.
+No site? https://te-tee.github.io/Flashback/ runs the same story with a 3-minute guided tour, including Fault lines,
+the bite, the plan review, the sign-off, the pull request, Rovo and Claude Code views, and the install and accessibility
+checks. A one-page guide is in JUDGES.md. In the sandbox the Rovo replies are written by a template from the tool output.

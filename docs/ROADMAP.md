@@ -12,23 +12,41 @@ Judges test through the installation link and watch a video of under 5 minutes.
 Target: **90 or more of 100**. Scores are 0 to 10 per criterion, 20% each, judged honestly against the published
 rubric and the four judge types (executive, design, senior engineer, security).
 
-| Criterion | 18 Dec (`ba31586`) | 19 Dec morning | 19 Dec evening | With Phyo's steps done | What still moves it |
-|---|---|---|---|---|---|
-| Technological implementation | 8 | 8.5 | 8.5 | 9 | Verified on an installed site and `forge eligibility` passing |
-| Design | 6 | 7.5 | 8.5 | 8.5 | Every sandbox screen checked by eye; the panel on a real site still needs the same look |
-| Potential impact | 5 | 7.5 | 8.5 | 9 | Sign-off and the JSM change request give the release manager a reason to buy; the video lands it |
-| Innovation / idea | 6 | 8 | 9 | 9 | The plan graded by the incident that tests it, and a failed plan turned into the next lesson |
-| Presentation | 4 | 7 | 7.5 | 9 | Live sandbox after the merge, the install link and the video |
-| **Total (of 100)** | **58** | **77** | **84** | **89** | |
+| Criterion | 18 Dec (`ba31586`) | 19 Dec morning | 19 Dec evening | 19 Dec night | With Phyo's steps done | What still moves it |
+|---|---|---|---|---|---|---|
+| Technological implementation | 8 | 8.5 | 8.5 | 9 | 9.5 | Check this install passing on an installed site, and `forge eligibility` passing |
+| Design | 6 | 7.5 | 8.5 | 9 | 9 | The panel on a real site checked against the sandbox's look |
+| Potential impact | 5 | 7.5 | 8.5 | 8.5 | 9 | The video shows a release manager's decision, start to finish |
+| Innovation / idea | 6 | 8 | 9 | 9 | 9 | The plan graded by the incident that tests it, and a failed plan turned into the next lesson |
+| Presentation | 4 | 7 | 7.5 | 8.5 | 9.5 | Live sandbox after the merge, the install link and the video |
+| **Total (of 100)** | **58** | **77** | **84** | **88** | **92** | |
 
-**Honest reading (19 Dec evening).** The repository earns about 84 today: everything is built, tested (272 unit tests
+**Honest reading (19 Dec night).** The repository earns about 88 now. What moved it since the evening: a first screen
+that shows the real-data result instead of describing it (Fault lines), the area's history rewinding under every verdict
+(the memory strip), an install that checks itself (ten checks, one button), and accessibility proven rather than
+claimed (axe-core on all 17 screens in light and dark, zero issues, in the judge's own browser and in every e2e run),
+plus a one-page judge guide. With PR #29 merged, the app installed with **Run the check** passing, `forge eligibility`
+passing and the video recorded, it reaches about 92. I would still not claim 95 for any entry before judges see it: the
+last points are in the video and in how the real-site panel looks next to the sandbox.
+
+**Earlier reading (19 Dec evening).** The repository earned about 84: everything is built, tested (272 unit tests
 and a 28-step end-to-end run of the sandbox story) and checked by eye on a published preview, but judges can't see it
 yet without the merge, and there is no video or install link. With PR #29 merged, the app installed and verified, and
 the video recorded to `docs/DEMO_SCRIPT.md`, it reaches about 89. The step from 89 to 92 or more is the video itself
 (Presentation 9.5 needs a clear, captioned, under-4-minute story with the bite and the plan review at its centre) and
 the real-site panel matching the sandbox's look (Design 9). I would not claim 95 for any entry before judges see it.
 
-What changed today, by criterion:
+What changed on 19 Dec night, by criterion:
+
+- **Design:** R43 Fault lines (GitLab.com's 385 change-caused incidents as a 3D city on a plain 2D canvas, with a table
+  fallback), R44 the memory strip on the panel, and R46 zero axe issues on 17 screens in both themes after fixing six
+  (a duplicated heading, loop node names, small targets, links inside dark stamps, heading order).
+- **Technological implementation:** R45 Check this install (ten probes, one resolver each, admin only, never throws)
+  and R46 the accessibility check in e2e and in the browser. 277 unit tests, 32 e2e steps.
+- **Presentation:** JUDGES.md, a story GIF that opens on the real data and ends on the install check, refreshed
+  screenshots, and the demo script opening on Fault lines.
+
+What changed on 19 Dec evening, by criterion:
 
 - **Innovation:** R41 plan review. When an incident tests a signed plan, the people handling it grade it (worked,
   partly, did not work); the grade is signed into the change's ledger, counted on Outcomes, and a failed plan becomes a
@@ -63,6 +81,10 @@ demo). Done in R30.
 
 | Milestone | What landed | Verified by |
 |---|---|---|
+| R43 Fault lines | GitLab.com's 2023–24 change-caused incidents as a 3D city on the welcome screen and in Accuracy: play, scrub, turn, select a service | `test/gitlab-quakes.test.js` (parity with the study), e2e, checked by eye in light and dark |
+| R44 Memory strip | The area's incidents, postmortems, runbook reviews and accepted risks on one rewinding line under the verdict | `test/strip.test.js`, e2e, checked by eye |
+| R45 Check this install | Ten checks on the admin page, one call each, with how to fix anything that fails | `test/siteCheck.test.js`, e2e (sandbox); not yet run on a real site |
+| R46 Accessibility | axe-core on 17 sandbox screens in e2e, and a button that runs it in the browser in light and dark | e2e; zero issues in a real browser on 34 screen checks |
 | R24 (study 2) | Pre-registered GitLab.com study: Q1 go (191 of 385, 49.6%), Q2 narrow no-go (1.497× the baseline, bar 1.5×); in the Accuracy tab | `test/gitlab-proof.test.js` recomputes from the snapshot |
 | R21 (most) | README rewrite, DEVPOST.md, DEMO_SCRIPT.md, SUBMISSION_CHECKLIST.md, CI.md, SECURITY.md, LICENSE | Proof numbers pinned by `test/proof-parity.test.js` |
 | R23 | The sandbox's incident follows the accepted risk; fixes never raise the count; tour step 2 fast-forwards; "Blocker" replaces "Must fix" everywhere, Rovo and MCP included | `test/story.test.js` |

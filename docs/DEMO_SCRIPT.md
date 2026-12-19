@@ -12,7 +12,7 @@ Flashback, Bitbucket).
   from `docs/CI.md`. Push a branch `TIX-61-shorten-seat-hold` that sets `seat_hold_minutes: 3` and open a pull request,
   so the failed check and the annotation are waiting. If that isn't possible, record scene 3 in the sandbox
   (`#/pr`) and say on screen that it's the sandbox.
-- Tabs, in order: the cover image; TIX-61; the Bitbucket pull request; the INC project (to open the new incident);
+- Tabs, in order: the sandbox's Start here (or the cover image); TIX-61; the Bitbucket pull request; the INC project (to open the new incident);
   Release Radar; the change request "Friday stadium on-sale"; Rovo chat with the Flashback agent; a terminal for Claude Code.
 - Browser zoom 110 to 125%, bookmarks and other tabs hidden. Rehearse once in the sandbox.
 - Say "about half", not a sharper number, for the GitLab result. Never say Flashback predicts incidents.
@@ -21,7 +21,9 @@ Flashback, Bitbucket).
 
 ### 1. The problem and who it's for (0:00–0:20)
 
-On screen: cover for two seconds, then TIX-61 with the panel loading.
+On screen: the sandbox's **Start here** for five seconds while Fault lines plays (GitLab.com's incidents rising as a
+3D city, blue where a review was on file, the counter ending at 191 of 385). Then TIX-61 with the panel loading. If the
+sandbox isn't live yet, use Release Radar → Accuracy → **GitLab.com (real)** on the site: the same view.
 
 > Most outages start with a change, and the warning is usually already written down. On GitLab's public production
 > tracker, about half the incidents caused by a change hit a service whose team had already written an incident review.
@@ -33,7 +35,8 @@ Small text on screen: "Google SRE Workbook, Appendix C" and "GitLab.com producti
 
 On screen: the panel says **Blocked**. Point at the INC-19 card: `seat_hold_minutes = 3 breaks the lesson from INC-19
 (needs ≥ 5)`, the postmortem quote, "Matched by exact guard". Press **Set seat_hold_minutes to 5**, then **Add Robin
-Ito (demo) as reviewer**. The verdict slides to **Ship with care**.
+Ito (demo) as reviewer**. The verdict slides to **Ship with care**. Before the first click, let the memory strip under
+the verdict rewind once: four incidents in booking, the postmortems written after them, the risk accepted on TIX-59.
 
 > This change shortens the seat hold to three minutes before a stadium on-sale. Forty days ago the same kind of change
 > sold one seat to two fans, and the postmortem wrote a rule: five minutes or more. Flashback blocks it and quotes the
@@ -89,7 +92,8 @@ seconds, the change request "Friday stadium on-sale" in INC with the same verdic
 
 ### 8. Proof before trust (3:05–3:30)
 
-On screen: Release Radar → **Timeline**, press **Play**; arcs light up. Then **Accuracy**, switch to **GitLab.com (real)**.
+On screen: Release Radar → **Timeline**, press **Play**; arcs light up. Then **Accuracy**, switch to **GitLab.com
+(real)**, drag Fault lines a little and select the **Woodhouse** plate (23 incidents, 17 with a review already on file).
 
 > Before you trust it, Flashback replays your own history as of each day: four of five incidents had a warning first,
 > and it says why it missed the fifth. On real public data we pre-registered the test and published it either way: the

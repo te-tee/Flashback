@@ -11,6 +11,7 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 | | |
 |---|---|
+| 🧑‍⚖️ **Judging?** | [JUDGES.md](JUDGES.md): three minutes in the sandbox, ten on your own site, and where each criterion shows |
 | 🕹️ **Try it without installing** | [te-tee.github.io/Flashback](https://te-tee.github.io/Flashback/): the real engine and screens on a fictional company, in your browser, with a guided tour. Nothing is sent anywhere. |
 | 🎬 **Demo video** | _link added at submission_ |
 | 📖 **User manual** | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) |
@@ -18,8 +19,9 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 ![Flashback](docs/media/cover-light.png)
 
-**The loop in 15 seconds:** blocked by a lesson, the same lesson in the pipeline, the incident that tests an accepted
-risk, the plan graded, and the release manager's sign-off.
+**The loop in 20 seconds:** GitLab.com's real incidents, a change blocked by a lesson, the same lesson in the pipeline,
+the incident that tests an accepted risk, the plan graded, the release manager's sign-off, and the install checking
+itself.
 
 ![The Flashback loop](docs/media/story.gif)
 
@@ -28,12 +30,13 @@ risk, the plan graded, and the release manager's sign-off.
 
 | | |
 |---|---|
-| ![Welcome](docs/media/screens/01-welcome.png) Welcome and 3-minute tour | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson |
+| ![Welcome](docs/media/screens/01-welcome.png) Fault lines: GitLab.com's real incidents, replayed in 3D | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past rewound under the verdict |
 | ![Pull request](docs/media/screens/03-pr-check.png) The pipeline check on the exact line | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
 | ![It bites](docs/media/screens/07-it-bites.png) The incident suggests its likely cause | ![Bit back](docs/media/screens/08-decision-bit-back.png) The decision that let it ship, and its plan |
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
-| ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study, with the no-go |
+| ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
+| ![Check this install](docs/media/screens/13-check-this-install.png) Check this install, and axe on every screen | |
 
 </details>
 
@@ -45,7 +48,9 @@ triggered 37% of outages and configuration pushes another 31% ([SRE Workbook, Ap
 And the warning is usually already written down. **We measured it on real data.** On GitLab.com's public production
 tracker, **191 of 385 incidents caused by a change (49.6%, 95% interval 44.6 to 54.6%) hit a service whose team had
 already written an incident review** before it happened. The study was [pre-registered](docs/prereg-2.md) before any
-data was fetched, and the [results](docs/gitlab-result.md) include the part that didn't work.
+data was fetched, and the [results](docs/gitlab-result.md) include the part that didn't work. **Fault lines**, on the
+sandbox's first screen and in Release Radar's Accuracy tab, replays those two years as a 3D city: one plate per service,
+one block per incident, blue where a review was already on file.
 
 Reviewers see the code, not that history. It's spread across Jira, Jira Service Management and Confluence. And when
 someone waves a risk through before Friday's release, nobody records who decided it was fine, so nobody ever learns
@@ -130,6 +135,14 @@ all call the same engine, so they give the same verdict.
 **Also:** a verdict lozenge in the issue's side panel and a searchable verdict (`flashbackVerdict = blocked` in any
 filter or board), kept current in the background whenever a change is created or edited, a Confluence byline on runbooks and postmortems, an optional workflow validator that refuses the
 shipping transition while a blocker is open, suggested causes on a new incident, and a one-click demo seeder.
+
+### 10. Shows a change's past at a glance, and checks its own install
+Under the verdict, a **memory strip** rewinds the area's history: every incident, the postmortem written after it, the
+runbook review and the risk accepted last time, with one line such as _"booking: 4 incidents in 208 days, 2 postmortems
+written"_. On the admin page, **Check this install** runs the ten checks a judge would make by hand (demo loaded, the
+verdict, Confluence lessons, signed records, JQL search, replay, sign-off, the change request, AI drafting, the CI gate),
+one call each, and says how to fix anything that fails. The sandbox adds **Check every screen**: axe-core on all 17
+screens in light and dark, in your own browser.
 
 ## Proof on real data
 
@@ -221,7 +234,8 @@ Key decisions:
 
 ## Test it as a judge
 
-With the app installed and the demo loaded (Jira settings → Apps → Flashback → Load demo scenario):
+With the app installed and the demo loaded (Jira settings → Apps → Flashback → Load demo scenario), press **Run the
+check** on the same page first: every required check should pass.
 
 1. Open **TIX-61** _"Shorten seat hold from 10 to 3 minutes…"_: **Blocked**, with the INC-19 lesson quoted. Press **Set
    seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**: Ship with care.
@@ -250,6 +264,7 @@ with Rovo (a [Forge demo site](https://developer.atlassian.com/platform/forge/pr
 ```bash
 npm install && npm --prefix ui install
 npm test                      # engine, CI gate, sandbox parity, story, injection and real-data reproducibility tests
+npm run e2e                   # the judge's story through the sandbox, then axe on all 17 screens
 npm run build                 # build the Custom UI
 forge register                # first time only: your own app id
 forge deploy -e development

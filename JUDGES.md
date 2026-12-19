@@ -1,0 +1,56 @@
+# For judges
+
+**Flashback** puts the lesson your team already wrote after an incident in front of the next change, blocks a change
+that breaks it, and keeps a signed record of every risk someone chose to accept, so the incident that follows already
+knows who decided what, and why. On GitLab.com's real production tracker, **191 of 385 incidents caused by a change
+(49.6%) hit a service whose team had already written an incident review.**
+
+## Three minutes, nothing to install
+
+The [browser sandbox](https://te-tee.github.io/Flashback/) runs the app's real engine and screens on Stagedoor, a
+fictional ticketing company, with an in-memory Jira, Jira Service Management and Confluence. Nothing leaves the page.
+
+| Time | Where | What to look for |
+|---|---|---|
+| 0:00 | **Start here** | Fault lines: GitLab.com's two years of change-caused incidents rise as a 3D city, blue where a review was already on file. **Explore it** opens the full view; drag to turn, select a plate. |
+| 0:30 | **TIX-61** | Blocked by the INC-19 lesson. The strip under the verdict rewinds the area's past: incidents, postmortems, the risk accepted last time. **Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**. |
+| 1:00 | **Pull request #42** | The same lesson fails the pipeline on the exact line. Change 3 to 6 and push: green. |
+| 1:20 | **It bites** | Fast-forward to Friday. The accepted load-test risk comes back; the incident suggests its cause. **Link as cause**, then grade the signed plan: **Did not work**. |
+| 2:00 | **Release Radar** | **Timeline → Play** (warnings before 4 of 5 incidents), **Outcomes**, **Sign-off** (Hold, publish to Confluence), **Accuracy** (demo, GitLab.com, Apache Flink, each beside chance and a naive baseline). |
+| 2:40 | **Check this install** | **Run the check**: the ten checks a judge would make by hand. **Check every screen**: axe-core on all 17 screens in light and dark, colour contrast included. |
+
+## On your own site (10 minutes)
+
+**You need** Jira, Jira Service Management and Confluence as a site admin; Rovo for the agent (a
+[Forge demo site](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/) has all of them).
+
+1. **Install** from the installation link in the README (Jira, then Confluence).
+2. **Load the demo:** Jira settings → Apps → Flashback → **Load demo scenario** (about a minute).
+3. **Check it:** **Run the check** at the top of the same page. Expect every required check to pass; AI drafting and
+   the CI gate are optional and say how to turn them on.
+4. **Try it:** the seven steps in [Test it as a judge](README.md#test-it-as-a-judge), starting on TIX-61.
+5. **Rovo:** Ask Rovo → **Flashback** → "Can TIX-61 ship?" **MCP:** the same ten actions as tools for your coding agent.
+6. **Pipeline:** admin page → CI gate token, then the step in [docs/CI.md](docs/CI.md) on Bitbucket Pipelines or
+   GitHub Actions.
+
+## The five criteria, and where each shows
+
+| Criterion | Where to look |
+|---|---|
+| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, admin page, Confluence byline, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 277 tests; `npm run e2e`: 32 steps of the judge's story plus axe on every screen. |
+| Design | Atlassian Design System tokens in light and dark; no automated accessibility issues (axe 4.14, WCAG 2.2 A and AA plus best practice) on 17 screens in either theme, checked in the judge's own browser. The panel leads with one reason and one button. Motion respects reduced-motion settings. |
+| Potential impact | Most outages start with a change (37% binary, 31% configuration in Google's postmortem analysis). The release manager gets one signed page per release; the developer gets the lesson in Jira and on the exact line of the pull request. |
+| Innovation | Replay as of each day, so accuracy can't peek ahead. Accepted risks become signed decision records with outcomes, and the incident that tests a plan grades it. Lessons written as checks travel from a postmortem to a line of code. |
+| Presentation | The sandbox tour, the [demo script](docs/DEMO_SCRIPT.md), this page and the README. |
+
+## Every number, and where it comes from
+
+| Claim | Number | Proof |
+|---|---|---|
+| GitLab.com incidents caused by a change that hit a service with a review on file (pre-registered) | **191 of 385 (49.6%)**, 95% interval 44.6 to 54.6% | [gitlab-result.md](docs/gitlab-result.md), [prereg-2.md](docs/prereg-2.md); recomputed by `test/gitlab-proof.test.js`; the 3D view's data by `test/gitlab-quakes.test.js` |
+| Can a lessons rule predict which GitLab.com change breaks? | **No-go:** 1.497× the naive baseline, bar 1.5× | same |
+| Do history checks predict Apache Flink regressions? (pre-registered) | **No-go:** 0.97× the base rate | [apache-result.md](docs/apache-result.md), [prereg.md](docs/prereg.md) |
+| Demo replay | Warned before 4 of 5 incidents a release caused | `test/proof-parity.test.js` |
+
+Flashback doesn't claim to predict which change breaks. It claims what the data supports: the lesson was usually already
+written down.
