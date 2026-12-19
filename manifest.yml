@@ -63,6 +63,11 @@ modules:
         - path: must
           type: number
           searchAlias: flashbackMustFix
+  llm:
+    # R33: Claude on Forge LLMs drafts an incident's lessons; validated against the facts, approved by a person
+    - key: flashback-llm
+      model:
+        - claude
   rovo:agent:
     - key: flashback-agent
       name: Flashback

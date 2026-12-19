@@ -760,3 +760,4 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 /* R31: the strongest reason leads; counts under it; folded review items */
 .head-counts { color: var(--subtle); font-weight: 600; margin-top: 2px; }
 .fold-more { width: 100%; margin-top: 4px; text-align: left; }
+.ai-note { margin: 4px 0; padding: 6px 8px; border-radius: 4px; background: var(--accent-bg); color: var(--text); }

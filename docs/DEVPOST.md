@@ -35,6 +35,9 @@ says this could break, and who accepted that risk?*
 - **A verdict on every change, with evidence.** Eight explicit checks over Jira, Jira Service Management and
   Confluence give Blocked, Ship with care or Ready. Every finding links the incident, postmortem, runbook or person it
   came from and says how it matched.
+- **Lessons drafted from the facts, then checked.** Claude through Forge LLMs drafts an incident's lessons from its
+  own facts and proposes a guard where the causing change set a value. Each line must quote the facts and each guard
+  must have stopped the cause, or it is dropped before anyone sees it. A person edits and approves.
 - **Lessons that check themselves.** A postmortem lesson can end with a guard (`seat_hold_minutes >= 5`). A dry run
   shows which past changes it would have flagged. After that, any change that sets a lower value is Blocked, with the
   lesson quoted and a one-click fix.
@@ -116,7 +119,7 @@ here is explain a deterministic verdict and draft lessons for a person to approv
 
 ## Built with
 
-Forge, Jira, Jira Service Management, Confluence, Rovo, MCP, Bitbucket Pipelines, GitHub Actions, React, Vite, Node.js
+Forge, Forge LLMs, Claude, Jira, Jira Service Management, Confluence, Rovo, MCP, Bitbucket Pipelines, GitHub Actions, React, Vite, Node.js
 
 ## Testing instructions (for the judges' field)
 

@@ -9,6 +9,7 @@ import { VERDICT_PROP, lozengeFromRecord } from './engine/glance.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons, lessonDryRun } from './lessons.js';
 import { ciStatus, ciCreateToken, ciRevoke } from './ci.js';
+import { draftLessonsAi, aiStatus } from './ai.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -45,6 +46,8 @@ resolver.define('causeSuggestions', safe(async () => causeSuggestions()));
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
 resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
+resolver.define('aiStatus', safe(async () => aiStatus()));
+resolver.define('draftLessonsAi', safe(async (req) => draftLessonsAi(issueKeyOf(req))));
 resolver.define('lessonDryRun', safe(async (req) => lessonDryRun(issueKeyOf(req), req.payload?.items)));
 resolver.define('saveLessons', safe(async (req) => saveLessons(issueKeyOf(req), req.payload?.items, req.context.accountId)));
 resolver.define('getLedger', safe(async (req) => getLedger(req.payload?.issueKey ? assertIssueKey(req.payload.issueKey) : issueKeyOf(req))));

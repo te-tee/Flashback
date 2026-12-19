@@ -52,6 +52,8 @@ demo). Done in R30.
 | R25 | Sandbox with a project sidebar, floating tour, light and dark toggle, and pull request, Rovo and Claude Code views on the real engine | Builds; not yet checked by eye |
 | R27 | SECURITY.md, signing status on the admin page, prompt-injection tests and agent instruction | `test/injection.test.js` |
 | R29 | Background re-check on issue create and edit keeps `flashbackVerdict` current | `test/autocheck.test.js` |
+| R33 | Draft lessons with AI: Claude on Forge LLMs, validated against the incident's facts, guards only on a setting the cause set; sandbox stand-in labelled | `test/aiLessons.test.js`, e2e |
+| R31 | The panel leads with the strongest reason; review items past the third card fold | `test/panel.test.js`, e2e |
 | R30 | CI gate: web trigger, hashed token, project limit, `ci/flashback-check.sh`, Bitbucket Code Insights and GitHub annotations | `test/ci.test.js`, `test/ciauth.test.js`, and a local pipeline run against `scripts/ci-mock-server.mjs` |
 
 ## Still to do before the deadline, in order

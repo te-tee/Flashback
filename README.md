@@ -7,7 +7,7 @@ last time and what happened next, and it stops the change, in Jira and in the pu
 your team wrote after an incident.
 
 Built on Atlassian Forge for **Codegeist 2026, Apps for Software Teams**. Runs on Atlassian: no egress, no outside
-backend, no outside AI. Rules decide, Rovo explains.
+backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts and explains.
 
 | | |
 |---|---|
@@ -67,8 +67,11 @@ they signed, the fix that was on the table. Every decision record carries its ou
 nearby**, **Held up** or **Watching** ("until 7 Jan: booking broke 5 to 7 days after past ships").
 
 ### 4. Lessons that check themselves, in Jira and in the pull request
-Write the lessons once, on the incident. End one with `guard: key >= number` (also `needs label X`, `needs subtask
-/text/`), and a dry run shows which past changes it would have flagged. From then on:
+Write the lessons once, on the incident, or press **Draft from the facts with AI**: Claude on Forge LLMs drafts them
+from the incident's own facts and proposes a checkable rule where the causing change set a value. Every draft is checked
+before you see it (each line must quote the facts; a rule must be on a setting the cause set, and must have stopped it).
+End a lesson with `guard: key >= number` (also `needs label X`, `needs subtask /text/`), and a dry run shows which past
+changes it would have flagged. You approve; from then on:
 
 - **Jira:** any change that sets a lower value is Blocked, with the lesson quoted and a one-click fix.
 - **Bitbucket Pipelines and GitHub Actions:** the [CI gate](docs/CI.md) fails the build when the diff breaks a lesson,
