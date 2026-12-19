@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import { releaseGate } from './engine/gate.js';
-import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause, causeSuggestions } from './service.js';
+import { runCheck, publicResult, fixFinding, acknowledgeFinding, markBuiltIn, markReleased, getLedger, assertIssueKey, linkCause, causeSuggestions, reviewPlan } from './service.js';
 import { runNextStep, seedStatus } from './seed/seed.js';
 import { getConfig } from './store.js';
 import { radarChanges, radarLedger, radarReplay, pageTextAt } from './radar.js';
@@ -44,6 +44,7 @@ resolver.define('fixFinding', safe(async (req) => fixFinding(issueKeyOf(req), St
 resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(issueKeyOf(req), String(req.payload.findingId), req.payload.reason, req.context.accountId, { premortem: req.payload.premortem ?? null, planFor: req.payload.planFor ?? null, plan: req.payload.plan ?? null })));
 resolver.define('causeSuggestions', safe(async () => causeSuggestions()));
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
+resolver.define('reviewPlan', safe(async (req) => reviewPlan(issueKeyOf(req), req.payload?.changeKey, req.payload?.findingId, req.payload?.result, req.payload?.note, req.context.accountId)));
 resolver.define('markBuiltIn', safe(async (req) => markBuiltIn(issueKeyOf(req), String(req.payload.findingId), req.payload.changeKey, req.payload.items, req.context.accountId)));
 resolver.define('markReleased', safe(async (req) => markReleased(issueKeyOf(req), req.context.accountId)));
 resolver.define('aiStatus', safe(async () => aiStatus()));

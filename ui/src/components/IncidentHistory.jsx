@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { PLAN_RESULTS } from '../../../src/engine/planReview.js';
 import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
 import { laterText } from '../receipts.js';
@@ -54,7 +55,48 @@ function BiteStamp({ h, incident }) {
   );
 }
 
-export default function IncidentHistory({ items, radarPathFor = () => null, incident = null, fresh = null }) {
+/**
+ * R41: the decision that let this change ship, read first: who accepted which risk, the plan they signed, and one
+ * question for the people handling the incident: did the plan work? The answer grades the plan, never the person.
+ */
+function PlanReview({ h, p, incident, onReview, busy }) {
+  const [note, setNote] = useState('');
+  const r = p.review;
+  const key = `${h.key}:${p.findingId}`;
+  return (
+    <div className="decision">
+      <p className="decision-head small">
+        <span className="decision-k">The decision that let it ship</span>
+        <span className="tl-date">{fmtDate(p.at)}</span>
+      </p>
+      <p className="decision-who">
+        <strong>{p.byName ?? 'Someone'}</strong> accepted “{p.title}”{p.planFor ? ` and signed a plan in case ${p.planFor} happened again:` : ' with this plan:'}
+      </p>
+      <blockquote className="decision-plan">“{p.plan}”</blockquote>
+      {r ? (
+        <p className={`plan-result plan-${PLAN_RESULTS[r.result].tone}`} role="status">
+          <strong>{PLAN_RESULTS[r.result].label}</strong>
+          <span className="small"> · reviewed by {r.byName ?? 'someone'} on {fmtDate(r.at)}{r.incidentKey ? ` after ${r.incidentKey}` : ''}</span>
+          {r.note && <span className="block small">“{r.note}”</span>}
+        </p>
+      ) : onReview && incident?.key ? (
+        <div className="plan-ask" role="group" aria-label={`Did the plan work when ${incident.key} happened?`}>
+          <p className="plan-ask-q"><strong>Did this plan work when {incident.key} happened?</strong> <span className="small muted">It grades the plan, not the person, and teaches the next pre-mortem.</span></p>
+          <input className="plan-note" value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="What happened? (optional) e.g. The alert fired 20 minutes late" aria-label="What happened (optional)" />
+          <div className="plan-ask-btns">
+            {Object.entries(PLAN_RESULTS).map(([id, v]) => (
+              <button key={id} className={`btn ${id === 'worked' ? 'btn-ok' : id === 'failed' ? 'btn-bad' : 'btn-subtle'}`} disabled={!!busy} onClick={() => onReview({ changeKey: h.key, findingId: p.findingId, result: id, note })}>
+                {busy === key ? 'Saving…' : v.short}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function IncidentHistory({ items, radarPathFor = () => null, incident = null, fresh = null, onReviewPlan = null, busy = null }) {
   const ref = useRef(null);
   // R13b moment 5, last part: the cause was just linked here: its record unfolds top to bottom, then the stamp presses
   useLayoutEffect(() => {
@@ -75,6 +117,9 @@ export default function IncidentHistory({ items, radarPathFor = () => null, inci
             {h.summary && <span className="muted"> {h.summary}</span>}
           </div>
           <BiteStamp h={h} incident={incident} />
+          {(h.plans ?? []).map((p) => (
+            <PlanReview key={p.findingId} h={h} p={p} incident={incident} onReview={onReviewPlan} busy={busy} />
+          ))}
           <ReceiptHead r={h.receipt} timelinePath={radarPathFor(h.key)} />
           <ol className="timeline">
             <li>

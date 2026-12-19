@@ -18,6 +18,7 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.crypto = globalThis.
 w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 w.Element.prototype.scrollIntoView = function () {};
 w.scrollTo = () => {};
+w.CSS = w.CSS ?? { escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) };
 w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 w.Element.prototype.animate = function () { return { finished: Promise.resolve(), cancel() {}, onfinish: null }; };
 w.eval(fs.readFileSync(out, 'utf8'));
@@ -33,6 +34,8 @@ const check = (name, ok, detail = '') => { results.push([name, !!ok]); console.l
 const go = async (h) => { w.location.hash = h; await sleep(600); };
 (async () => {
   await sleep(1500);
+  // R40: the tour sits in the issue's own column, never on top of the panel
+  check('tour sits beside the panel, not over it', !!w.document.querySelector('.sb-issue-main .sb-tour') && !w.document.querySelector('.sb-panel .sb-tour'));
   const t = text();
   check('panel leads with the broken lesson', /breaks the lesson from INC-19/.test(t));
   check('counts under the lead', /2 blockers before this can ship, 3 to review/.test(t));
@@ -51,6 +54,16 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('bite step offers a fast-forward', text().includes('Fast-forward to Friday'));
   click('Fast-forward to Friday'); await sleep(2500);
   check('the bite follows the accepted load-test risk', /Seat map froze under Friday’s on-sale load/.test(w.document.querySelector('h1')?.textContent ?? ''), w.document.querySelector('h1')?.textContent);
+  // R41: link the cause, then grade the signed plan from the incident
+  click('Link as cause'); await sleep(2500);
+  check('the incident shows the decision and its signed plan', /The decision that let it ship/.test(text()) && /signed a plan in case INC-17 happened again/.test(text()));
+  const note = w.document.querySelector('.plan-note');
+  setter.call(note, 'The seat-map alert only watches errors; the map froze without errors.'); note.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await sleep(100); click('Did not work'); await sleep(800);
+  check('the plan review is recorded on the decision', /Plan did not work/.test(text()) && /reviewed by You \(sandbox\)/.test(text()));
+  check('the tour moves on to writing the lesson here', /Step 4 of 5 · Write a lesson/.test(text()));
+  click('Draft from the facts with AI'); await sleep(800);
+  check('the AI draft learns from the failed plan', /pre-mortem plan for booking must say how it notices a failure that raises no error/.test(w.document.querySelector('textarea')?.value ?? ''));
   await go('#/rovo'); click('Can TIX-61 ship'); await sleep(300);
   check('Rovo answers with the verdict', /(Blocked|Ship with care|Ready to ship): /.test(text()));
   click('Who accepted risks'); await sleep(300);
@@ -66,6 +79,10 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('Release Radar timeline renders', /Your incident history, replayed/.test(text()));
   click('Accuracy'); await sleep(800); click('GitLab.com (real)'); await sleep(300);
   check('Accuracy shows the GitLab.com study', /191 of 385/.test(text()));
+  await go('#/radar'); await sleep(800); click('Outcomes'); await sleep(500);
+  check('Outcomes counts the tested plan', /1 signed plan tested by a real incident: 1 did not/.test(text()));
+  w.location.hash = ''; await sleep(600);
+  check('an empty address opens the welcome screen', /Flashback makes the next change read it/.test(text()) && /49.6%/.test(text()));
   check('no React or runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   process.exit(results.every(([, ok]) => ok) ? 0 : 1);
 })().catch((e) => { console.log('FAIL', e.message, errors.slice(0, 5)); process.exit(1); });

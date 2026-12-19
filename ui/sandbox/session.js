@@ -65,10 +65,19 @@ export const session = {
     const lesson = r.findings.find((f) => f.checkId === 'lessons-learned' && f.instance === 'INC-17' && f.canAcknowledge && !f.acknowledged)
       ?? r.findings.find((f) => f.canAcknowledge && !f.acknowledged);
     if (lesson && !(r.acceptedRisks ?? []).length) {
-      resolvers.acknowledgeFinding({ issueKey: key, findingId: lesson.id, reason: 'No time for a load test before Friday’s on-sale.', premortem: 'Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.' });
+      // same payload the panel sends for a pre-mortem: the plan is signed with the incident it guards against
+      const plan = 'Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.';
+      const planFor = lesson.instance ?? null;
+      resolvers.acknowledgeFinding({ issueKey: key, findingId: lesson.id, reason: planFor ? `Plan if ${planFor} happens again: ${plan}` : 'No time for a load test before Friday’s on-sale.', ...(planFor ? { planFor, plan } : { premortem: plan }) });
     }
     if (!world.issues.get(key)?.done) resolvers.markReleased({ issueKey: key });
     changeListeners.forEach((fn) => fn());
+  },
+  /** R41: the tour's bite step is done once the plan on the causing change has been reviewed from the incident. */
+  planReviewed() {
+    const b = this.bite();
+    if (!b?.linked) return false;
+    return runCheck(world, b.key).history?.some((h) => h.plans?.some((p) => p.review)) ?? false;
   },
   simulate() {
     return resolvers.simulateIncident({ fromKey: 'TIX-61' }).key;

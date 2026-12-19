@@ -138,6 +138,8 @@ export function draftMaterial({ incident, description, comments = [], area, caus
       releasedWith: c.release?.verdict ?? null,
       acceptedRisks: (c.accepted ?? []).map((a) => ({ risk: a.title, reason: a.reason, acceptedBy: a.byName })),
       fixedBeforeRelease: (c.fixed ?? []).map((f) => f.title),
+      // R41: signed plans this incident tested, and how they did (only reviewed ones: an unreviewed plan proves nothing)
+      planReviews: (c.plans ?? []).filter((p) => p.review).map((p) => ({ plan: p.plan, result: p.review.result, whatHappened: p.review.note ?? null })),
     })),
     lessonsAlreadyWritten: existingLessons,
     howToDraft:
