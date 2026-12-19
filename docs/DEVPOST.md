@@ -5,7 +5,7 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
 - **Project name:** Flashback
 - **Tagline:** Remembers every risk your team accepted, and tells you when it bites: in Jira, Rovo and the pull request.
 - **Category:** Apps for Software Teams
-- **Bonus prizes:** Best Agents (`rovo:agent` with nine `action` modules), Best app with Atlassian MCP (`rovo:mcp` with
+- **Bonus prizes:** Best Agents (`rovo:agent` with nine `action` modules and three reusable `rovo:skill` modules), Best app with Atlassian MCP (`rovo:mcp` with
   the same nine tools, plus a SKILL.md for Claude Code). Add Best Marketplace published app only if the listing was
   submitted (review ticket link).
 - **Cover image:** `docs/media/cover-light.png`. Gallery: the screenshots in `docs/media/` in this order: panel
@@ -79,7 +79,8 @@ so anyone can try it without a site.
 ## How it meets the requirements
 
 - Built on Forge, integrating Jira, Jira Service Management (incidents), Confluence (postmortems, runbooks, byline) and Rovo.
-- Rovo: `rovo:agent` "Flashback" with nine `action` modules (check-change, check-diff, explain-finding,
+- Rovo: three `rovo:skill` modules any agent can use (`release-signoff`, `lessons-after-incident`,
+  `flashback-precheck`), and `rovo:agent` "Flashback" with nine `action` modules (check-change, check-diff, explain-finding,
   replay-incident, acknowledge-finding, mark-built-in, draft-lessons, save-lessons, evaluate-project). Changes are made
   only after the user gives their own reason.
 - MCP: `rovo:mcp` exposes the same nine tools to MCP clients; `skills/flashback-precheck/SKILL.md` makes Claude Code

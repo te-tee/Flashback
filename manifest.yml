@@ -89,6 +89,31 @@ modules:
         - draft-lessons
         - save-lessons
         - evaluate-project
+  rovo:skill:
+    # reusable by any Rovo agent, and paired with the MCP tools for coding agents
+    - key: release-signoff
+      source:
+        dir: skills/release-signoff
+      dependencies:
+        tools:
+          - check-change
+          - explain-finding
+          - acknowledge-finding
+    - key: lessons-after-incident
+      source:
+        dir: skills/lessons-after-incident
+      dependencies:
+        tools:
+          - draft-lessons
+          - save-lessons
+          - mark-built-in
+    - key: flashback-precheck
+      source:
+        dir: skills/flashback-precheck
+      dependencies:
+        tools:
+          - check-diff
+          - check-change
   rovo:mcp:
     - key: flashback-mcp
       name: Flashback
