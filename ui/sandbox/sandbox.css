@@ -216,3 +216,12 @@ body { background: var(--surface); }
 .sb-welcome-go .btn { text-decoration: none; }
 .btn-lg { padding: 10px 18px; font-size: 15px; border-radius: 6px; }
 .sb-main a.btn-subtle { color: var(--text); }
+
+.sb-bite-plan { max-width: 640px; margin: -20px auto 40px; padding: 0 22px; }
+.sb-bite-k { text-transform: uppercase; letter-spacing: .04em; font-weight: 600; color: var(--muted, #626f86); margin: 0 0 8px; }
+.sb-bite-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.45; }
+.sb-bite-steps strong { display: block; }
+
+.rovo-actions { margin: 16px 0; padding: 10px 14px; border: 1px solid var(--border, #dcdfe4); border-radius: 8px; }
+.rovo-actions summary { cursor: pointer; font-weight: 600; }
+.rovo-actions ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 4px; }

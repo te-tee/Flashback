@@ -86,7 +86,7 @@ function PlanReview({ h, p, incident, onReview, busy }) {
           <div className="plan-ask-btns">
             {Object.entries(PLAN_RESULTS).map(([id, v]) => (
               <button key={id} className={`btn ${id === 'worked' ? 'btn-ok' : id === 'failed' ? 'btn-bad' : 'btn-subtle'}`} disabled={!!busy} onClick={() => onReview({ changeKey: h.key, findingId: p.findingId, result: id, note })}>
-                {busy === key ? 'Saving…' : v.short}
+                {busy === `${key}:${id}` ? 'Saving…' : v.short}
               </button>
             ))}
           </div>

@@ -263,7 +263,7 @@ export default function Panel({ context }) {
       });
     // R41: grade the signed plan of a decision record on the linked cause
     const onReviewPlan = ({ changeKey, findingId, result: verdict, note }) =>
-      act(`${changeKey}:${findingId}`, async () => {
+      act(`${changeKey}:${findingId}:${verdict}`, async () => {
         const { reviewed, ...r } = await call('reviewPlan', { changeKey, findingId, result: verdict, note });
         setResult(r);
         say({ tone: 'success', text: `✓ ${reviewed}. Signed on ${changeKey}'s record; the Outcomes tab now shows it, and the next pre-mortem in ${r.lessons?.area ?? 'this area'} can learn from it.` });

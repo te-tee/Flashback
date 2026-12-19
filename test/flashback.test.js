@@ -126,3 +126,16 @@ test('familyTree: a change released before the incident never counts as learning
   assert.equal(familyTree({ events: [] }).families.length, 0);
   assert.equal(familyTree(null).loops, 0);
 });
+
+test('familyTree: a lesson saved for the incident shows even before a later change quotes it', () => {
+  const t = {
+    events: [
+      { type: 'ship', key: 'TIX-1', at: d(1), summary: 'a', learnedFrom: [] },
+      { type: 'incident', key: 'INC-9', at: d(2), area: 'mail', causedBy: 'TIX-1' },
+    ],
+    knowledge: { mail: { lessons: [{ incidentKey: 'INC-9', text: 'Alert on queue age, not only errors.', written: true, at: d(3) }] } },
+  };
+  const [f] = familyTree(t).families;
+  assert.equal(f.lesson.text, 'Alert on queue age, not only errors.');
+  assert.equal(familyTree(t).lessonsUsed, 1);
+});

@@ -102,7 +102,7 @@ function Changes({ state, onRetry }) {
   );
 }
 
-const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', builtin: 'Built in', integrity: 'Tampered' };
+const KIND = { ack: 'Decision record', fix: 'Fixed', release: 'Released', lessons: 'Lessons', builtin: 'Built in', 'plan-review': 'Plan reviewed', integrity: 'Tampered' };
 const RELEASED_AS = { ready: 'Ready', care: 'Ship with care', blocked: 'Blocked' };
 const INTEGRITY = { tampered: 'Changed outside Flashback', unsigned: 'Unsigned' };
 
