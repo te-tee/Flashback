@@ -6,6 +6,7 @@ import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
 import { A11yCheck, A11yProgress } from './A11yCheck.jsx';
+import Dashboard from './Dashboard.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
 import './sandbox.css';
@@ -111,6 +112,7 @@ function parse(hash) {
   if (hash === '#/radar') return { view: 'radar' };
   if (hash === '#/a11y' || hash === '#/admin') return { view: 'a11y' };
   if (hash === '#/radar/gitlab') return { view: 'radar', initial: { tab: 'accuracy', data: 'gitlab' } };
+  if (hash === '#/dashboard') return { view: 'dashboard' };
   if (hash === '#/pr') return { view: 'pr' };
   if (hash === '#/rovo') return { view: 'rovo' };
   if (hash === '#/agent') return { view: 'agent' };
@@ -358,6 +360,7 @@ const NAV = [
     { href: '#/browse/TIX-63', label: 'TIX-63 Gate number on tickets', icon: '◆', is: (r) => r.key === 'TIX-63' },
     { href: '#/browse/TIX-62', label: 'TIX-62 Button text', icon: '◆', is: (r) => r.key === 'TIX-62' },
     { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
+    { href: '#/dashboard', label: 'Dashboard gadget', icon: '▦', is: (r) => r.view === 'dashboard' },
   ] },
   { group: 'Stagedoor Service Desk', items: [
     { href: '#/browse/CHG-12', label: 'CHG-12 Change request', icon: '⇄', is: (r) => r.key === 'CHG-12' },
@@ -420,7 +423,7 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility', dashboard: 'Dashboard gadget' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
@@ -436,6 +439,7 @@ function Shell() {
       </section>
     ) :
     route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial ? 'gitlab' : 'radar'} initial={route.initial} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
+    route.view === 'dashboard' ? <Dashboard /> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :
     route.view === 'agent' ? <Agent /> :

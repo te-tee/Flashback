@@ -235,3 +235,11 @@ body { background: var(--surface); }
 .sb-a11y-run { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; padding: 8px 14px; border-radius: 6px; background: var(--ds-background-neutral-bold, #44546f); color: var(--ds-text-inverse, #fff); font-size: 13px; box-shadow: 0 4px 12px rgba(9, 30, 66, 0.25); }
 
 .sb-admin .site-check + .site-check { margin-top: 16px; }
+
+/* R50 sandbox dashboard */
+.sb-dashboard { min-width: 0; padding: 4px 0 24px; }
+.sb-gadget-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 12px; align-items: start; }
+@media (max-width: 900px) { .sb-gadget-grid { grid-template-columns: 1fr; } }
+.sb-gadget { border: 1px solid var(--border); border-radius: 8px; background: var(--raised); padding: 12px; min-width: 0; }
+.sb-gadget-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sb-gadget-head h2 { margin: 0; font-size: 14px; font-weight: 650; }

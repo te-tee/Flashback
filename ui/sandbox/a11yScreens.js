@@ -17,6 +17,7 @@ export const A11Y_SCREENS = [
   { name: 'Release Radar outcomes', hash: '#/radar', tab: 'Outcomes' },
   { name: 'Release sign-off', hash: '#/radar', tab: 'Sign-off' },
   { name: 'Fault lines (GitLab.com)', hash: '#/radar/gitlab' },
+  { name: 'Dashboard gadget', hash: '#/dashboard' },
   { name: 'Check accessibility', hash: '#/a11y' },
 ];
 

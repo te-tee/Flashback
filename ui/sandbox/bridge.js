@@ -25,6 +25,8 @@ export const view = {
   theme: { enable: async () => {} },
   getContext: async () => ({ extension: { type: 'jira:issuePanel', issue: { key: session.issueKey } } }),
   refresh: async () => session.changed(),
+  // R50 the dashboard gadget's Save: the sandbox dashboard listens for it (Jira stores the configuration instead)
+  submit: async (config) => { window.dispatchEvent(new CustomEvent('sb-gadget-submit', { detail: config })); return true; },
 };
 export const router = { navigate: (p) => go(p), open: (p) => go(p) };
 export const events = { on: async () => ({ unsubscribe() {} }) };

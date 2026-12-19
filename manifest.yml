@@ -33,6 +33,17 @@ modules:
       # blank: no Jira page chrome around the iframe, so the page has one scroller (ours). With native, Jira's header
       # pushed the fixed-height iframe past the viewport: two nested scrollers, scrolling "stuck halfway".
       layout: blank
+  # R50: the release sign-off for one project on a Jira dashboard, where leads already look
+  jira:dashboardGadget:
+    - key: flashback-gadget
+      title: Flashback release sign-off
+      description: Whether a project's open changes can go out, from the team's past incidents, lessons and accepted risks, and the fewest steps to Go.
+      thumbnail: https://raw.githubusercontent.com/te-tee/Flashback/main/icons/flashback.svg
+      resource: ui
+      resolver:
+        function: resolver
+      edit:
+        resource: ui
   confluence:contentBylineItem:
     - key: flashback-byline
       resource: ui

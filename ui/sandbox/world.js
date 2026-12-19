@@ -447,6 +447,7 @@ export function createResolvers(world) {
   const r = {
     getCheck: ({ issueKey }) => pub(runCheck(world, issueKey)),
     linkedCode: ({ issueKey }) => linkedCodeOf(world, issueKey),
+    gadgetProjects: () => [{ key: 'TIX', name: 'Stagedoor Ticketing' }],
     fixFinding: ({ issueKey, findingId }) => {
       const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');

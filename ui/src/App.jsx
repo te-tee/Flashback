@@ -4,6 +4,7 @@ import Admin from './views/Admin.jsx';
 import Radar from './views/Radar.jsx';
 import Byline from './views/Byline.jsx';
 import Glance from './views/Glance.jsx';
+import Gadget from './views/Gadget.jsx';
 
 // One bundle, several Forge modules: pick the view from the module type.
 export default function App({ context }) {
@@ -12,5 +13,6 @@ export default function App({ context }) {
   if (type === 'jira:projectPage') return <Radar context={context} />;
   if (type === 'confluence:contentBylineItem') return <Byline context={context} />;
   if (type === 'jira:issueContext') return <Glance context={context} />;
+  if (type === 'jira:dashboardGadget') return <Gadget context={context} />;
   return <Panel context={context} />;
 }
