@@ -37,7 +37,9 @@ export function basisChange(recorded, f) {
   const was = new Set(recorded);
   const now = basisOf(f);
   // a lessons count that grew reads as new lessons; one that dropped is not new
-  const added = now.filter((x) => !was.has(x) && !(x.startsWith('lessons:') && shrank(recorded, x)));
+  let added = now.filter((x) => !was.has(x) && !(x.startsWith('lessons:') && shrank(recorded, x)));
+  // new lessons arrive with the page that holds them: name the lessons once, not the page again
+  if (added.some((x) => x.startsWith('lessons:'))) added = added.filter((x) => !x.startsWith('page:'));
   return added.length ? { added: added.map((x) => label(f, x)) } : null;
 }
 

@@ -37,7 +37,7 @@ export function shipState(code, { verdict, blockers = 0, now = Date.now() } = {}
   let tone = 'neutral';
   if (production) {
     stage = 'in-production';
-    line = `In ${production.environment || 'production'}, deployed ${ago(production.at)}`;
+    line = `Deployed to ${production.environment || 'production'} ${ago(production.at)}`;
     if (verdict === 'blocked') {
       warning = `Already in ${production.environment || 'production'} with ${blockers || 'open'} blocker${blockers === 1 ? '' : 's'}. The check came after the deploy: roll back, or fix forward on this change.`;
       tone = 'negative';

@@ -17,7 +17,7 @@ test('shipState: a blocked change already in production leads with the warning',
   const s = shipState({ pullRequests: [{ status: 'merged', title: 'x' }], deployments: [dep('staging', 30), dep('production', 2)] }, { verdict: 'blocked', blockers: 1, now: NOW });
   assert.equal(s.stage, 'in-production');
   assert.equal(s.tone, 'negative');
-  assert.equal(s.line, '1 pull request (1 merged) · In Production, deployed 2 hours ago');
+  assert.equal(s.line, '1 pull request (1 merged) · Deployed to Production 2 hours ago');
   assert.match(s.warning, /^Already in Production with 1 blocker\. The check came after the deploy/);
 });
 

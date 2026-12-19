@@ -47,5 +47,5 @@ test('sandbox R47: accept INC-21 on TIX-61, then write its lessons: the acceptan
   const carried = after.findings.find((x) => x.staleAck);
   assert.ok(carried, 'the new lessons finding shows the old acceptance');
   assert.equal(carried.acknowledged, null);
-  assert.match(carried.staleAck.sentence, /You \(sandbox\) accepted this on .* New since then: the lesson written for INC-21/);
+  assert.match(carried.staleAck.sentence, /You \(sandbox\) accepted this on .* New since then: the lesson written for INC-21\. The acceptance/);
 });
