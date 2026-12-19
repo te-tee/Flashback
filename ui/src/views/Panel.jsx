@@ -5,6 +5,7 @@ import BlastMap from '../components/BlastMap.jsx';
 import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
+import MemoryStrip from '../components/MemoryStrip.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
@@ -367,6 +368,8 @@ export default function Panel({ context }) {
           <button className="link small" onClick={() => setShowMap((v) => !v)}>{showMap ? 'Hide map' : 'Show map'}</button>
         </div>
       </header>
+
+      <MemoryStrip map={result.map} receipt={result.pastReceipt} />
 
       <IncidentHistory items={result.history} />
 

@@ -4,6 +4,7 @@ import { apacheClaim, pctText, proofLine, timesText } from '../../../src/engine/
 import { CHECK_META } from '../../../src/engine/checks.js';
 import flink from '../proof/flink.json';
 import gitlab from '../proof/gitlab.json';
+import FaultLines from './FaultLines.jsx';
 
 // R15 proof view: every score next to the base rate and the naive baseline, for demo data and for real Apache Flink
 // history. Same table for both (engine/proof.js gives both the same shape), so nothing is presented differently.
@@ -104,6 +105,7 @@ export function GitLabProof() {
         {a.k} of {a.n} incidents caused by a change ({pct(a.share)}, 95% interval {pct(a.ci95[0])} to {pct(a.ci95[1])}) hit a service whose team had already
         written an incident review.
       </p>
+      <FaultLines />
       <p className="small">
         The warning was on file before about half of them. Other incidents look the same ({pct(b.share)}), and only {gitlab.q1.servicesWithReview.k} of{' '}
         {gitlab.q1.servicesWithReview.n} services ever had a review: the reviews are concentrated where incidents keep happening. Flashback’s job is to put

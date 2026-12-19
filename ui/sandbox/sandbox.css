@@ -15,6 +15,7 @@
     --ds-border-danger: #e2483d; --ds-border-warning: #c25100; --ds-border-success: #2abb7f; --ds-border-discovery: #8f7ee7;
     --ds-background-discovery-bold: #8f7ee7; --ds-text-warning-inverse: #1d2125;
     --ds-border-input: #738496; --ds-background-input: #22272b;
+    --ds-background-accent-gray-subtler: #454f59;
     --ds-shadow-raised: 0 1px 1px #03040480, 0 0 1px #03040480;
     --ds-shadow-overlay: 0 0 0 1px #39424a, 0 8px 12px #0304045c, 0 0 1px 1px #03040480;
     color-scheme: dark;
@@ -197,7 +198,7 @@ body { background: var(--surface); }
 .term-bad { color: #fd9891; }
 
 /* ---- R40 welcome: the first screen, before any Jira chrome ---- */
-.sb-welcome { max-width: 980px; padding: 28px 4px 24px; display: flex; flex-direction: column; gap: 18px; }
+.sb-welcome { max-width: 1180px; padding: 28px 4px 24px; display: flex; flex-direction: column; gap: 18px; }
 .sb-welcome-k { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .sb-welcome-h { margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.18; font-weight: 700; letter-spacing: -0.02em; }
 .sb-welcome-sub { margin: 0; font-size: 16px; line-height: 24px; color: var(--subtle); max-width: 72ch; }
@@ -225,3 +226,7 @@ body { background: var(--surface); }
 .rovo-actions { margin: 16px 0; padding: 10px 14px; border: 1px solid var(--border, #dcdfe4); border-radius: 8px; }
 .rovo-actions summary { cursor: pointer; font-weight: 600; }
 .rovo-actions ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 4px; }
+.sb-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.sb-hero-viz { display: flex; flex-direction: column; gap: 6px; }
+.sb-hero-cap { margin: 0; }
+@media (max-width: 980px) { .sb-hero { grid-template-columns: 1fr; } }

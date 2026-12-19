@@ -62,6 +62,44 @@ const textOf = (i) =>
   `${i.title}\n${i.excerpt}`.replace(/https?:\/\/\S+/g, ' ').replace(/~"[^"]*"/g, ' ').replace(/~[\w:-]+/g, ' ');
 const rawTerms = (i) => new Set([...keywords(textOf(i))].filter((w) => !/^\d+$/.test(w)));
 
+// ---- R43: the incidents behind Q1, for the Fault lines view ---------------------------------------------------------
+
+/**
+ * Q1's population A one incident at a time, with the earliest incident review on file in one of its services before it
+ * happened (the same test as Q1: an earlier review that shares a service). Feeds ui/src/proof/gitlab-quakes.json.
+ */
+export function q1Detail(data) {
+  const incidents = data.incidents.map((i) => ({ ...i, at: t(i.created_at), services: ownServices(i) }));
+  const byIid = new Map(incidents.map((i) => [i.iid, i]));
+  const reviews = data.reviews
+    .map((r) => {
+      let services = ownServices(r);
+      if (!services.size) for (const n of r.refs) for (const [k, v] of byIid.get(n)?.services ?? []) services.set(k, v);
+      return { ...r, at: t(r.created_at), services };
+    })
+    .sort((a, b) => a.at - b.at || a.iid - b.iid);
+  const changeCaused = (i) => i.labels.some((l) => CHANGE_RC.has(l));
+  const A = incidents.filter((i) => inWindow(i) && i.services.size && changeCaused(i)).sort((a, b) => a.at - b.at || a.iid - b.iid);
+  const rows = A.map((i) => {
+    const prior = reviews.filter((r) => r.at < i.at && [...r.services.keys()].some((k) => i.services.has(k)));
+    const latest = prior[prior.length - 1] ?? null;
+    return {
+      iid: i.iid,
+      at: i.created_at,
+      services: [...i.services.keys()].sort(),
+      names: [...i.services.values()],
+      severe: i.labels.some((l) => SEVERE.has(l)),
+      reviewOnFile: latest ? latest.iid : null,
+      reviewsOnFile: prior.length,
+    };
+  });
+  const used = new Set(rows.flatMap((r) => r.services));
+  return {
+    rows,
+    reviews: reviews.filter((r) => r.at < WINDOW_TO && [...r.services.keys()].some((k) => used.has(k))).map((r) => ({ iid: r.iid, at: r.created_at, services: [...r.services.keys()].sort() })),
+  };
+}
+
 // ---- evaluation ----------------------------------------------------------------------------------------------------
 
 export function evaluate(data) {

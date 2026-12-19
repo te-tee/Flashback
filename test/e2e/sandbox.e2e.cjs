@@ -37,6 +37,7 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   // R40: the tour sits in the issue's own column, never on top of the panel
   check('tour sits beside the panel, not over it', !!w.document.querySelector('.sb-issue-main .sb-tour') && !w.document.querySelector('.sb-panel .sb-tour'));
   const t = text();
+  check('the memory strip shows the area’s past under the verdict', /booking: \d+ incidents in \d+ days/.test(text()) && w.document.querySelectorAll('.mstrip-mark').length >= 4);
   check('panel leads with the broken lesson', /breaks the lesson from INC-19/.test(t));
   check('counts under the lead', /2 blockers before this can ship, 3 to review/.test(t));
   check('review items past the third fold', /more things? the team knows/.test(t));
@@ -93,6 +94,8 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('publishing the sign-off previews the Confluence page', /Release sign-off: TIX, all open changes/.test(text()));
   w.location.hash = ''; await sleep(600);
   check('an empty address opens the welcome screen', /Flashback makes the next change read it/.test(text()) && /49.6%/.test(text()));
+  await sleep(400);
+  check('Fault lines starts, or shows the same numbers where a canvas can’t be drawn', !!w.document.querySelector('.fl canvas') || /Woodhouse/.test(text()));
   check('no React or runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   process.exit(results.every(([, ok]) => ok) ? 0 : 1);
 })().catch((e) => { console.log('FAIL', e.message, errors.slice(0, 5)); process.exit(1); });

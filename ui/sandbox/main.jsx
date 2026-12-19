@@ -4,6 +4,7 @@ import Panel from '../src/views/Panel.jsx';
 import Radar from '../src/views/Radar.jsx';
 import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
+import FaultLines from '../src/components/FaultLines.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
 import './sandbox.css';
@@ -107,6 +108,7 @@ function parse(hash) {
   const m = hash.match(/^#\/browse\/([A-Z][A-Z0-9]*-\d+)$/);
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
   if (hash === '#/radar') return { view: 'radar' };
+  if (hash === '#/radar/gitlab') return { view: 'radar', initial: { tab: 'accuracy', data: 'gitlab' } };
   if (hash === '#/pr') return { view: 'pr' };
   if (hash === '#/rovo') return { view: 'rovo' };
   if (hash === '#/agent') return { view: 'agent' };
@@ -287,13 +289,21 @@ function Tour({ route, open, setOpen, docked }) {
 function Welcome({ onStart }) {
   return (
     <section className="sb-welcome" aria-labelledby="sb-welcome-h">
-      <p className="sb-welcome-k">Codegeist 2026 · Apps for Software Teams · built on Atlassian Forge</p>
-      <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened.<br />Flashback makes the next change read it.</h1>
-      <p className="sb-welcome-sub">
-        Flashback checks every Jira change against the lessons from past incidents, blocks the ones that break a lesson,
-        and keeps a signed record of every risk someone chose to accept, so the incident that follows already knows who
-        decided what, and why.
-      </p>
+      <div className="sb-hero">
+        <div className="sb-hero-text">
+          <p className="sb-welcome-k">Codegeist 2026 · Apps for Software Teams · built on Atlassian Forge</p>
+          <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened.<br />Flashback makes the next change read it.</h1>
+          <p className="sb-welcome-sub">
+            Flashback checks every Jira change against the lessons from past incidents, blocks the ones that break a lesson,
+            and keeps a signed record of every risk someone chose to accept, so the incident that follows already knows who
+            decided what, and why.
+          </p>
+        </div>
+        <div className="sb-hero-viz">
+          <FaultLines compact onExplore={() => { window.location.hash = '#/radar/gitlab'; }} />
+          <p className="small muted sb-hero-cap">Real data: every incident a change caused on GitLab.com in 2023 and 2024, replayed. Blue means the service’s team had already written an incident review.</p>
+        </div>
+      </div>
       <div className="sb-welcome-stats">
         <div className="sb-stat">
           <p className="sb-stat-n">49.6%</p>
@@ -415,7 +425,7 @@ function Shell() {
   const view =
     route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
     route.view === 'bite' ? <Bite route={route} /> :
-    route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
+    route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial ? 'gitlab' : 'radar'} initial={route.initial} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :
     route.view === 'agent' ? <Agent /> :

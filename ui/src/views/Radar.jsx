@@ -233,10 +233,10 @@ function Cases({ replays, skipped }) {
 }
 
 /** Accuracy tab: the scorecard first, then the evidence it is built from. */
-function Accuracy({ replay, onRerun }) {
+function Accuracy({ replay, onRerun, initialData = 'here' }) {
   const d = replay.data;
   // R15: the same comparison on this project's data or on real Apache Flink history (offline snapshot)
-  const [data, setData] = useState('here');
+  const [data, setData] = useState(initialData);
   const synthetic = !!d?.evaluation?.summary?.synthetic;
   const switcher = (
     <div className="proof-switch" role="group" aria-label="Which data">
@@ -334,8 +334,8 @@ function Outcomes({ state, onRetry }) {
   );
 }
 
-export default function Radar() {
-  const [tab, setTab] = useState('timeline');
+export default function Radar({ initial = {} }) {
+  const [tab, setTab] = useState(TABS.some((t) => t.id === initial.tab) ? initial.tab : 'timeline');
   const tabRefs = useRef({});
   // All three load in parallel on open, so switching tabs is instant.
   const [changes, reloadChanges] = useResolver('radarChanges', true);
@@ -397,7 +397,7 @@ export default function Radar() {
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
         {tab === 'signoff' && <SignOff state={signoff} onReload={reloadSignoff} IssueLink={IssueLink} />}
         {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
-        {tab === 'accuracy' && <Accuracy replay={replay} onRerun={rerun} />}
+        {tab === 'accuracy' && <Accuracy replay={replay} onRerun={rerun} initialData={initial.data ?? 'here'} />}
       </section>
     </div>
   );
