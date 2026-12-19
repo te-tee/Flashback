@@ -48,7 +48,7 @@ export default function CiGate() {
         <code> seat_hold_minutes: 3</code> against <code>guard: seat_hold_minutes &gt;= 5</code>), with the lesson shown on the line in the pull request.
         The app makes no outside call: the pipeline calls in.
       </p>
-      {error && <p className="error small" role="alert">{error}</p>}
+      {error && <p className="small st-text-must" role="alert">{error}</p>}
       {status && (
         <p className="small">
           {status.on ? (
