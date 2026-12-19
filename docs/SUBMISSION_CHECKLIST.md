@@ -7,7 +7,8 @@ yours to do. Leave the most time for the video.
 
 Merge **#29** into `main` with **Create a merge commit** (it keeps the pre-registration commit `122b6e6` reachable, which
 the GitLab result links to). The push to `main` publishes the sandbox to https://te-tee.github.io/Flashback/ (Settings →
-Pages → Source: GitHub Actions, already set up). Open it once and walk the tour.
+Pages → Source: GitHub Actions, already set up). Open it once and walk the tour. After that, the `sandbox-preview`
+branch (a preview I used to check every screen before the merge) can be deleted.
 
 ## 2. Deploy and install
 
@@ -37,7 +38,16 @@ If it passes, the video and Devpost can say "Runs on Atlassian". If not, send me
 Admin page → **Reset demo** (or Load demo scenario), then walk "Test it as a judge" in the README. Check these first,
 because only a real site shows them: the panel on TIX-61, the lozenge in the side panel, Release Radar's Outcomes and
 Timeline, linking INC-20 to TIX-47 (the receipt comment), the admin page's **Signed decision records: on**, the CI gate
-token, and the Rovo agent. Tell me anything that looks wrong, with a screenshot if you can.
+token, and the Rovo agent. Then the three newest parts:
+
+- **Sign-off** tab on Release Radar: Hold while TIX-61 is blocked, and **Publish to Confluence** creates a page in the
+  demo space under your name.
+- The change request "Friday stadium on-sale" in INC (the seeder creates it with JSM's Change type, or as a labelled
+  request if the project has none): the panel lists the four linked TIX changes.
+- After you accept a risk on TIX-61 and release it, create a booking incident: the panel suggests TIX-61, and once you
+  link it, **Did this plan work?** appears on the decision.
+
+Tell me anything that looks wrong, with a screenshot if you can.
 
 ## 5. CI gate on Bitbucket (for the video)
 
