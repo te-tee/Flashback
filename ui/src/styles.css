@@ -919,3 +919,10 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .ship-warning-attention { color: var(--should); }
 .ship-prs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .pr-status { display: inline-block; min-width: 52px; padding: 0 6px; border-radius: 3px; background: var(--neutral-bg); color: var(--text); font-size: 11px; text-transform: capitalize; text-align: center; }
+
+/* R49 fewest steps to Go, Markdown copy fallback */
+.path-to-go { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.path-to-go p { margin: 0 0 4px; }
+.path-to-go ol { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
+.copy-fallback { display: grid; gap: 4px; margin-top: 8px; }
+.copy-fallback textarea { width: 100%; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: var(--sunken); border: 1px solid var(--border); border-radius: 4px; padding: 6px; }

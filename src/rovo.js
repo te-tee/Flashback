@@ -4,6 +4,7 @@ import { jira, route, runAsApp, runAsUser } from './data/http.js';
 import { checkOut, explainOut, findFinding, evaluationOut, diffOut } from './engine/toolResult.js';
 import { snippetValues } from './engine/diff.js';
 import { lessonsMaterial, saveLessons, lessonDryRun } from './lessons.js';
+import { pathToGo } from './engine/pathToGo.js';
 
 // Rovo agent actions = MCP tools (the same action modules are listed by rovo:agent and rovo:mcp).
 // Every tool goes through runCheck → checkChange, so the panel, Rovo and Claude Code give the same verdict.
@@ -176,6 +177,7 @@ export const signoffTool = tool('release-signoff-summary', async (payload) => {
       changes: v.changes.map((c) => ({ key: c.key, summary: c.summary, verdict: c.verdict, blockers: c.blockers, toReview: c.toReview })),
       acceptedRisks: v.risks.map((r) => ({ change: r.key, risk: r.title, acceptedBy: r.byName, plan: r.plan, reason: r.plan ? null : r.reason })),
       trackRecord: v.record.map((t) => (t.plans ? `${t.sentence} ${t.plans}.` : t.sentence)),
+      pathToGo: pathToGo(v)?.sentence ?? null,
       note: 'Rules decide every verdict. Report the decision and headline exactly as given. Counts are per change and per area, never per person.',
     };
   } catch (e) {

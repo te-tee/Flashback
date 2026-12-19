@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { router } from '@forge/bridge';
 import { call } from '../api.js';
 import { Verdict } from './Verdict.jsx';
+import { pathToGo, signoffMarkdown } from '../../../src/engine/pathToGo.js';
 
 // R34 Release sign-off: one page for the person who signs off the release. Decision first, then what blocks it, the
 // risks accepted with their owners and signed plans, and how risks accepted in the same areas turned out before.
@@ -20,12 +21,24 @@ export const previewHtml = (body) =>
 export function SignOff({ state, onReload, IssueLink }) {
   const [version, setVersion] = useState('');
   const [pub, setPub] = useState({ busy: false, done: null, error: null });
+  const [copy, setCopy] = useState({ done: false, text: null });
   if (!state.data) {
     if (state.error) return <p className="notice error">Couldn't build the sign-off. <button className="link" onClick={() => onReload()}>Try again</button></p>;
     return <p className="muted">Checking every change going out…</p>;
   }
   const v = state.data;
   const d = DECISION[v.decision];
+  const path = pathToGo(v);
+  // R49: Markdown for a chat or a PR. Clipboard first; where the frame refuses it, show the text selected to copy by hand.
+  const copyMarkdown = async () => {
+    const text = signoffMarkdown(v);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy({ done: true, text: null });
+    } catch {
+      setCopy({ done: false, text });
+    }
+  };
   const publish = async () => {
     setPub({ busy: true, done: null, error: null });
     try {
@@ -65,6 +78,18 @@ export function SignOff({ state, onReload, IssueLink }) {
         <p className="small signoff-counts">
           {v.counts.changes} changes · <span className="st-text-bad">{v.counts.blocked} blocked</span> · {v.counts.care} ship with care · <span className="st-text-ok">{v.counts.ready} ready</span> · {v.risks.length} accepted risk{v.risks.length === 1 ? '' : 's'}
         </p>
+        {path && (
+          <div className="path-to-go">
+            <p className="small"><strong>Fewest steps to Go.</strong> {path.sentence}</p>
+            <ol className="small">
+              {path.steps.map((st) => (
+                <li key={st.key}>
+                  <IssueLink k={st.key} />: fix {st.fix === 1 ? 'this blocker' : `these ${st.fix} blockers`} ({st.blockers.join('; ') || 'a blocker is open'}), or move it to the next release.
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </section>
 
       <h3 className="section-title">Changes</h3>
@@ -112,7 +137,14 @@ export function SignOff({ state, onReload, IssueLink }) {
           {pub.busy ? 'Publishing…' : pub.done ? 'Published ✓' : 'Publish to Confluence for the change board'}
         </button>
         <span className="small muted">Creates a page in {v.spaceKey ?? 'the areas’ space'} under your name, with every verdict and decision above.</span>
+        <button className="btn btn-subtle" onClick={copyMarkdown}>{copy.done ? 'Copied ✓' : 'Copy as Markdown'}</button>
       </div>
+      {copy.text && (
+        <label className="small copy-fallback">
+          Your browser blocked copying here. Select the text and copy it:
+          <textarea readOnly rows={8} value={copy.text} onFocus={(e) => e.target.select()} autoFocus />
+        </label>
+      )}
       {pub.error && <p className="notice error small">{pub.error}</p>}
       {pub.done && (
         <div className="notice success small" role="status">
