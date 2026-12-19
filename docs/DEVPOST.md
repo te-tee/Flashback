@@ -48,15 +48,20 @@ says this could break, and who accepted that risk?*
   build.
 - **Accepting a risk is a decision with a name and a plan.** Review items can be accepted with a reason and a
   pre-mortem plan. Each becomes a signed decision record, chained so an edit outside the app is detected. Blockers
-  can't be signed away, and records are counted per change, never ranked per person.
+  can't be signed away, and records are counted per change, never ranked per person. An acceptance covers what the
+  person saw: when new evidence turns up later, it stays on record but stops counting, and the card says what is new.
 - **It tells you when it bites.** When an incident is linked to its cause, the incident shows who accepted what and
   the plan they signed. Every decision record carries its outcome: Bit back, Incident nearby, Held up or Watching.
 - **It grades the plan, not the person.** The incident asks the people handling it whether the signed plan worked.
   The answer is signed into the change's record, counted on Outcomes, and a failed plan becomes a lesson for the next
   pre-mortem in that area.
 - **One page for the release manager.** Release sign-off says Go, Go with risks or Hold for everything going out, with
-  every accepted risk, its plan and how risks in those areas turned out before. One button publishes it to Confluence
-  for the change advisory board; Rovo answers the same question.
+  every accepted risk, its plan and how risks in those areas turned out before. On a Hold it names the fewest steps to
+  Go. One button publishes it to Confluence for the change advisory board, another copies it as Markdown, a dashboard
+  gadget shows it on any Jira dashboard, and Rovo answers the same question.
+- **It knows when "before release" is too late.** The panel shows the change's pull requests and deployments from the
+  Teamwork Graph, read as you. A change Flashback still blocks that is already in production gets one red line: roll
+  back, or fix forward.
 - **Beside Jira Service Management's own risk score.** On a JSM change request, the panel shows which linked work
   items a team lesson blocks and which risks were already accepted on them. Atlassian scores how risky a change looks;
   Flashback says who already decided that risk was fine and what happened next.
@@ -89,12 +94,12 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 277 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+We test with Node's test runner: 292 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
 scorecard and proof, ledger integrity, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
 Forge build and the reproducibility of both real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
-so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (31 checks, from
+so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (36 end-to-end checks, from
 the blocked change to the published sign-off) in a headless DOM on every run, then runs axe-core
-on all 17 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
+on all 18 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
 colour contrast included. Fault lines is drawn on a plain 2D canvas with its own projection, so it works where WebGL
 doesn't, and falls back to a table where no canvas can be drawn.
 

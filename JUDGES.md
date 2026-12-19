@@ -16,8 +16,10 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 | 0:30 | **TIX-61** | Blocked by the INC-19 lesson. The strip under the verdict rewinds the area's past: incidents, postmortems, the risk accepted last time. **Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**. |
 | 1:00 | **Pull request #42** | The same lesson fails the pipeline on the exact line. Change 3 to 6 and push: green. |
 | 1:20 | **It bites** | Fast-forward to Friday. The accepted load-test risk comes back; the incident suggests its cause. **Link as cause**, then grade the signed plan: **Did not work**. |
-| 2:00 | **Release Radar** | **Timeline → Play** (warnings before 4 of 5 incidents), **Outcomes**, **Sign-off** (Hold, publish to Confluence), **Accuracy** (demo, GitLab.com, Apache Flink, each beside chance and a naive baseline). |
-| 2:40 | **Check accessibility** | **Check every screen**: axe-core on all 17 screens in light and dark, colour contrast included, in your own browser. |
+| 1:50 | **TIX-63** | Still blocked, but its code is **already in production**: the panel says so in red, with the pull request and the deploy, read from the Teamwork Graph on a real site. |
+| 2:00 | **Release Radar** | **Timeline → Play** (warnings before 4 of 5 incidents), **Outcomes**, **Sign-off** (Hold, the fewest steps to Go, publish to Confluence or copy as Markdown), **Accuracy** (demo, GitLab.com, Apache Flink, each beside chance and a naive baseline). |
+| 2:30 | **Dashboard gadget** | The same sign-off on a Jira dashboard. **Configure** shows its project picker. |
+| 2:40 | **Check accessibility** | **Check every screen**: axe-core on all 18 screens in light and dark, colour contrast included, in your own browser. |
 
 ## On your own site (10 minutes)
 
@@ -37,11 +39,11 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 
 | Criterion | Where to look |
 |---|---|
-| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, admin page, Confluence byline, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 277 tests; `npm run e2e`: 31 steps of the judge's story plus axe on every screen. |
-| Design | Atlassian Design System tokens in light and dark; no automated accessibility issues (axe 4.14, WCAG 2.2 A and AA plus best practice) on 17 screens in either theme, checked in the judge's own browser. The panel leads with one reason and one button. Motion respects reduced-motion settings. |
+| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, a dashboard gadget, admin page, Confluence byline, pull requests and deployments from the Teamwork Graph, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 292 tests; `npm run e2e`: 36 end-to-end checks of the judge's story plus axe on every screen. Every number is checked by a test: [FACTS.md](FACTS.md). |
+| Design | Atlassian Design System tokens in light and dark; no automated accessibility issues (axe 4.14, WCAG 2.2 A and AA plus best practice) on 18 screens in either theme, checked in the judge's own browser. The panel leads with one reason and one button. Motion respects reduced-motion settings. |
 | Potential impact | Most outages start with a change (37% binary, 31% configuration in Google's postmortem analysis). The release manager gets one signed page per release; the developer gets the lesson in Jira and on the exact line of the pull request. |
-| Innovation | Replay as of each day, so accuracy can't peek ahead. Accepted risks become signed decision records with outcomes, and the incident that tests a plan grades it. Lessons written as checks travel from a postmortem to a line of code. |
-| Presentation | The sandbox tour, the [demo script](docs/DEMO_SCRIPT.md), this page and the README. |
+| Innovation | Replay as of each day, so accuracy can't peek ahead. Accepted risks become signed decision records with outcomes; each covers only the evidence its owner saw and lapses when that grows, and the incident that tests a plan grades it. Lessons written as checks travel from a postmortem to a line of code. |
+| Presentation | The sandbox tour, the [demo script](docs/DEMO_SCRIPT.md), this page, the README and [FACTS.md](FACTS.md) (every number, what checks it, and what was seen working versus only tested). |
 
 ## Every number, and where it comes from
 

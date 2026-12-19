@@ -84,6 +84,9 @@ component", "component lead") and links its evidence.
 A review item can be accepted with a reason and a pre-mortem plan ("how would you notice, and what would you do?").
 That becomes a **decision record**, HMAC-signed and chained, so an edit made outside Flashback is detected. Blockers
 can't be signed away. Records are counted per change, never ranked per person.
+An acceptance covers **what the person saw**: the evidence behind it is signed with it, and when new evidence turns up
+later (another incident in the area, lessons written for the incident they accepted), the acceptance stays on record
+but stops counting, and the card says what is new. Less evidence never undoes an acceptance.
 
 ### 3. Tells you when it bites
 When an incident is linked to the change that caused it, the incident shows the record: who accepted what, the plan
@@ -118,7 +121,10 @@ next pre-mortem in that area, such as _"a plan must say how it notices a failure
 ### 7. One page for the release manager
 **Release Radar → Sign-off** gives **Go**, **Go with risks** or **Hold** for everything going out (or one fix version),
 with each change's verdict, every accepted risk and its signed plan, and how risks accepted in those areas turned out
-before. **Publish to Confluence for the change board** writes it as a page under your name. Rovo answers the same
+before. On a Hold it names the **fewest steps to Go**: fix each blocked change's blockers, or move it to the next
+release. **Publish to Confluence for the change board** writes it as a page under your name, and **Copy as Markdown**
+pastes it into a chat or a pull request. The **Flashback release sign-off dashboard gadget** puts the same decision on
+any Jira dashboard. Rovo answers the same
 question ("Can this week's TIX release go out?") through the `release-signoff-summary` action.
 
 ### 8. Beside Jira Service Management's change requests
@@ -136,14 +142,32 @@ all call the same engine, so they give the same verdict.
 filter or board), kept current in the background whenever a change is created or edited, a Confluence byline on runbooks and postmortems, an optional workflow validator that refuses the
 shipping transition while a blocker is open, suggested causes on a new incident, and a one-click demo seeder.
 
-### 10. Shows a change's past at a glance, and checks its own install
+### 10. Knows when "before release" is already too late
+The panel shows **where the code stands**: the pull requests and deployments linked to the change through the
+Teamwork Graph, read as you, as a four-step track (in review, merged, deployed, in production). A change that
+Flashback still blocks but that is **already in production** gets one red line: roll back, or fix forward on this
+change. Not in production yet: there is still time. Nothing linked: the row stays out.
+
+### 11. Shows a change's past at a glance, and checks its own install
 Under the verdict, a **memory strip** rewinds the area's history: every incident, the postmortem written after it, the
 runbook review and the risk accepted last time, with one line such as _"booking: 4 incidents in 208 days, 2 postmortems
 written"_. On the admin page, **Check this install** runs the ten checks a judge would make by hand (demo loaded, the
 verdict, Confluence lessons, signed records, JQL search, replay, sign-off, the change request, AI drafting, the CI gate),
 one call each, and says how to fix anything that fails. It runs on your site, so it lives only in the installed app.
-The sandbox instead has **Check accessibility**: axe-core on all 17 of its screens in light and dark, in your own
+The sandbox instead has **Check accessibility**: axe-core on all 18 of its screens in light and dark, in your own
 browser.
+
+## How it differs
+
+Many Codegeist entries in this track touch the same question. By kind of tool, not by name:
+
+| Kind of tool | What it usually does | What Flashback does instead |
+|---|---|---|
+| Release-readiness score | Scores fields and statuses, or asks a model how risky a change sounds | Rules over the team's own incidents, lessons and runbooks decide; every finding links its evidence; AI only drafts lessons |
+| Incident search | Finds similar past incidents and postmortems by text | Quotes the lesson, checks it against the change (`seat_hold_minutes >= 5`), and blocks when it is broken, in Jira and in the pull request |
+| Sign-off tracker | Records who approved | Signs and chains each decision with its reason, plan and the evidence it saw; it lapses when that evidence grows, and shows how it turned out |
+| Pull-request gate | Checks the code alone | Checks the code against what the team learned from incidents, with the same verdict as the Jira panel |
+| Anything before release | Stops at the release | Knows when the code is already in production, links incidents to the decisions that let them ship, and tests its own rules on real data, publishing the results that failed too |
 
 ## Proof on real data
 
@@ -265,7 +289,7 @@ with Rovo (a [Forge demo site](https://developer.atlassian.com/platform/forge/pr
 ```bash
 npm install && npm --prefix ui install
 npm test                      # engine, CI gate, sandbox parity, story, injection and real-data reproducibility tests
-npm run e2e                   # the judge's story through the sandbox, then axe on all 17 screens
+npm run e2e                   # the judge's story through the sandbox, then axe on all 18 screens
 npm run build                 # build the Custom UI
 forge register                # first time only: your own app id
 forge deploy -e development

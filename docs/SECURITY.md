@@ -58,6 +58,7 @@ Flashback copies no incident text anywhere new. It stores its own records and qu
 | `write:confluence-content`, `write:page:confluence` | Demo seeder pages; the byline module |
 | `write:confluence-space` | Demo seeder: creating or renaming the demo space |
 | `delete:page:confluence` | Demo reset: removing only the demo pages Flashback created |
+| `read:graph:issue:jira`, `read:graph:pull-request:external`, `read:graph:deployment:external` | Read-only, as the person looking: the pull requests and deployments linked to the change, for the panel's "where the code stands" row. Nothing is stored |
 
 The demo seeder needs the broadest scopes. A production build without the seeder could drop
 `manage:jira-project`, `write:confluence-space` and `delete:page:confluence`; that split is on the roadmap.
