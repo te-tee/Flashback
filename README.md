@@ -86,7 +86,7 @@ ever in that area, and Flashback says so. **Accuracy** puts every score next to 
 demo, for GitLab.com and for Apache Flink.
 
 ### 6. Same answer everywhere
-Nine actions power a **Rovo agent**, three reusable **Rovo skills** (release sign-off, lessons after an incident,
+Ten actions power a **Rovo agent**, three reusable **Rovo skills** (release sign-off, lessons after an incident,
 the coding-agent pre-check) and an **MCP server**. Panel, release gate, Radar, Rovo, Claude Code and the CI gate
 all call the same engine, so they give the same verdict.
 

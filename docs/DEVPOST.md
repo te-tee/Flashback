@@ -52,7 +52,7 @@ says this could break, and who accepted that risk?*
 - **It proves itself first.** Release Radar replays the project as of each day: 4 of 5 incidents in the demo had a
   warning first, and the miss is explained. Accuracy shows every score beside chance and a naive baseline, on the demo
   and on two real public datasets.
-- **Same answer everywhere.** A Rovo agent and an MCP server share nine actions with the panel, so Rovo, Claude Code
+- **Same answer everywhere.** A Rovo agent and an MCP server share ten actions with the panel, so Rovo, Claude Code
   (`check-diff` before a push) and the CI gate give the same verdict. Rules decide; the AI explains.
 - **Native reach:** a searchable verdict (`flashbackVerdict = blocked`) and a lozenge in the issue's side panel, a
   workflow validator that refuses the shipping transition while a blocker is open, a Confluence byline on runbooks and
@@ -62,7 +62,7 @@ says this could break, and who accepted that risk?*
 
 Flashback is a Forge app with Custom UI (React and Vite): a Jira issue panel and issue context, a project page
 (Release Radar), an admin page, a Confluence byline, a workflow validator, an entity property for JQL, an issue-link
-trigger, a web trigger for CI, a Rovo agent with nine actions, and a `rovo:mcp` server.
+trigger, a web trigger for CI, a Rovo agent with ten actions, and a `rovo:mcp` server.
 
 At its centre is one pure rule engine (`checkChange`) with no Forge imports. Every surface calls it: the panel, the
 validator, Release Radar, Rovo, MCP, the CI gate, the as-of replay and the browser sandbox. The replay rebuilds each past

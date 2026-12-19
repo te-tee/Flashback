@@ -210,6 +210,15 @@ function Bite({ route }) {
   return (
     <section className="sb-bite" aria-label="It bites">
       <StepCard route={route} />
+      <div className="sb-bite-plan">
+        <p className="small sb-bite-k">What a fast-forward does, in the same calls a teammate’s clicks make</p>
+        <ol className="sb-bite-steps">
+          <li><strong>Fixes both findings on TIX-61.</strong> <span className="muted">The seat hold goes back to 5 minutes, and the booking owner is added as a reviewer.</span></li>
+          <li><strong>Accepts one risk, with a signed plan.</strong> <span className="muted">The INC-17 lesson asks for a load test. There is no time before Friday, so the plan reads: “Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.”</span></li>
+          <li><strong>Releases TIX-61.</strong> <span className="muted">The release, the verdict and the decision are signed into the change’s ledger.</span></li>
+          <li><strong>Friday’s on-sale.</strong> <span className="muted">The seat map freezes. A new booking incident opens, and Flashback asks whether TIX-61 caused it, then whether the plan worked.</span></li>
+        </ol>
+      </div>
     </section>
   );
 }

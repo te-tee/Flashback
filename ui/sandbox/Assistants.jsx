@@ -6,6 +6,19 @@ import { receiptStamp } from '../src/receipts.js';
 // The sandbox's Rovo chat and Claude Code terminal. Both call the same resolvers the Rovo actions and MCP tools call;
 // the sentences are a template over the tool output (on a site, Rovo or Claude writes them from that same output).
 
+const ACTIONS = [
+  ['check-change', 'the verdict on a work item, with every finding and its evidence'],
+  ['check-diff', 'the lessons a diff or config value breaks, before it is pushed'],
+  ['explain-finding', 'one finding in full: the incident, the lesson, the page it came from'],
+  ['replay-incident', 'what Flashback would have said on the day a past change shipped'],
+  ['acknowledge-finding', 'accept a risk with a reason and a signed plan'],
+  ['mark-built-in', 'record that a lesson is now built into the code or process'],
+  ['draft-lessons', 'draft lessons for an incident from its facts'],
+  ['save-lessons', 'save them to Confluence, linked to the incident'],
+  ['evaluate-project', 'how often Flashback warned before an incident here, with baselines'],
+  ['release-signoff-summary', 'go, go with risks, or hold for a release, with every accepted risk'],
+];
+
 const STARTERS = [
   { q: 'Can TIX-61 ship before Friday?', a: () => answerCheck('TIX-61') },
   { q: 'Who accepted risks in booking, and how did they turn out?', a: () => answerOutcomes() },
@@ -61,7 +74,7 @@ export function Rovo({ step }) {
     <div className="asst">
       {step}
       <h1 className="sb-h1">Rovo: Flashback agent</h1>
-      <p className="small muted">Nine actions, the same engine as the issue panel. Also an MCP server for Claude Code and other clients.</p>
+      <p className="small muted">Ten actions, the same engine as the issue panel. Also an MCP server for Claude Code and other clients.</p>
       <div className="chat" aria-live="polite">
         {log.length === 0 && <p className="muted small">Pick a question.</p>}
         {log.map((m, i) => (
@@ -73,6 +86,13 @@ export function Rovo({ step }) {
       <div className="chat-starters">
         {STARTERS.map((s) => <button key={s.q} className="btn btn-subtle" onClick={() => ask(s)}>{s.q}</button>)}
       </div>
+      <details className="rovo-actions small">
+        <summary>The ten actions Rovo and MCP clients can call</summary>
+        <ul>
+          {ACTIONS.map(([k, d]) => <li key={k}><code>{k}</code> {d}</li>)}
+        </ul>
+        <p className="muted">The three that write (acknowledge-finding, mark-built-in, save-lessons) run only after the person approves, and each write is signed with their name.</p>
+      </details>
       <p className="small muted">In the sandbox these replies are written by a template from the tool output. On a site, Rovo writes them from the same output and cannot add, drop or soften a finding.</p>
     </div>
   );
