@@ -16,14 +16,14 @@ rubric and the four judge types (executive, design, senior engineer, security).
 |---|---|---|---|---|
 | Technological implementation | 8 | 8.5 | 9 | Verified on an installed site (R28); Teamwork Graph (R32) |
 | Design | 6 | 7.5 | 9 | Screenshots checked by eye (R22); the panel opens on one sentence and one button (R31) |
-| Potential impact | 5 | 7.5 | 9 | The video tells the GitLab number and the buyer in 20 s (R22); fewer flags (R26) |
+| Potential impact | 5 | 7.5 | 9 | The video tells the GitLab number and the buyer in 20 s (R22) |
 | Innovation / idea | 6 | 8 | 9 | Lessons drafted from prose by Forge LLM, rules still decide (R33); Teamwork Graph (R32) |
 | Presentation | 4 | 7 | 9.5 | The video itself (R22), the install link and a live sandbox (R28) |
 | **Total (of 100)** | **58** | **77** | **90+** | |
 
 77 is what the repository earns today without a video or a verified install. With the video recorded to the script and
 the install verified, the same work is worth about 83. The last 7 points need screenshots checked by eye and a design
-pass on what they show (R22), fewer flags (R26), Teamwork Graph (R32) and a video that lands the GitLab number and the
+pass on what they show (R22), Teamwork Graph (R32) and a video that lands the GitLab number and the
 buyer in the first 20 seconds.
 
 What only Flashback has, and what every milestone should make easier to see:
@@ -103,17 +103,13 @@ Technological implementation (judges test installs), bonus prize.
   ticket link goes in Devpost.
 - [ ] `forge deploy` and `forge eligibility` pass with the new web trigger and issue triggers **(Phyo)**.
 
-### R26 Fewer, sharper flags
+### R26 Fewer, sharper flags: measured, and dropped for now
 
-Impact, Technological implementation. On demo data Flashback flags 61% of changes; the Flink test showed that "area
-broke recently" is noise at scale. Defaults should follow the evidence.
-
-- [ ] "Area broke before" and "Stale runbook" become information by default (shown, never raising the verdict);
-  admins can raise them.
-- [ ] On demo data, flagged share falls to 40% or less while recall stays at 4 of 5. Numbers regenerated everywhere
-  (`proof-parity.test.js` keeps README, app and sandbox in step).
-- [ ] Accuracy tab opens on the lesson checks' own row ("Lessons learned: fired 7, led to incident 3").
-- [ ] The what-if panel starts from the new defaults and shows the old ones as one click.
+Measured on 19 Dec on the demo replay (17 shipped changes): turning **Stale runbook** and **No rollback plan** off
+changes nothing (still 10 flags, 4 of 5 caught), because other checks already flag the same changes. Turning **Area
+broke before** off cuts flags to 9 but loses INC-17 (3 of 5). All three off: 6 flags (35%), precision 50%, but 3 of 5.
+So the defaults stay. Teams tune them on their own history with the what-if panel, which recomputes recall and precision
+as they go. The CI gate already follows the real-data result: history never fails a build.
 
 ### R31 The panel opens on one sentence and one button
 
