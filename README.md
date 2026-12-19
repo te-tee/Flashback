@@ -106,6 +106,36 @@ the last 90 days). Both real-data studies were pre-registered and are published 
 wrote in front of the next change, blocks a change that breaks a lesson written as a check, and keeps an honest record
 of every risk someone chose to accept.
 
+### The numbers in full
+
+Every score sits next to the **base rate** (what flagging at random would hit) and a **naive baseline** (flag a change
+if its area had an incident in the 90 days before). Same numbers in the app's Accuracy tab, the sandbox and here
+(pinned by `test/proof-parity.test.js`).
+
+**Demo data (synthetic):** Flashback flags 59% of 17 changes; 40% of its flags went on to cause an incident, 1.36× the base rate and 1.20× the naive baseline.
+
+| Rule | Flags | Caught | Precision | × base rate |
+|---|---|---|---|---|
+| Flashback | 59% (10) | 4 of 5 | 40% | 1.36× |
+| Naive baseline | 53% (9) | 3 of 5 | 33% | 1.13× |
+| Chance | any | in proportion | 29% | 1.00× |
+
+**Real data, Apache Flink (offline snapshot 2026-12-12, names removed, not affiliated with the ASF):** The history half of Flashback on real Flink data: it flags 83% of 3,099 changes and does no better than chance (0.97× the base rate, 1.03× the naive baseline).
+
+| Rule | Flags | Caught | Precision | × base rate |
+|---|---|---|---|---|
+| Flashback (history checks only) | 83% (2,562) | 8 of 10 | 0.31% | 0.97× |
+| Naive baseline | 96% (2,979) | 9 of 10 | 0.30% | 0.94× |
+| Chance | any | in proportion | 0.32% | 1.00× |
+
+Scope: lessons and guards can't run on Apache (no postmortems), so only the history checks ran. Pre-registered in
+[`docs/prereg.md`](docs/prereg.md) at commit `9da8d07`, before any data was fetched; a **no-go** by its own bar and
+published anyway ([`docs/apache-result.md`](docs/apache-result.md)). Reading: "this area broke recently" is noise at
+scale, which is why Flashback quotes what the team wrote down instead of scoring areas.
+
+Every verdict and release entry carries a **rules hash** (8 hex chars of the check levels and settings that decided
+it), so a past verdict can be traced to the rules of its day.
+
 ## How it's built
 
 ```mermaid
