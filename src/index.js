@@ -8,6 +8,7 @@ import { runAsApp, runAsUser, jiraApp, route } from './data/http.js';
 import { VERDICT_PROP, lozengeFromRecord } from './engine/glance.js';
 import { runbookByline, getSettings, saveSettings, areaCoverage } from './settings.js';
 import { saveLessons, lessonDryRun } from './lessons.js';
+import { ciStatus, ciCreateToken, ciRevoke } from './ci.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -63,6 +64,10 @@ const adminOnly = (fn) => async (req) => {
 resolver.define('getSettings', safe(adminOnly(async () => getSettings())));
 resolver.define('saveSettings', safe(adminOnly(async (req) => saveSettings(req.payload?.settings))));
 resolver.define('areaCoverage', safe(adminOnly(async () => areaCoverage())));
+// R30 CI gate: the token is shown once to the admin who creates it; only its hash is kept
+resolver.define('ciStatus', safe(adminOnly(async () => ciStatus())));
+resolver.define('ciCreateToken', safe(adminOnly(async (req) => ciCreateToken(req.payload?.projects, req.context?.accountId))));
+resolver.define('ciRevoke', safe(adminOnly(async () => ciRevoke())));
 
 export const handler = resolver.getDefinitions();
 
@@ -130,3 +135,5 @@ export async function glanceProperties(payload) {
     return {};
   }
 }
+
+export { ciCheck } from './ci.js';
