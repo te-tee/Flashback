@@ -5,7 +5,7 @@ import { atFromPath } from '../format.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
-import { ApacheProof, DemoProof } from '../components/Proof.jsx';
+import { ApacheProof, DemoProof, GitLabProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
@@ -241,11 +241,13 @@ function Accuracy({ replay, onRerun }) {
       <span className="small muted">Data:</span>
       <span className="seg">
         <button aria-pressed={data === 'here'} onClick={() => setData('here')}>{synthetic ? 'Demo (synthetic)' : 'This project'}</button>
+        <button aria-pressed={data === 'gitlab'} onClick={() => setData('gitlab')}>GitLab.com (real)</button>
         <button aria-pressed={data === 'apache'} onClick={() => setData('apache')}>Apache Flink (real)</button>
       </span>
     </div>
   );
   if (data === 'apache') return <div className="hwc-body">{switcher}<ApacheProof /></div>;
+  if (data === 'gitlab') return <div className="hwc-body">{switcher}<GitLabProof /></div>;
   return (
     <div className="hwc-body">
       {switcher}

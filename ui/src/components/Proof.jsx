@@ -3,6 +3,7 @@ import { router } from '@forge/bridge';
 import { apacheClaim, pctText, proofLine, timesText } from '../../../src/engine/proof.js';
 import { CHECK_META } from '../../../src/engine/checks.js';
 import flink from '../proof/flink.json';
+import gitlab from '../proof/gitlab.json';
 
 // R15 proof view: every score next to the base rate and the naive baseline, for demo data and for real Apache Flink
 // history. Same table for both (engine/proof.js gives both the same shape), so nothing is presented differently.
@@ -82,6 +83,47 @@ export function DemoProof({ proof, rules, synthetic = true }) {
       <p className="proof-claim">{proofLine(proof)}</p>
       <ProofTable p={proof} caption={`${proof.ships} shipped changes ${synthetic ? 'on demo data' : 'in this project'}; ${proof.causing} went on to cause an incident (base rate ${pctText(proof.baseRate)}).`} />
       {rules && <p className="small muted">Verdicts decided by rules <code>{rules}</code>: the check levels and settings at the time, also stamped on every release in the ledger.</p>}
+    </section>
+  );
+}
+
+const pct = (x) => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
+
+/** Study 2 (pre-registered): GitLab.com's public production tracker, where incidents have written reviews. */
+export function GitLabProof() {
+  const a = gitlab.q1.changeCaused;
+  const b = gitlab.q1.otherCause;
+  const q2 = gitlab.q2;
+  return (
+    <section className="proof" aria-label="GitLab.com result">
+      <p className="proof-label small">
+        <span className="chip">Real data</span> GitLab.com’s public production tracker, incidents and changes from 2023–24, snapshot {gitlab.snapshot}.
+        Names removed. Not affiliated with GitLab.
+      </p>
+      <p className="proof-claim">
+        {a.k} of {a.n} incidents caused by a change ({pct(a.share)}, 95% interval {pct(a.ci95[0])} to {pct(a.ci95[1])}) hit a service whose team had already
+        written an incident review.
+      </p>
+      <p className="small">
+        The warning was on file before about half of them. Other incidents look the same ({pct(b.share)}), and only {gitlab.q1.servicesWithReview.k} of{' '}
+        {gitlab.q1.servicesWithReview.n} services ever had a review: the reviews are concentrated where incidents keep happening. Flashback’s job is to put
+        that review in front of the next change, and to block a change that breaks a lesson written as a check.
+      </p>
+      <ProofTable
+        p={{ ships: q2.ships, causing: q2.causing, baseRate: q2.baseRate, flashback: q2.flashback, baseline: q2.baseline }}
+        caption={`Can a lessons-based rule predict which of ${q2.ships} changes broke? ${q2.causing} were followed by a change-caused incident in their service within 7 days (base rate ${pctText(q2.baseRate)}).`}
+      />
+      <p className="small proof-scope">
+        <strong>Prediction: no-go by the pre-registered bar.</strong> {timesText(q2.flashback.lift)} the base rate but {q2.liftOverBaseline}× the naive baseline, short of the 1.5×
+        bar, and a simple “busy service” count does as well. So Flashback doesn’t claim to predict which change breaks. It claims what this data supports: the lesson
+        was usually already written down.
+      </p>
+      <p className="small muted">
+        Written down before the data was fetched:{' '}
+        <button className="link small" onClick={() => router.open(gitlab.prereg.url)}>pre-registration ({gitlab.prereg.commit})</button>
+        {' · '}
+        <button className="link small" onClick={() => router.open(gitlab.result.url)}>full result</button>
+      </p>
     </section>
   );
 }
