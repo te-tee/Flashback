@@ -244,9 +244,12 @@ flowchart TB
     subgraph Front["Custom UI (React, in a sandboxed iframe)"]
       P[Issue panel] --- RR[Release Radar] --- AD[Admin] --- BY[Byline]
     end
-    RO[Rovo agent]
+    RO[Rovo agent + skills]
     MC[MCP server]
     VA[Workflow validator]
+    WT["CI web trigger<br/>(token, hash only)"]
+    TR[Issue event trigger]
+    LLM[Forge LLMs]
     subgraph Back["Forge functions (Node 24)"]
       RES["Resolvers<br/>index.js · service.js"]
       DATA["Data layer<br/>REST as the user"]
@@ -257,7 +260,8 @@ flowchart TB
     APIS[(Jira · JSM · Confluence)]
   end
   Front -->|"invoke()"| RES
-  RO & MC & VA --> RES
+  RO & MC & VA & WT & TR --> RES
+  RES -.->|"lesson drafts only"| LLM
   RES --> DATA --> APIS
   RES --> ENG
   RES <--> ST
@@ -266,7 +270,8 @@ flowchart TB
 
 - **One engine.** Every surface calls the same `checkChange`, so the panel, gate, Radar, Rovo and Claude Code always
   agree.
-- **Runs on Atlassian.** No external servers, no external AI, no data egress.
+- **Runs on Atlassian.** No external servers, no external AI, no data egress. AI drafts use Forge LLMs, which run on
+  Atlassian. The CI gate is inbound only: your pipeline calls Flashback.
 - **As the user.** Reads use the viewer's permissions.
 - **State in Jira.** Flashback runs under two installations (Jira and Confluence); Jira properties are the one store
   both can read.
@@ -403,7 +408,10 @@ If Flashback itself fails, the gate lets the transition through. It never locks 
    and the verdict it shipped with.
 3. For an incident without lessons, for example **"Order confirmation emails delayed 40 minutes during on-sale"**,
    open **Lessons from this incident**.
-4. Write one lesson per line, or click **Draft with Flashback in Rovo** to get a draft from the incident's facts.
+4. Write one lesson per line, or click **Draft from the facts with AI**. Flashback sends the incident's own facts
+   (summary, timeline, cause, the setting that changed) to Forge LLMs, which run on Atlassian, and keeps a drafted
+   line only if it quotes those facts. A suggested guard such as `— guard: seat_hold_minutes >= 5` is kept only if it
+   would have stopped the setting that caused this incident. You can also click **Draft with Flashback in Rovo**.
 5. Review and **save**. The lessons go to a Confluence page under your name and are recorded in the ledger.
 6. Open the hero change again: a new **Lessons learned** finding quotes what you just wrote.
 
@@ -445,21 +453,43 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
 3. **What if we tuned it?** Move the recent-incident window (30, 60, 90, 180 or 365 days) or switch checks off. The
    numbers recompute instantly. Example: 30 days with the rollback check off gives 2/5 and 2/7.
 
-### 4.9 Ask Rovo
+### 4.9 Fail a pull request that breaks a lesson (Bitbucket or GitHub, admins)
+1. **Jira settings → Apps → Flashback → CI gate → Turn on.** Optionally limit it to some projects.
+2. Copy the web trigger URL and the token. The token is shown once; Flashback keeps only its SHA-256 hash.
+3. In the repository, add them as secured variables `FLASHBACK_URL` and `FLASHBACK_TOKEN`.
+4. Copy `ci/flashback-check.sh` into the repository and add the step from `ci/bitbucket-pipelines.example.yml` or
+   `ci/github/flashback.yml`. Name the Jira issue in the branch or PR title, for example `TIX-61-shorter-holds`.
+5. On every pull request the step sends the diff and the issue key. If an added line breaks a lesson's guard, the
+   build fails and the lesson appears on that exact line: as a Code Insights report and annotation in Bitbucket, or as
+   an annotation and step summary in GitHub.
+6. By default only broken lessons fail the build (`lessons` mode). Set `FLASHBACK_MODE=strict` to fail on any blocker.
+   Set `FLASHBACK_FAIL_OPEN=1` so an outage of Flashback never blocks a merge.
+
+Nothing leaves your site for this: the pipeline calls in to Flashback, and Flashback calls nothing outside. Turning
+the gate off deletes the token at once. See [CI.md](CI.md) for every option.
+
+### 4.10 Checks that run by themselves
+When a change is created, or its summary, description, component, labels, assignee, links or status change,
+Flashback re-checks it in the background, so the verdict in the panel, Radar and the gate is never stale. Incidents
+are skipped.
+
+### 4.11 Ask Rovo
 1. Open Rovo chat and pick the **Flashback** agent.
 2. Try a starter: _"Is this change safe to ship?"_, _"Why is this change blocked?"_, _"How accurate is Flashback on
    TIX?"_, _"Help me write the lessons for this incident"_.
 3. Rovo answers from the same engine and links the evidence. To accept a risk through Rovo, you have to give your own
    reason; it is recorded under your name, "via AI assistant".
 
-### 4.10 Use it from Claude Code (MCP)
+### 4.12 Use it from Claude Code (MCP)
 1. An admin enables **"Expose tools to MCP-compatible apps"** for Flashback in Atlassian Administration → Connected apps.
 2. In a terminal: `claude mcp add --transport http flashback https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to
    log in.
 3. Ask: _"Check TIX-61 with Flashback before I merge."_ Claude calls `check-change` and gets the same verdict as the
    panel.
+4. Coding agents can also check their own diff before they push: the **Flashback pre-check** Rovo skill and the
+   `check-diff` tool run the same lesson guards as the CI gate.
 
-### 4.11 Configure (admins)
+### 4.13 Configure (admins)
 **Jira settings → Apps → Flashback**
 1. **Checks:** set each check to **Blocker**, **Review** or off.
 2. **Windows:** how many days count as a "recent" incident (default 90), how long lessons stay relevant (365), the
@@ -468,16 +498,18 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
 4. **Coverage:** shows, per project, how many open issues have an area. Fix gaps with a component, an `area:<name>`
    label or a mapping.
 5. **Release gate:** the steps from 4.6, with a button to open workflows.
-6. **Demo scenario:** load or reset the demo.
+6. **CI gate:** turn the pull request check from 4.9 on or off, and see when its token was made.
+7. **Signed decision records:** shows whether the ledger key is set, with the command to set it.
+8. **Demo scenario:** load or reset the demo.
 
 For Confluence pages to be found, label them `area-<name>` plus `runbook` or `postmortem`. Runbooks should contain a
 line `Last reviewed: YYYY-MM-DD`.
 
-### 4.12 Check a runbook in Confluence
+### 4.14 Check a runbook in Confluence
 Open a runbook page labelled with an area. The **Flashback** byline at the top says whether it's up to date, or
 "out of date" with its last-reviewed date and the latest incident in its area.
 
-### 4.13 Reset the demo
+### 4.15 Reset the demo
 **Jira settings → Apps → Flashback → Reset demo.** A fresh copy is created, so the story starts from 🔴 again. Old demo
 issues are deleted and old demo pages go to the space trash; their accepted risks and ledger entries are cleared. Only
 items carrying the demo label are touched. If your site doesn't let you delete issues or pages (Jira often doesn't grant
@@ -485,9 +517,10 @@ items carrying the demo label are touched. If your site doesn't let you delete i
 `flashback-stale` label, so no check finds them. For a clean board then, filter `labels != flashback-stale`, or add
 yourself to the project's Administrators role so the next reset can delete.
 
-### 4.14 Try it without installing
+### 4.16 Try it without installing
 Open **[te-tee.github.io/Flashback](https://te-tee.github.io/Flashback/)**. It runs the real panel, ripple map and
-Release Radar with the real engine in your browser, on the same synthetic demo data. Fixes and acceptances work but
+Release Radar with the real engine in your browser, on the same synthetic demo data. It also shows the pull
+request view, with the CI gate failing on the line that breaks a lesson, plus the Rovo and Claude Code views. Fixes and acceptances work but
 are kept only in the page. Nothing is sent anywhere.
 
 ---
@@ -557,7 +590,16 @@ drop or soften a finding.
 **Does any data leave our site?** No. Flashback runs entirely on Atlassian (Runs on Atlassian eligible): no external
 servers, no external AI.
 
-**Will it block us if it breaks?** No. The workflow gate fails open, and the panel never changes your workflow.
+**Will it block us if it breaks?** No. The workflow gate fails open, and the panel never changes your workflow. The
+CI step can fail open too, with `FLASHBACK_FAIL_OPEN=1`.
+
+**Can the AI write a lesson nobody approved?** No. It only drafts into the text box. A drafted line is dropped unless
+it quotes the incident's facts, and nothing is saved until a person clicks Save.
+
+**The CI step says 401.** The token is wrong or was replaced. Turn the CI gate off and on again and update
+`FLASHBACK_TOKEN`.
+
+**The CI step says the issue key is missing.** Put the key in the branch name or PR title, or set `FLASHBACK_ISSUE`.
 
 ---
 
@@ -567,7 +609,7 @@ servers, no external AI.
 |---|---|
 | Rules decide, AI explains | Verdicts must be testable and arguable; every finding links evidence. Rovo explains but can't change a verdict. |
 | One engine for every surface | Panel, gate, Radar, Rovo, MCP, replay and sandbox call the same `checkChange`, so they never disagree. |
-| Pure engine, no Forge imports | Unit-testable without Atlassian (123 tests), and reusable in the browser sandbox. |
+| Pure engine, no Forge imports | Unit-testable without Atlassian (256 tests), and reusable in the browser sandbox. |
 | As-of replay | Accuracy claims are only honest if the past is rebuilt without later knowledge. |
 | Recall and precision shown, misses explained | Teams should see the false alarms too, and tune the checks that only add noise. |
 | Signed, chained ledger | Accountability only works if the record can't be quietly rewritten. |
@@ -576,4 +618,7 @@ servers, no external AI.
 | Reads as the user | Nobody sees incidents or pages they couldn't open themselves. |
 | Gate fails open | A bug in an app must never lock a team out of releasing. |
 | Lessons on a companion page | The replay uses the page's creation date, so lessons never appear before they were learned. |
+| CI gate inbound only | A pipeline calling a web trigger keeps the app Runs on Atlassian; a Bitbucket-installed app would need egress. |
+| Only broken lessons fail a build by default | A build gate must be rare and specific to be trusted; the panel still shows every finding. |
+| AI drafts must quote the facts | A lesson the replay relies on must be traceable to what happened, not to what a model guessed. |
 | Custom UI with Atlassian design tokens | The timeline, ripple map and loop tree need custom SVG; tokens keep the native look and dark mode. |
