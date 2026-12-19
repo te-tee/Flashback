@@ -266,6 +266,12 @@ modules:
       function: receipt
       events:
         - avi:jira:created:issuelink
+    # R29: keep the searchable verdict right in boards and filters without anyone opening the issue
+    - key: flashback-autocheck
+      function: autocheck
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
   function:
     - key: receipt
       handler: receipt.onIssueLinkCreated
@@ -297,6 +303,8 @@ modules:
       handler: rovo.markBuiltInTool
     - key: ci-check
       handler: index.ciCheck
+    - key: autocheck
+      handler: index.onIssueChanged
 resources:
   - key: ui
     path: ui/dist
