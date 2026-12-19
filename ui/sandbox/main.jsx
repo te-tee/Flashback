@@ -98,6 +98,7 @@ function parse(hash) {
   if (hash === '#/rovo') return { view: 'rovo' };
   if (hash === '#/agent') return { view: 'agent' };
   if (hash === '#/bite') return session.bite() ? { view: 'issue', key: session.bite().key } : { view: 'bite' };
+  if (hash === '' || hash === '#' || hash === '#/' || hash === '#/welcome') return { view: 'welcome' };
   return { view: 'issue', key: 'TIX-61' };
 }
 
@@ -111,7 +112,7 @@ function useRoute() {
   return route;
 }
 
-function Issue({ k, route }) {
+function Issue({ k, route, tour }) {
   const [, rerender] = useState(0);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   const i = session.issue(k);
@@ -131,7 +132,7 @@ function Issue({ k, route }) {
           {i.priority && <span className="small muted">Priority: {i.priority}</span>}
           {/* R19: the collapsed glance's lozenge, from the same indexed verdict Jira shows (and JQL searches) */}
           {lozengeFromRecord(i.verdictProp) && (
-            <span className={`sb-lozenge sb-lozenge-${i.verdictProp.verdict}`} title="Flashback verdict (searchable: flashbackVerdict = blocked)">
+            <span className={`sb-lozenge sb-lozenge-${i.verdictProp.verdict}`} title={`Flashback verdict, searchable in any filter: flashbackVerdict = ${i.verdictProp.verdict}`}>
               Flashback: {lozengeFromRecord(i.verdictProp).value.label}
             </span>
           )}
@@ -151,6 +152,7 @@ function Issue({ k, route }) {
             </ul>
           </>
         )}
+        {tour}
       </article>
       <aside className="sb-panel" aria-label="Flashback issue panel">
         <p className="sb-panel-title">Flashback</p>
@@ -236,27 +238,86 @@ function Steps({ route }) {
   );
 }
 
-/** The tour floats over the page (as a guided tour does in a product), so every view keeps its real layout. */
-function Tour({ route, open, setOpen }) {
+/**
+ * The tour sits beside the work, never on top of it: in the issue's own column on an issue (the panel's buttons stay
+ * free to click), and as a bar above the page everywhere else. Hiding it leaves a small "Show the tour" button in place.
+ */
+function Tour({ route, open, setOpen, docked }) {
   if (!open) {
     return (
-      <button className="sb-tour-fab btn btn-primary" onClick={() => setOpen(true)}>
-        Show the tour
-      </button>
+      <div className={`sb-tour-closed${docked ? ' is-docked' : ''}`}>
+        <button className="btn btn-subtle" onClick={() => setOpen(true)}>Show the guided tour</button>
+      </div>
     );
   }
   return (
-    <aside className="sb-tour" aria-label="Guided tour">
+    <aside className={`sb-tour${docked ? ' is-docked' : ''}`} aria-label="Guided tour">
       <div className="sb-tour-head">
         <Steps route={route} />
-        <button className="sb-tour-x" aria-label="Hide the tour" onClick={() => setOpen(false)}>×</button>
+        <button className="sb-tour-x" aria-label="Hide the tour" title="Hide the tour" onClick={() => setOpen(false)}>×</button>
       </div>
       <StepCard route={route} />
     </aside>
   );
 }
 
+/** R40: the first screen a judge sees. The problem, the proof, who it's for and the way in, before any Jira chrome. */
+function Welcome({ onStart }) {
+  return (
+    <section className="sb-welcome" aria-labelledby="sb-welcome-h">
+      <p className="sb-welcome-k">Codegeist 2026 · Apps for Software Teams · built on Atlassian Forge</p>
+      <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened.<br />Flashback makes the next change read it.</h1>
+      <p className="sb-welcome-sub">
+        Flashback checks every Jira change against the lessons from past incidents, blocks the ones that break a lesson,
+        and keeps a signed record of every risk someone chose to accept, so the incident that follows already knows who
+        decided what, and why.
+      </p>
+      <div className="sb-welcome-stats">
+        <div className="sb-stat">
+          <p className="sb-stat-n">49.6%</p>
+          <p className="sb-stat-t">of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>.</p>
+          <p className="sb-stat-s small">Pre-registered study on GitLab’s public production tracker, 2023 to 2024.</p>
+        </div>
+        <div className="sb-stat">
+          <p className="sb-stat-n">1 click</p>
+          <p className="sb-stat-t">fixes a change that breaks a lesson. Anything else needs <strong>a name, a reason and a plan</strong>.</p>
+          <p className="sb-stat-s small">Blockers can’t be signed away. Records are signed, so an edit outside Flashback shows.</p>
+        </div>
+        <div className="sb-stat">
+          <p className="sb-stat-n">6 places</p>
+          <p className="sb-stat-t">give the same verdict: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code.</p>
+          <p className="sb-stat-s small">One rules engine. AI drafts and explains; rules decide.</p>
+        </div>
+      </div>
+      <div className="sb-welcome-who">
+        <p><strong>For</strong> the engineering or release manager who signs off Friday’s release, and the developer who ships it.</p>
+      </div>
+      <ol className="sb-welcome-steps" aria-label="What the tour shows">
+        {STEPS.map((st, n) => (
+          <li key={st.href}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{WELCOME_LINES[n]}</span></span></li>
+        ))}
+      </ol>
+      <p className="sb-welcome-go">
+        <a className="btn btn-primary btn-lg" href="#/browse/TIX-61" onClick={onStart}>Start the 3-minute tour →</a>
+        <a className="btn btn-subtle btn-lg" href="#/radar">Explore on my own</a>
+      </p>
+      <p className="small muted">The app’s real engine and screens, on Stagedoor, a fictional ticketing company. All data is synthetic and nothing leaves your browser.</p>
+    </section>
+  );
+}
+
+const WELCOME_LINES = [
+  'A change before Friday’s on-sale breaks a lesson from an incident. Fix it in one click, accept a risk with a plan.',
+  'The same lesson fails the build on the exact line of the pull request.',
+  'Friday’s on-sale goes wrong. The incident already knows who accepted what.',
+  'Write the lesson once, or let AI draft it from the facts. Every later change is checked against it.',
+  'Replay the project’s history: which incidents had a warning first, and how every accepted risk turned out.',
+];
+
 const NAV = [
+  { group: 'Flashback', items: [
+    { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
+  ] },
   { group: 'Stagedoor Ticketing', items: [
     { href: '#/browse/TIX-61', label: 'TIX-61 Shorten seat hold', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
     { href: '#/browse/TIX-63', label: 'TIX-63 Gate number on tickets', icon: '◆', is: (r) => r.key === 'TIX-63' },
@@ -321,17 +382,19 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
+  const tour = <Tour route={route} open={tourOpen} setOpen={setTourOpen} docked={route.view !== 'issue'} />;
   const view =
+    route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
     route.view === 'bite' ? <Bite route={route} /> :
     route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :
     route.view === 'agent' ? <Agent /> :
-    <Issue key={route.key} k={route.key} route={route} />;
+    <Issue key={route.key} k={route.key} route={route} tour={tour} />;
   return (
     <>
       <header className="sb-top">
@@ -354,10 +417,10 @@ function Shell() {
             <strong className="sb-tagline-narrow">{TAGLINE} </strong>
             Stagedoor is a fictional ticketing company; all data is synthetic.
           </p>
+          {!['issue', 'bite', 'welcome'].includes(route.view) && tour}
           {view}
         </main>
       </div>
-      {route.view !== 'bite' && <Tour route={route} open={tourOpen} setOpen={setTourOpen} />}
     </>
   );
 }
