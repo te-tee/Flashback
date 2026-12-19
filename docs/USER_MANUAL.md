@@ -32,7 +32,7 @@ Flashback does that search for you on every change and gives one clear answer:
 
 | Verdict | Meaning | What happens |
 |---|---|---|
-| 🔴 **Blocked** | At least one **must-fix** problem is open | Fix it first. The release button and the optional workflow gate refuse to ship. |
+| 🔴 **Blocked** | At least one **blocker** is open | Fix it first. The release button and the optional workflow gate refuse to ship. |
 | 🟡 **Ship with care** | Only **review-level** risks are open | Fix them, or accept each one with a written reason under your name. |
 | 🟢 **Ready** | Nothing your team knows says this is risky | Ship it. Flashback stays quiet. |
 
@@ -137,7 +137,7 @@ flowchart TD
   B -- no --> C{Does it have an area?}
   C -- no --> N["'Not mapped to an area yet'<br/>+ how to fix"]
   C -- yes --> D[Gather context, run 7 checks]
-  D --> E{Any open must-fix?}
+  D --> E{Any open blocker?}
   E -- yes --> BL[🔴 Blocked]
   E -- no --> F{Any open review item?}
   F -- yes --> CA[🟡 Ship with care]
@@ -145,9 +145,9 @@ flowchart TD
 ```
 
 - **Open** means not fixed and not accepted. A fixed finding simply stops firing.
-- **Escalation:** "Owner not involved" is normally a review item. It becomes **must-fix** when the area also has
+- **Escalation:** "Owner not involved" is normally a review item. It becomes **blocker** when the area also has
   incident history ("Area broke before" or "Lessons learned" fired). A risky area needs its owner.
-- **Must-fix items can't be accepted** by default. They need action, not a signature.
+- **Blocker items can't be accepted** by default. They need action, not a signature.
 
 ### 2.4 The seven checks
 
@@ -358,7 +358,7 @@ Colours: **red** = must fix · **amber** = review · **purple** = accepted · **
 1. Press **▶ Play** for a guided tour: the camera visits each flagged node and explains it.
 2. Click a node (or Tab to the map, then use the arrow keys and Enter) to see its details and jump to its finding.
 3. Hover a finding card to light up its evidence on the map.
-4. Use the filter chips **Must fix / Review / Accepted** to focus.
+4. Use the filter chips **Blocker / Review / Accepted** to focus.
 5. Hover a seal to see who accepted that risk, when and why.
 
 ### 4.3 Fix a finding
@@ -380,20 +380,20 @@ Use this when a review-level risk is real but acceptable.
 3. Confirm. The finding moves to **Accepted risks**, a purple seal appears on the map, and the ledger records who,
    when and why.
 
-Must-fix findings have no Accept button (unless an admin allowed it).
+Blocker findings have no Accept button (unless an admin allowed it).
 
 ### 4.5 Release
 1. When the verdict is 🟡 or 🟢, click **Release** in the panel footer and confirm.
 2. Flashback moves the issue to a Done-category status (it prefers "Released", then "Done") and records the release
    with its verdict and accepted risks.
-3. While the verdict is 🔴, the button refuses: _"Fix or resolve the must-fix items first."_
+3. While the verdict is 🔴, the button refuses: _"Fix or resolve the blockers first."_
 4. After release, the panel switches to **Shipped** and, if an incident is later linked to it, says so.
 
 ### 4.6 Turn on the release gate (admins, optional)
 1. Go to **Project settings → Workflows → Edit**.
 2. Select the transition that ships work (for example **Done** or **Released**).
 3. **Add rule → Validators → Flashback release check**, then publish.
-4. Now dragging a 🔴 card to Done on the board is refused with the must-fix reason.
+4. Now dragging a 🔴 card to Done on the board is refused with the blocker reason.
 
 If Flashback itself fails, the gate lets the transition through. It never locks a team out.
 
@@ -461,7 +461,7 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
 
 ### 4.11 Configure (admins)
 **Jira settings → Apps → Flashback**
-1. **Checks:** set each check to **Must fix**, **Review** or off.
+1. **Checks:** set each check to **Blocker**, **Review** or off.
 2. **Windows:** how many days count as a "recent" incident (default 90), how long lessons stay relevant (365), the
    maximum runbook age (180).
 3. **Area mapping:** map a project key to an area when issues have no component or `area:<name>` label.
@@ -501,7 +501,7 @@ are kept only in the page. Nothing is sent anywhere.
 | Recent incident window | 90 days | Area broke before, Lessons learned (recent) |
 | Lessons window | 365 days | Lessons learned (matching words) |
 | Runbook max age | 180 days | Stale runbook |
-| Accept must-fix | off | All must-fix findings |
+| Accept blockers | off | All blockers |
 | Receipt outcome window | 30 days | Risk receipts, scorecard |
 
 ### 5.2 Where Flashback stores things
@@ -526,7 +526,7 @@ are kept only in the page. Nothing is sent anywhere.
 | **Postmortem** | The write-up after an incident, with lessons | "Postmortem: Same seat sold…" |
 | **Runbook** | Emergency instructions for a service | "Runbook: booking" |
 | **Finding** | One check that fired, with evidence | "booking owner isn't on this change" |
-| **Must fix / Review** | Blocks the release / needs a fix or an accepted risk | |
+| **Blocker / Review** | Blocks the release / needs a fix or an accepted risk | |
 | **Accepted risk** | A review item someone signed off with a reason | "Walked through it with on-call" |
 | **Ledger** | The signed record of fixes, acceptances and releases | |
 | **Receipt** | An accepted risk plus how it turned out | "Bit back: 4 days later" |
@@ -545,7 +545,7 @@ on the admin page. Without an area, Flashback can't know which history applies.
 same component or area label, and that the Confluence pages carry `area-<name>`. The admin page's Coverage section
 shows gaps.
 
-**Why can't I accept a must-fix?** On purpose: some risks need action, not a signature. An admin can change a check's
+**Why can't I accept a blocker?** On purpose: some risks need action, not a signature. An admin can change a check's
 level or allow it.
 
 **A receipt says "Changed outside Flashback".** Someone edited the issue's Flashback data directly through the API.
