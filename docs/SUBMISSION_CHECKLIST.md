@@ -49,6 +49,10 @@ token, and the Rovo agent. Then the three newest parts:
   request if the project has none): the panel lists the four linked TIX changes.
 - After you accept a risk on TIX-61 and release it, create a booking incident: the panel suggests TIX-61, and once you
   link it, **Did this plan work?** appears on the decision.
+- **Dashboard gadget:** Dashboards → create one → Add gadget → **Flashback release sign-off** → Configure → TIX. It
+  should say Hold, like the Sign-off tab.
+- **Decisions that lapse:** accept "booking broke … days ago" on TIX-61, then write INC-21's lessons in its panel. Back
+  on TIX-61, the new lessons card says "Accepted before, no longer counts".
 
 Tell me anything that looks wrong, with a screenshot if you can.
 
@@ -57,6 +61,11 @@ Tell me anything that looks wrong, with a screenshot if you can.
 Create a small Bitbucket repository with `config/booking.yml` (`seat_hold_minutes: 10`), add `FLASHBACK_URL` and
 `FLASHBACK_TOKEN` as secured variables and the step from `docs/CI.md`. Push a branch `TIX-61-shorten-seat-hold` that sets
 `seat_hold_minutes: 3` and open a pull request. The pipeline should fail with the lesson on line 3.
+
+Then connect that repository to the Jira site (Jira → Apps → Bitbucket, or Toolchain) so the pull request shows on
+TIX-61. Flashback's panel should then show **Where the code stands** with that pull request. If the repository has a
+deployment step with `deployment: production`, the row moves to In production, and on a blocked change it turns red.
+That row needs the app's new Teamwork Graph scopes, so run `forge install --upgrade` after the deploy and accept them.
 
 ## 6. Share the installation link
 
