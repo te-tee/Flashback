@@ -117,7 +117,7 @@ function Outcome({ o }) {
       {o.followedBy.map((i, n) => (
         <React.Fragment key={i.key}>
           {n > 0 && '; '}
-          <IssueLink k={i.key} /> {days(i.daysAfter)} later{' '}
+          <IssueLink k={i.key} /> {i.daysAfter < 1 ? 'the same day' : `${days(i.daysAfter)} later`}{' '}
           <span className={i.causedByThisChange ? 'chip chip-bit' : 'chip'}>{i.causedByThisChange ? 'caused by this change' : 'same area'}</span>
         </React.Fragment>
       ))}

@@ -465,6 +465,7 @@ export function createResolvers(world) {
         return { released: false, reason: `Blocked by ${must.length} blocker${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
       }
       world.issues.get(issueKey).done = true;
+      (world.releasedHere ??= new Set()).add(issueKey); // a sandbox release is your action, not seeded history
       appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), flagged: res.findings.map((f) => f.id), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
       return { released: true, status: 'Done', result: pub(runCheck(world, issueKey)) };
     },
@@ -533,13 +534,14 @@ export function createResolvers(world) {
     radarReplay: () => {
       const all = [...world.issues.values()];
       const pairs = all
-        .filter((i) => i.labels.includes('incident') && i.causedBy?.some((k) => k.startsWith(`${PROJECT}-`)))
+        // the proof stays the seeded history (pinned by proof-parity): the simulated on-sale incident is not evidence
+        .filter((i) => i.labels.includes('incident') && !i.simulatedFrom && i.causedBy?.some((k) => k.startsWith(`${PROJECT}-`)))
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
         .map((i) => ({ incidentKey: i.key, changeKey: i.causedBy[0], summary: i.summary, occurredAt: i.occurredAt, synthetic: true }));
       const ctxs = new Map();
       const ctxOf = (k) => (ctxs.has(k) ? ctxs.get(k) : ctxs.set(k, contextOf(world, k)).get(k));
       const ships = all
-        .filter((i) => i.projectKey === PROJECT && i.done)
+        .filter((i) => i.projectKey === PROJECT && i.done && !world.releasedHere?.has(i.key))
         .map((i) => {
           const c = changeOf(world, i.key);
           return shipPoint({ key: i.key, summary: i.summary, releasedAt: c.releasedAt, entries: ledgerOf(world, i.key), ctx: ctxOf(i.key), synthetic: true });

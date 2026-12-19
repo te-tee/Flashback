@@ -10,7 +10,19 @@ const STARTERS = [
   { q: 'Can TIX-61 ship before Friday?', a: () => answerCheck('TIX-61') },
   { q: 'Who accepted risks in booking, and how did they turn out?', a: () => answerOutcomes() },
   { q: 'How accurate is Flashback on this project?', a: () => answerAccuracy() },
+  { q: 'Can this week’s release go out?', a: () => answerSignoff() },
 ];
+
+// R34: the release sign-off, as the release-signoff-summary action returns it
+function answerSignoff() {
+  const v = session.resolvers().radarSignoff();
+  const lines = [`**${v.headline}**`];
+  for (const c of v.changes.filter((x) => x.blockers.length)) lines.push(`Blocked: ${c.key} ${c.summary}: ${c.blockers.join('; ')}.`);
+  for (const r of v.risks) lines.push(`Accepted: ${r.key} “${r.title}” by ${r.byName}. ${r.plan ? `Signed plan: “${r.plan}”.` : 'No signed plan.'}`);
+  for (const t of v.record) lines.push(t.sentence + (t.plans ? ` ${t.plans}.` : ''));
+  lines.push('Release Radar → Sign-off publishes this to Confluence for the change board.');
+  return lines;
+}
 
 function answerCheck(key) {
   const out = checkOut(session.resolvers().getCheck({ issueKey: key }));
