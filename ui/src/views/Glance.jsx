@@ -32,7 +32,7 @@ export default function Glance() {
       </div>
       {first ? (
         <p className="small glance-first">
-          <span className="muted">{first.level === 'must' ? 'Must fix first: ' : 'Review: '}</span>
+          <span className="muted">{first.level === 'must' ? 'Blocker first: ' : 'Review: '}</span>
           {first.title}
         </p>
       ) : (

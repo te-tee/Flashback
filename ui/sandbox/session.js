@@ -44,6 +44,24 @@ export const session = {
     const i = [...world.issues.values()].find((x) => x.simulatedFrom === 'TIX-61');
     return i ? { key: i.key, linked: (i.causedBy ?? []).includes('TIX-61') } : null;
   },
+  /** R23: tour step 2 is never a blank page. Ship TIX-61 the way a teammate would: both fixes, the INC-17 load-test lesson
+   *  accepted with a plan (Friday won't wait for a load test), then released. Same resolvers the panel calls. */
+  fastForward(key = 'TIX-61') {
+    for (let i = 0; i < 4; i++) {
+      const r = runCheck(world, key);
+      const must = r.findings.find((f) => f.level === 'must' && !f.acknowledged && !f.resolved && f.fix);
+      if (!must) break;
+      resolvers.fixFinding({ issueKey: key, findingId: must.id });
+    }
+    const r = runCheck(world, key);
+    const lesson = r.findings.find((f) => f.checkId === 'lessons-learned' && f.instance === 'INC-17' && f.canAcknowledge && !f.acknowledged)
+      ?? r.findings.find((f) => f.canAcknowledge && !f.acknowledged);
+    if (lesson && !(r.acceptedRisks ?? []).length) {
+      resolvers.acknowledgeFinding({ issueKey: key, findingId: lesson.id, reason: 'No time for a load test before Friday’s on-sale.', premortem: 'Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.' });
+    }
+    if (!world.issues.get(key)?.done) resolvers.markReleased({ issueKey: key });
+    changeListeners.forEach((fn) => fn());
+  },
   simulate() {
     return resolvers.simulateIncident({ fromKey: 'TIX-61' }).key;
   },

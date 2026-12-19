@@ -13,7 +13,7 @@ export function headline(r) {
   const must = open.filter((f) => f.level === 'must').length;
   const should = open.length - must;
   const accepted = r.findings.length - open.length;
-  if (r.verdict === 'blocked') return `${must} must-fix${should ? ` and ${should} to review` : ''} before this can ship`;
+  if (r.verdict === 'blocked') return `${must} blocker${must > 1 ? 's' : ''} before this can ship${should ? `, ${should} to review` : ''}`;
   if (r.verdict === 'care') return `${should} thing${should > 1 ? 's' : ''} the team already knows about this area`;
   return accepted ? `Ready, with ${accepted} accepted risk${accepted > 1 ? 's' : ''} on record` : 'Ready to ship';
 }
@@ -37,7 +37,7 @@ function findingOut(f, i, full = false) {
   return {
     number: i + 1,
     id: f.id,
-    level: f.level === 'must' ? 'must-fix' : 'review',
+    level: f.level === 'must' ? 'blocker' : 'review',
     title: f.title,
     detail: f.detail,
     ...(f.quotes?.length ? { lessons: f.quotes } : {}),
@@ -106,7 +106,7 @@ export function explainOut(r, ref) {
         ? `A stored acceptance exists but was ignored (${f.ackIgnored.note}). Fix it, or accept the risk again in the Flashback issue panel.`
         : f.canAcknowledge
         ? `Apply the fix${f.fix ? ` ("${f.fix.label}")` : ''} in the Flashback issue panel, or accept the risk with a written reason.`
-        : `Must-fix: it cannot be accepted. ${f.fix ? `Apply the fix ("${f.fix.label}") in the Flashback issue panel.` : 'Resolve the underlying issue (e.g. wait for the incident to close).'}`,
+        : `Blocker: it cannot be accepted. ${f.fix ? `Apply the fix ("${f.fix.label}") in the Flashback issue panel.` : 'Resolve the underlying issue (e.g. wait for the incident to close).'}`,
     rules: RULES_NOTE,
   };
 }

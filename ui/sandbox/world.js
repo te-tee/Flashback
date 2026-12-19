@@ -147,6 +147,37 @@ export function createWorld(now = Date.now()) {
   return world;
 }
 
+/** R23: which incident the simulated on-sale produces, from the newest risk accepted on the change. Pure on the world. */
+export function biteFor(world, fromKey) {
+  const acks = Object.entries(world.acks.get(fromKey) ?? {})
+    .map(([id, a]) => ({ id, at: a.at ?? a.entry?.at ?? '' }))
+    .sort((a, b) => (a.at < b.at ? 1 : -1));
+  const id = acks[0]?.id ?? '';
+  const [checkId, instance] = id.split(':');
+  const LESSON_BITES = {
+    // INC-17: "load-test seat availability at on-sale traffic"
+    'Seat map showed sold seats as free after SDK upgrade': {
+      summary: 'Seat map froze under Friday’s on-sale load: fans saw sold seats as free',
+      echo: 'The load test the INC-17 lesson asked for was skipped.',
+    },
+    // INC-19: the guard was fixed, the rest of the lesson ("lock by order id") was accepted
+    'Same seat sold to two fans: 312 duplicate tickets at the gate': {
+      summary: 'Same seat sold twice during Friday’s stadium on-sale',
+      echo: 'The seat went back on sale before the hold was re-checked, as the INC-19 lesson warned.',
+    },
+  };
+  if (checkId === 'lessons-learned' && instance) {
+    const inc = world.issues.get(instance);
+    const bite = inc && LESSON_BITES[inc.summary];
+    if (bite) return bite;
+    return { summary: `${inc?.summary ?? 'booking failed'} again during Friday’s on-sale`, echo: `The lesson from ${instance} was accepted, not applied.` };
+  }
+  if (checkId === 'area-broke-before') return { summary: 'Order confirmation emails delayed 2 hours during Friday’s on-sale', echo: 'The same slowdown as INC-21, which was accepted as a known risk.' };
+  if (checkId === 'stale-runbook') return { summary: 'Booking outage on Friday’s on-sale ran 2 hours: on-call followed the outdated runbook', echo: 'The booking runbook was accepted as out of date.' };
+  if (checkId === 'no-rollback-plan') return { summary: 'Bad booking release on Friday’s on-sale could not be rolled back quickly', echo: 'It shipped without a rollback plan, accepted as a risk.' };
+  return { summary: 'Booking failed during Friday’s stadium on-sale', echo: '' };
+}
+
 // ---- storage (mirrors src/store.js on top of the same pure integrity + ledger code) ----
 
 function addAck(world, issueKey, findingId, entry) {
@@ -398,7 +429,7 @@ export function createResolvers(world) {
       if (text.length > 500) throw new Error('Reason is too long (max 500 characters).');
       const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
-      if (!finding.canAcknowledge) throw new Error('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
+      if (!finding.canAcknowledge) throw new Error('Blockers cannot be accepted. Fix them, or ask an admin to change the check level.');
       addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500) } : {}) });
       return pub(runCheck(world, issueKey));
     },
@@ -406,7 +437,7 @@ export function createResolvers(world) {
       const res = runCheck(world, issueKey);
       if (res.verdict === 'blocked') {
         const must = res.findings.filter((f) => f.level === 'must' && !f.acknowledged).map((f) => f.title);
-        return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
+        return { released: false, reason: `Blocked by ${must.length} blocker${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: pub(res) };
       }
       world.issues.get(issueKey).done = true;
       appendLedger(world, issueKey, { kind: 'release', title: `Released with verdict "${res.verdict}"`, detail: res.acceptedRisks.length ? `${res.acceptedRisks.length} accepted risk(s): ${res.acceptedRisks.map((a) => a.title).join('; ')}` : 'No open risks', verdict: res.verdict, checks: [...new Set(res.findings.map((f) => f.checkId))], rules: res.rules, offered: offeredFixes(res.findings), flagged: res.findings.map((f) => f.id), by: YOU.accountId, byName: YOU.displayName, status: 'Done' });
@@ -506,10 +537,12 @@ export function createResolvers(world) {
       const key = `INC-${n}`;
       // never at the release instant itself: an outcome counts incidents strictly after the ship
       const at = new Date(Math.max(Date.now(), Date.parse(changeOf(world, fromKey).releasedAt) + 1000)).toISOString();
-      const summary = 'Same seat sold twice during Friday’s stadium on-sale';
+      // R23: the incident follows the risk you accepted, never the one you fixed. The story is "the risk you signed for
+      // came back", so the bite is chosen from your newest acceptance on the change.
+      const { summary, echo } = biteFor(world, fromKey);
       world.issues.set(key, {
         key, id: String(20000 + n), projectKey: 'INC', summary,
-        description: `${summary}. Simulated in the sandbox after you shipped ${fromKey}.\n\n${SYNTH_NOTE}`,
+        description: `${summary}. ${echo} Simulated in the sandbox after you shipped ${fromKey}.\n\n${SYNTH_NOTE}`,
         done: false, labels: ['incident', 'sev1', DEMO_LABEL], issueType: 'Incident', priority: 'Highest', area: hero.area,
         assigneeId: null, reporterId: OWNER.accountId, watcherIds: [OWNER.accountId], subtasks: [], links: [],
         occurredAt: at, resolvedAt: null, causedBy: [], createdAt: at, simulatedFrom: fromKey,

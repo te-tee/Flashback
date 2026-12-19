@@ -3,7 +3,7 @@ import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
 import { PREMORTEM_PLAN_MAX, premortemPlan, premortemReason, premortemText } from '../../../src/engine/premortem.js';
 
-const LEVEL = { must: 'Must fix', should: 'Review' };
+const LEVEL = { must: 'Blocker', should: 'Review' };
 
 function Evidence({ e }) {
   const open = () => {
@@ -126,7 +126,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       )}
       {f.approvedBy && <p className="muted small approved-by">Approved by {f.approvedBy.byName} in Flashback · {fmtDate(f.approvedBy.at)}</p>}
       {f.ackIgnored && <p className="small integrity-note" role="note">⚠ {f.ackIgnored.note}</p>}
-      {f.escalatedBy && <p className="muted small">Raised to must-fix because this area has recent incident history.</p>}
+      {f.escalatedBy && <p className="muted small">Raised to a blocker because this area has recent incident history.</p>}
       {f.evidence?.length > 0 && (
         <div className="evidence">
           {/* R17: how this finding matched the change, in the same words Rovo/MCP get */}

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { call } from '../api.js';
 
 const LEVELS = [
-  ['must', 'Must fix'],
+  ['must', 'Blocker'],
   ['should', 'Review'],
   ['off', 'Off'],
 ];
@@ -79,7 +79,7 @@ export default function SettingsForm({ onSaved }) {
       <section className="card">
         <h3 className="section-title">Checks</h3>
         <p className="muted small">
-          <strong>Must fix</strong> blocks the release until fixed. <strong>Review</strong> can be fixed or accepted with a reason. Owner not involved becomes must-fix
+          <strong>Blocker</strong> stops the release until fixed. <strong>Review</strong> can be fixed or accepted with a reason. Owner not involved becomes a blocker
           when the area broke before.
         </p>
         <div className="settings-grid">
@@ -112,7 +112,7 @@ export default function SettingsForm({ onSaved }) {
         </label>
         <label className="check-row">
           <input type="checkbox" checked={!!draft.allowMustAcknowledge} onChange={(e) => set('allowMustAcknowledge', e.target.checked)} />
-          Allow accepting must-fix findings with a reason
+          Allow accepting blockers with a reason
         </label>
       </section>
 
