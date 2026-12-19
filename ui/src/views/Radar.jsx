@@ -264,10 +264,7 @@ function Accuracy({ replay, onRerun, initialData = 'here' }) {
         </section>
       )}
       {d?.trend?.weeks?.length > 0 && (
-        <section aria-labelledby="hwc-trend">
-          <h3 id="hwc-trend" className="section-title">Risk at ship, week by week</h3>
-          <RiskTrend trend={d.trend} />
-        </section>
+        <RiskTrend trend={d.trend} />
       )}
       {d && (
         <div className="actions">

@@ -5,7 +5,8 @@ import { summarise } from '../../../src/engine/siteCheck.js';
 // R45: one button that proves the install works, check by check, the way a judge would test it by hand.
 const ICON = { pass: '✓', warn: '!', fail: '✕', skip: '–', run: '…' };
 
-export default function SiteCheck() {
+export default function SiteCheck({ level = 3 }) {
+  const H = `h${level}`;
   const [rows, setRows] = useState(null);
   const [running, setRunning] = useState(false);
   const run = async () => {
@@ -31,7 +32,7 @@ export default function SiteCheck() {
   return (
     <section className="card site-check" aria-labelledby="site-check-h">
       <div className="site-check-head">
-        <h3 id="site-check-h" className="section-title">Check this install</h3>
+        <H id="site-check-h" className="section-title">Check this install</H>
         <button className="btn btn-primary" onClick={run} disabled={running}>{running ? 'Checking…' : rows ? 'Run again' : 'Run the check'}</button>
       </div>
       <p className="muted small">Ten checks, about a minute, nothing changed: the demo, the verdict, Confluence, signing, search, Release Radar, sign-off, the change request, AI drafting and the CI gate.</p>

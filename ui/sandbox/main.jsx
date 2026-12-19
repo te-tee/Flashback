@@ -6,6 +6,7 @@ import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
 import SiteCheck from '../src/components/SiteCheck.jsx';
+import { A11yCheck, A11yProgress } from './A11yCheck.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
 import './sandbox.css';
@@ -432,7 +433,8 @@ function Shell() {
       <section aria-label="Admin" className="sb-admin">
         <h1 className="sb-h1">Flashback admin: check this install</h1>
         <p className="small muted">On a site this card sits at the top of Jira settings → Apps → Flashback. It runs the ten checks a judge would make by hand, one call each.</p>
-        <SiteCheck />
+        <SiteCheck level={2} />
+        <A11yCheck />
       </section>
     ) :
     route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial ? 'gitlab' : 'radar'} initial={route.initial} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
@@ -442,6 +444,7 @@ function Shell() {
     <Issue key={route.key} k={route.key} route={route} tour={tour} />;
   return (
     <>
+      <A11yProgress />
       <header className="sb-top">
         <a className="sb-brand" href="#/browse/TIX-61">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 5v5l3.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>

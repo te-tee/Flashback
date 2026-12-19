@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '../..');
 const out = path.join(require('os').tmpdir(), 'flashback-sandbox-e2e.js');
 execFileSync(path.join(root, 'ui/node_modules/.bin/esbuild'), ['sandbox/main.jsx', '--bundle', '--format=iife', `--outfile=${out}`, '--alias:@forge/bridge=./sandbox/bridge.js', '--loader:.js=jsx', '--jsx=automatic', '--define:process.env.NODE_ENV="development"', '--log-level=warning'], { cwd: path.join(root, 'ui'), stdio: 'inherit' });
-const html = '<!doctype html><html><body><div id="root"></div></body></html>';
+const html = '<!doctype html><html lang="en"><body><div id="root"></div></body></html>';
 const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.test/#/browse/TIX-61' });
 const w = dom.window;
 const errors = [];
@@ -17,6 +17,7 @@ w.console.error = (...a) => errors.push(a.map(String).join(' ').slice(0, 300));
 w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.crypto = globalThis.crypto; w.structuredClone = structuredClone;
 w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 w.Element.prototype.scrollIntoView = function () {};
+w.HTMLCanvasElement.prototype.getContext = () => null; // no canvas in jsdom: Fault lines shows its table instead
 w.scrollTo = () => {};
 w.CSS = w.CSS ?? { escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) };
 w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -98,6 +99,19 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('an empty address opens the welcome screen', /Flashback makes the next change read it/.test(text()) && /49.6%/.test(text()));
   await sleep(400);
   check('Fault lines starts, or shows the same numbers where a canvas can’t be drawn', !!w.document.querySelector('.fl canvas') || /Woodhouse/.test(text()));
+  // R46: every sandbox screen passes axe (WCAG 2.2 A/AA and best practice), the structural rules at least. jsdom draws
+  // nothing, so colour contrast is checked in a real browser by the sandbox's own "Check accessibility" button.
+  w.eval(fs.readFileSync(path.join(root, 'ui/node_modules/axe-core/axe.min.js'), 'utf8'));
+  const screens = await import(path.join(root, 'ui/sandbox/a11yScreens.js'));
+  const a11y = [];
+  for (const sc of screens.A11Y_SCREENS) {
+    w.location.hash = '#/x'; await sleep(50); await go(sc.hash); await sleep(700);
+    if (sc.tab) { click(sc.tab); await sleep(700); }
+    const r = await w.axe.run(w.document, { runOnly: screens.A11Y_TAGS, rules: { 'color-contrast': { enabled: false } } });
+    for (const v of r.violations) a11y.push(`${sc.name}: ${v.id} x${v.nodes.length} ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`);
+  }
+  if (process.env.A11Y_VERBOSE) console.log(a11y.join('\n'));
+  check(`no accessibility issues on the ${screens.A11Y_SCREENS.length} sandbox screens (axe)`, a11y.length === 0, a11y.slice(0, 4).join(' | '));
   check('no React or runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   process.exit(results.every(([, ok]) => ok) ? 0 : 1);
 })().catch((e) => { console.log('FAIL', e.message, errors.slice(0, 5)); process.exit(1); });
