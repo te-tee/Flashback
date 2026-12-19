@@ -23,6 +23,8 @@ import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayMo
 import { acceptedOf, badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
 import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
+import { withSnippet } from '../../src/engine/diff.js';
+import { ciReport } from '../../src/engine/ci.js';
 import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes.js';
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 
@@ -324,8 +326,9 @@ function suspectsFor(world, ctx, self) {
   return { area: ctx.area.name, lag, ...suspects(self, changes, { lagDays: lag.days }) };
 }
 
-export function runCheck(world, key) {
-  const ctx = contextOf(world, key);
+export function runCheck(world, key, { snippet } = {}) {
+  // R30: a CI diff or coding agent's snippet counts as part of the change (as service.runCheck); nothing is written
+  const ctx = snippet ? withSnippet(contextOf(world, key), snippet) : contextOf(world, key);
   const history = causingChangeKeys(ctx.issue.links)
     .slice(0, 5)
     .map((k) => {
@@ -357,7 +360,7 @@ export function runCheck(world, key) {
   const receipt = pastReceipt(acceptedOutcomes(areaShips), { exclude: key });
   // R19 (as service.indexVerdict): the searchable verdict property, rewritten only when it changed
   const rec = verdictRecord({ ...result, rules: rulesHash(ctx.config) });
-  if (needsVerdictWrite(world.issues.get(key).verdictProp, rec)) world.issues.get(key).verdictProp = rec;
+  if (!snippet && needsVerdictWrite(world.issues.get(key).verdictProp, rec)) world.issues.get(key).verdictProp = rec;
   return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), pastReceipt: receipt, findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
 }
 
@@ -549,6 +552,8 @@ export function createResolvers(world) {
       });
       return { key };
     },
+    // R30 CI gate (sandbox stand-in for the web trigger): what a pipeline gets back for a diff
+    ciCheck: ({ issueKey, diff, mode = 'lessons' }) => ciReport({ result: runCheck(world, issueKey, { snippet: diff }), diff, mode, issueKey }),
     // R11: sandbox pages have one version, written when the sandbox opened, so every text is "as of today" (as in Jira)
     pageTextAt: ({ pageIds }) => Object.fromEntries((Array.isArray(pageIds) ? pageIds : []).slice(0, 6).map((id) => [String(id), { status: 'today' }])),
   };

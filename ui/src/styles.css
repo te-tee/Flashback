@@ -751,3 +751,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .suspect-accepted q { font-style: italic; color: var(--subtle); }
 /* R20: links and inputs get the same focus ring as buttons inside the Jira iframe */
 a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* R30 CI gate (admin page) */
+.ci-created label { display: block; margin: 6px 0; font-weight: 600; }
+.ci-created input { display: block; width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 4px 6px; border: 1px solid var(--ds-border, #dfe1e6); border-radius: 3px; background: var(--ds-surface-sunken, #f7f8f9); color: inherit; }
+.ci-created pre { background: var(--ds-surface-sunken, #f7f8f9); padding: 8px; border-radius: 3px; overflow-x: auto; }

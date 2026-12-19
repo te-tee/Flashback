@@ -255,6 +255,12 @@ modules:
       name: Flashback release check
       description: Blocks this transition while Flashback has open blockers on the issue.
       function: validator
+  webtrigger:
+    # R30 CI gate: Bitbucket Pipelines / GitHub Actions send the branch diff; inbound only (no egress)
+    - key: ci-check
+      function: ci-check
+      response:
+        type: dynamic
   trigger:
     - key: flashback-receipt
       function: receipt
@@ -289,6 +295,8 @@ modules:
       handler: rovo.saveLessonsTool
     - key: rovo-mark-built-in
       handler: rovo.markBuiltInTool
+    - key: ci-check
+      handler: index.ciCheck
 resources:
   - key: ui
     path: ui/dist
