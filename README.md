@@ -20,8 +20,8 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 ![Flashback](docs/media/cover-light.png)
 
 **The loop in 20 seconds:** GitLab.com's real incidents, a change blocked by a lesson, the same lesson in the pipeline,
-the incident that tests an accepted risk, the plan graded, the release manager's sign-off, and the install checking
-itself.
+the incident that tests an accepted risk, the plan graded, the release manager's sign-off, and every screen checked for
+accessibility.
 
 ![The Flashback loop](docs/media/story.gif)
 
