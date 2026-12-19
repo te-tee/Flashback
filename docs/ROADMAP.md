@@ -15,11 +15,11 @@ rubric and the four judge types (executive, design, senior engineer, security).
 | Criterion | 18 Dec (`ba31586`) | 19 Dec morning | 19 Dec evening | 19 Dec night | 19 Dec late | With Phyo's steps done | What still moves it |
 |---|---|---|---|---|---|---|---|
 | Technological implementation | 8 | 8.5 | 8.5 | 9 | 9.5 | 9.5 | Check this install passing on an installed site, and `forge eligibility` passing |
-| Design | 6 | 7.5 | 8.5 | 9 | 9 | 9.5 | The panel on a real site checked against the sandbox's look |
+| Design | 6 | 7.5 | 8.5 | 9 | 9 | 9 | The panel on a real site checked against the sandbox's look |
 | Potential impact | 5 | 7.5 | 8.5 | 8.5 | 9 | 9.5 | The video shows a release manager's decision, start to finish |
 | Innovation / idea | 6 | 8 | 9 | 9 | 9.5 | 9.5 | The plan graded by the incident that tests it, and a failed plan turned into the next lesson |
 | Presentation | 4 | 7 | 7.5 | 8.5 | 8.5 | 9.5 | Live sandbox after the merge, the install link and the video |
-| **Total (of 100)** | **58** | **77** | **84** | **88** | **91** | **95** | |
+| **Total (of 100)** | **58** | **77** | **84** | **88** | **91** | **94** | |
 
 **Honest reading (19 Dec late).** After reading 24 competing repositories in this track, the gaps were live
 development data, a dashboard surface for leads, decisions that notice when they go stale, and a single page of checked
@@ -28,7 +28,7 @@ with a red line when a blocked change is already in production, a release sign-o
 that lapse when their evidence grows, the fewest steps to Go with Markdown copy, and FACTS.md with a test over every
 count in the docs. That earns about 91 now. The strongest competitor still leads on live proof (a recorded video and a
 working install) and on test volume; the install, **Run the check**, a live Teamwork Graph check and the video close the
-first, which is why the column with Phyo's steps reads about 95.
+first, which is why the column with Phyo’s steps reads about 94. I would not claim more before judges see the video.
 
 **Honest reading (19 Dec night).** The repository earns about 88 now. What moved it since the evening: a first screen
 that shows the real-data result instead of describing it (Fault lines), the area's history rewinding under every verdict
