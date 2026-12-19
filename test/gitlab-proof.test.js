@@ -37,3 +37,15 @@ test('gitlab study: Wilson and Newcombe intervals match textbook values', () => 
   const [lo, hi] = newcombe(56, 70, 48, 80); // Newcombe 1998, method 10: 0.0524 to 0.3339
   assert.ok(Math.abs(lo - 0.0524) < 0.0005 && Math.abs(hi - 0.3339) < 0.0005, `${lo} ${hi}`);
 });
+
+test('gitlab proof: the numbers the Accuracy tab shows match the published results', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ui = JSON.parse(readFileSync(new URL('../ui/src/proof/gitlab.json', import.meta.url), 'utf8'));
+  const full = JSON.parse(readFileSync(new URL('../data/gitlab/results.json', import.meta.url), 'utf8'));
+  const { default: assert } = await import('node:assert/strict');
+  assert.deepEqual(ui.q1.changeCaused, full.q1.populationA_changeCaused);
+  assert.deepEqual(ui.q1.otherCause, full.q1.populationB_otherKnownCause);
+  assert.equal(ui.q2.flashback.lift, full.q2.primary.F.lift);
+  assert.equal(ui.q2.liftOverBaseline, full.q2.primary.liftOverB1Exact);
+  assert.equal(ui.q2.go, full.q2.primary.go);
+});
