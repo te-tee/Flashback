@@ -5,6 +5,7 @@ import Radar from '../src/views/Radar.jsx';
 import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
+import SiteCheck from '../src/components/SiteCheck.jsx';
 import { session } from './session.js';
 import '../src/styles.css';
 import './sandbox.css';
@@ -108,6 +109,7 @@ function parse(hash) {
   const m = hash.match(/^#\/browse\/([A-Z][A-Z0-9]*-\d+)$/);
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
   if (hash === '#/radar') return { view: 'radar' };
+  if (hash === '#/admin') return { view: 'admin' };
   if (hash === '#/radar/gitlab') return { view: 'radar', initial: { tab: 'accuracy', data: 'gitlab' } };
   if (hash === '#/pr') return { view: 'pr' };
   if (hash === '#/rovo') return { view: 'rovo' };
@@ -349,6 +351,7 @@ const WELCOME_LINES = [
 const NAV = [
   { group: 'Flashback', items: [
     { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
+    { href: '#/admin', label: 'Check this install', icon: '✓', is: (r) => r.view === 'admin' },
   ] },
   { group: 'Stagedoor Ticketing', items: [
     { href: '#/browse/TIX-61', label: 'TIX-61 Shorten seat hold', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
@@ -417,7 +420,7 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', admin: 'Check this install' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
@@ -425,6 +428,13 @@ function Shell() {
   const view =
     route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
     route.view === 'bite' ? <Bite route={route} /> :
+    route.view === 'admin' ? (
+      <section aria-label="Admin" className="sb-admin">
+        <h1 className="sb-h1">Flashback admin: check this install</h1>
+        <p className="small muted">On a site this card sits at the top of Jira settings → Apps → Flashback. It runs the ten checks a judge would make by hand, one call each.</p>
+        <SiteCheck />
+      </section>
+    ) :
     route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial ? 'gitlab' : 'radar'} initial={route.initial} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :

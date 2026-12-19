@@ -10,6 +10,7 @@ import { runbookByline, getSettings, saveSettings, areaCoverage } from './settin
 import { saveLessons, lessonDryRun } from './lessons.js';
 import { ciStatus, ciCreateToken, ciRevoke } from './ci.js';
 import { draftLessonsAi, aiStatus } from './ai.js';
+import { siteCheck, siteChecks } from './siteCheck.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -74,6 +75,9 @@ resolver.define('areaCoverage', safe(adminOnly(async () => areaCoverage())));
 resolver.define('ciStatus', safe(adminOnly(async () => ciStatus())));
 resolver.define('ciCreateToken', safe(adminOnly(async (req) => ciCreateToken(req.payload?.projects, req.context?.accountId))));
 resolver.define('ciRevoke', safe(adminOnly(async () => ciRevoke())));
+// R45: the admin's one-button check that the install works, one check per call
+resolver.define('siteChecks', safe(adminOnly(async () => siteChecks())));
+resolver.define('siteCheck', safe(adminOnly(async (req) => siteCheck(String(req.payload?.id ?? '')))));
 
 export const handler = resolver.getDefinitions();
 

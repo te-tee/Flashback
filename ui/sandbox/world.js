@@ -23,6 +23,7 @@ import { shipPoint, replayRows, assembleReplay } from '../../src/engine/replayMo
 import { acceptedOf, badgesOf, offeredFixes, suspects, usualLag } from '../../src/engine/suspects.js';
 import { receiptView } from '../../src/engine/receipt.js';
 import { rulesHash } from '../../src/engine/proof.js';
+import { SITE_CHECKS, judge } from '../../src/engine/siteCheck.js';
 import { withSnippet } from '../../src/engine/diff.js';
 import { ciReport } from '../../src/engine/ci.js';
 import { causeSettings, parseLessons, draftLines } from '../../src/engine/aiLessons.js';
@@ -500,6 +501,51 @@ export function createResolvers(world) {
     },
     // R34 (mirrors radar.radarSignoff / publishSignoff). The sandbox has no fix versions and no Confluence: publishing
     // returns the page it would create, so the sign-off screen can show it.
+    // R45 (mirrors siteCheck.js): the same ten checks, read from the in-memory site
+    siteChecks: () => SITE_CHECKS.map(({ id, name, why }) => ({ id, name, why })),
+    siteCheck: ({ id }) => {
+      const hero = [...world.issues.values()].find((x) => x.hero)?.key ?? 'TIX-61';
+      const probe = {
+        demo: () => ({ done: true, heroKey: hero }),
+        verdict: () => {
+          const res = runCheck(world, hero);
+          const lead = res.findings?.find((f) => f.checkId === 'lesson-broken');
+          return { key: hero, verdict: res.verdict, lessonBroken: !!lead, headline: lead?.title ?? res.verdict, shipped: !!world.issues.get(hero)?.done };
+        },
+        pages: () => {
+          const pages = runCheck(world, hero).map?.pages ?? [];
+          return { area: world.issues.get(hero)?.area ?? 'booking', postmortems: pages.filter((p) => p.kind === 'postmortem').length, runbooks: pages.filter((p) => p.kind === 'runbook').length };
+        },
+        signing: () => {
+          const entries = r.radarLedger();
+          return { keySet: true, entries: entries.length, key: PROJECT, tampered: entries.filter((e) => e.integrity === 'tampered').length };
+        },
+        search: () => {
+          const res = runCheck(world, hero);
+          return { key: hero, verdict: res.verdict, found: true };
+        },
+        replay: () => {
+          const rp = r.radarReplay();
+          return { caught: rp.caught, total: rp.total };
+        },
+        signoff: () => {
+          const v = r.radarSignoff();
+          return { decision: v.decision, reason: v.reason };
+        },
+        'change-request': () => {
+          const res = runCheck(world, 'CHG-12');
+          return { key: 'CHG-12', items: res.changeRequest?.changes?.length ?? 0, headline: res.changeRequest?.headline ?? '' };
+        },
+        ai: () => ({ available: false }),
+        ci: () => ({ on: false }),
+      }[id];
+      if (!probe) return judge(String(id), {}, 'Unknown check');
+      try {
+        return judge(id, probe());
+      } catch (e) {
+        return judge(id, {}, e.message);
+      }
+    },
     radarSignoff: () => {
       const results = [...world.issues.values()].filter((i) => i.projectKey === PROJECT && !i.done && !i.labels.includes('incident')).map((i) => runCheck(world, i.key));
       return { ...signoffView({ projectKey: PROJECT, results, ledger: r.radarLedger() }), versions: [], version: null, spaceKey: SPACE.key };

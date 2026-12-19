@@ -6,6 +6,7 @@ import Coverage from '../components/Coverage.jsx';
 import CauseSuggestions from '../components/CauseSuggestions.jsx';
 import CiGate from '../components/CiGate.jsx';
 import Signing from '../components/Signing.jsx';
+import SiteCheck from '../components/SiteCheck.jsx';
 
 export default function Admin() {
   return (
@@ -13,6 +14,7 @@ export default function Admin() {
       <h2>Flashback</h2>
       <p className="muted">Stops risky releases using what your company already knows, and records who accepted the risk.</p>
 
+      <SiteCheck />
       <SettingsForm />
       <Coverage />
       <CauseSuggestions />

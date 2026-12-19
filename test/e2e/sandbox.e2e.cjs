@@ -92,6 +92,8 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('Sign-off holds the release and names the blocked change', /Hold/.test(text()) && /changes are blocked\. TIX-63: Depends on unfinished work|TIX-6\d: /.test(text()));
   click('Publish to Confluence'); await sleep(500);
   check('publishing the sign-off previews the Confluence page', /Release sign-off: TIX, all open changes/.test(text()));
+  await go('#/admin'); await sleep(300); click('Run the check'); await sleep(2500);
+  check('the install check runs all ten checks in the sandbox', /of \d+ passed/.test(text()) && w.document.querySelectorAll('.sc').length === 10 && !w.document.querySelector('.sc-fail'), text().match(/\d+ of \d+ passed[^.]*\./)?.[0]);
   w.location.hash = ''; await sleep(600);
   check('an empty address opens the welcome screen', /Flashback makes the next change read it/.test(text()) && /49.6%/.test(text()));
   await sleep(400);
