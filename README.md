@@ -18,6 +18,11 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 ![Flashback](docs/media/cover-light.png)
 
+**The loop in 15 seconds:** blocked by a lesson, the same lesson in the pipeline, the incident that tests an accepted
+risk, the plan graded, and the release manager's sign-off.
+
+![The Flashback loop](docs/media/story.gif)
+
 <details>
 <summary><strong>Screens</strong> (all from the sandbox, light and dark)</summary>
 
