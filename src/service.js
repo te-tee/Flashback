@@ -228,7 +228,7 @@ export async function acknowledgeFinding(issueKey, findingId, reason, accountId,
   const r = await runCheck(issueKey);
   const finding = r.findings?.find((f) => f.id === findingId);
   if (!finding) throw userError('That finding no longer applies. Refresh to see the current state.');
-  if (!finding.canAcknowledge) throw userError('Must-fix findings cannot be acknowledged. Fix them, or ask an admin to change the check level.');
+  if (!finding.canAcknowledge) throw userError('Blockers cannot be accepted. Fix them, or ask an admin to change the check level.');
   // R7 → live in R14: a signed pre-mortem ("plan if INC-19 happens again") travels with the ack into the receipt
   const checkedPlan = typeof plan === 'string' && plan.trim() ? premortemPlan(plan) : null;
   if (checkedPlan?.error) throw userError(checkedPlan.error);
@@ -264,7 +264,7 @@ export async function markReleased(issueKey, accountId) {
   const r = await runCheck(issueKey);
   if (r.verdict === 'blocked') {
     const must = r.findings.filter((f) => f.level === 'must' && !f.acknowledged).map((f) => f.title);
-    return { released: false, reason: `Blocked by ${must.length} must-fix item${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: publicResult(r) };
+    return { released: false, reason: `Blocked by ${must.length} blocker${must.length > 1 ? 's' : ''}: ${must.join('; ')}`, result: publicResult(r) };
   }
   const status = await releaseIssue(issueKey);
   const user = await me(accountId);

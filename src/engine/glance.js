@@ -15,14 +15,14 @@ export function verdictLozenge(r) {
   if (!r || r.incident || r.noArea || !WORD[r.verdict]) return null;
   const must = openMust(r);
   const should = openShould(r);
-  const label = r.verdict === 'blocked' ? `Blocked · ${must} must-fix` : r.verdict === 'care' ? `Ship with care · ${should} to review` : 'Ready';
+  const label = r.verdict === 'blocked' ? `Blocked · ${must} blocker${must > 1 ? 's' : ''}` : r.verdict === 'care' ? `Ship with care · ${should} to review` : 'Ready';
   return { type: 'lozenge', value: { label, type: LOZENGE[r.verdict] } };
 }
 
 /** The same lozenge from the stored property (the collapsed glance reads only this: fast, and no data the viewer can't see). */
 export function lozengeFromRecord(rec) {
   if (!rec || !WORD[rec.verdict]) return null;
-  const label = rec.verdict === 'blocked' ? `Blocked · ${rec.must} must-fix` : WORD[rec.verdict];
+  const label = rec.verdict === 'blocked' ? `Blocked · ${rec.must} blocker${rec.must > 1 ? 's' : ''}` : WORD[rec.verdict];
   return { type: 'lozenge', value: { label, type: LOZENGE[rec.verdict] } };
 }
 

@@ -166,7 +166,7 @@ modules:
       actionVerb: UPDATE
       description: >
         Records the user's accepted risk for one review-level finding, with their own written reason, in the risk
-        ledger. Must-fix cannot be accepted. Only call after the user explicitly asked and gave the reason.
+        ledger. Blockers cannot be accepted. Only call after the user explicitly asked and gave the reason.
       inputs:
         issueKey:
           title: Issue key
@@ -253,7 +253,7 @@ modules:
   jira:workflowValidator:
     - key: flashback-release-validator
       name: Flashback release check
-      description: Blocks this transition while Flashback has open must-fix findings on the issue.
+      description: Blocks this transition while Flashback has open blockers on the issue.
       function: validator
   trigger:
     - key: flashback-receipt

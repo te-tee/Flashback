@@ -24,7 +24,7 @@ const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many
 export function verdictMoved(before, after) {
   if (!before || before === after) return '';
   if (after === 'ready') return ' Nothing left to review: this change is Ready.';
-  if (before === 'blocked' && after === 'care') return ' No must-fix left: you can release now. The review items can be fixed, or accepted with a reason.';
+  if (before === 'blocked' && after === 'care') return ' No blocker left: you can release now. The review items can be fixed, or accepted with a reason.';
   return '';
 }
 
@@ -441,7 +441,7 @@ export default function Panel({ context }) {
                 {busy === 'release' ? 'Releasing…' : 'Mark as released…'}
               </button>
             )}
-            {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the must-fix items first.</span>}
+            {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the blockers first.</span>}
           </>
         )}
         <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>

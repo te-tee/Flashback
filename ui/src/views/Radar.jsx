@@ -87,7 +87,7 @@ function Changes({ state, onRetry }) {
                   : c.noArea
                     ? 'No area (component) set, so nothing to compare against.'
                     : c.top
-                      ? `${c.top.level === 'must' ? 'Must fix' : 'Review'}: ${c.top.title}`
+                      ? `${c.top.level === 'must' ? 'Blocker' : 'Review'}: ${c.top.title}`
                       : 'Nothing the team already knows about this area.'}
                 {c.acceptedCount ? ` · ${c.acceptedCount} accepted risk${c.acceptedCount > 1 ? 's' : ''}` : ''}
               </span>

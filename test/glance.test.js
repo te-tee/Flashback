@@ -9,13 +9,13 @@ const f = (level, acknowledged = null) => ({ level, acknowledged });
 const res = (verdict, findings, extra = {}) => ({ verdict, findings, rules: 'c5d10c25', ...extra });
 
 test('glance lozenge: wording and Jira appearance per verdict; nothing for incidents or changes without an area', () => {
-  assert.deepEqual(verdictLozenge(res('blocked', [f('must'), f('must'), f('should'), f('must', { by: 'x' })])), { type: 'lozenge', value: { label: 'Blocked · 2 must-fix', type: 'removed' } });
+  assert.deepEqual(verdictLozenge(res('blocked', [f('must'), f('must'), f('should'), f('must', { by: 'x' })])), { type: 'lozenge', value: { label: 'Blocked · 2 blockers', type: 'removed' } });
   assert.deepEqual(verdictLozenge(res('care', [f('should'), f('should'), f('should', { by: 'x' })])), { type: 'lozenge', value: { label: 'Ship with care · 2 to review', type: 'moved' } });
   assert.deepEqual(verdictLozenge(res('ready', [])), { type: 'lozenge', value: { label: 'Ready', type: 'success' } });
   assert.equal(verdictLozenge({ incident: true, verdict: 'ready', findings: [] }), null);
   assert.equal(verdictLozenge({ noArea: true, verdict: 'ready', findings: [] }), null);
   // the collapsed glance reads the stored record
-  assert.equal(lozengeFromRecord({ verdict: 'blocked', must: 2 }).value.label, 'Blocked · 2 must-fix');
+  assert.equal(lozengeFromRecord({ verdict: 'blocked', must: 2 }).value.label, 'Blocked · 2 blockers');
   assert.equal(lozengeFromRecord({ verdict: 'care', must: 0 }).value.label, 'Ship with care');
   assert.equal(lozengeFromRecord(null), null);
   assert.equal(lozengeFromRecord({ verdict: 'weird' }), null);

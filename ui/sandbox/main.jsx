@@ -29,7 +29,7 @@ const STEPS = [
         : p.verdict === 'blocked'
           ? 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.'
           : p.accepted === 0 && p.verdict !== 'ready'
-            ? 'No must-fix left: Ship with care. The rest are review items. Pick one, click “Accept risk…” and give a reason: it becomes a signed decision record with your name.'
+            ? 'No blocker left: Ship with care. Friday’s on-sale won’t wait for a load test, so on “INC-17 already taught us something about booking” click “Accept risk…” and write your plan. It becomes a signed decision record with your name.'
             : 'Now press “Mark as released…” at the bottom of the panel. Flashback records the verdict and every decision in the ledger.',
     done: (p) => p.released,
   },
@@ -43,7 +43,7 @@ const STEPS = [
       !session.bite()
         ? session.progress('TIX-61').released
           ? 'You shipped TIX-61 with a risk accepted. Fast-forward to Friday’s stadium on-sale. This is a simulation, labelled as one: Flashback never predicts incidents.'
-          : 'Ship TIX-61 first: fix the must-fix items, accept one review item with a reason, and mark it released.'
+          : 'TIX-61 isn’t shipped yet. Go back and ship it yourself, or fast-forward: Flashback applies both fixes, accepts the INC-17 load-test lesson with a plan, and releases it, exactly as a teammate would.'
         : session.bite().linked
         ? 'That’s the record arriving when it matters: who accepted which risk, the plan they signed, and the one-click fix that was on the table. The Outcomes tab now stamps your accepted risk Bit back.'
         : 'Friday’s stadium on-sale went wrong (simulated). Flashback suggests the changes that most likely caused it, ranked only by component and timing, never by who accepted what. Link TIX-61 as the cause.',
@@ -53,7 +53,10 @@ const STEPS = [
       session.bite() ? null : session.progress('TIX-61').released ? (
         <button className="btn btn-primary sb-next" onClick={() => (window.location.hash = `#/browse/${session.simulate()}`)}>Simulate Friday’s on-sale →</button>
       ) : (
-        <a className="btn btn-primary sb-next" href="#/browse/TIX-61">Back to TIX-61 →</a>
+        <span className="sb-actions">
+          <button className="btn btn-primary sb-next" onClick={() => { session.fastForward('TIX-61'); window.location.hash = `#/browse/${session.simulate()}`; }}>Fast-forward to Friday’s on-sale →</button>
+          <a className="btn btn-subtle sb-next" href="#/browse/TIX-61">Ship it myself</a>
+        </span>
       ),
   },
   {

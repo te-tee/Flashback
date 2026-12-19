@@ -24,7 +24,7 @@ re-rank findings.
 2. For each item in `brokenGuards`, state the value, the rule and the incident it came from, e.g.
    "seat_hold_minutes = 3 breaks the lesson from INC-54 (needs ≥ 5)". Propose the smallest code change that keeps the
    rule, show it, and run `check-diff` again on the new value before saying it passes.
-3. Must-fix findings cannot be accepted away. Say what clears them (the one-click fix named in `oneClickFix`, or the
+3. Blockers cannot be accepted away. Say what clears them (the one-click fix named in `oneClickFix`, or the
    linked issue). Review findings can be accepted only by a person, in Jira, with their own reason: never do that for
    them.
 4. If `readFromSnippet` is empty, say so: only the issue itself was checked.

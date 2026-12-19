@@ -19,7 +19,7 @@ test('tool output: same verdict and headline as the panel, accepted risks carrie
   const out = checkOut(r);
   assert.equal(out.verdict, 'Blocked');
   assert.equal(out.headline, headline(r));
-  assert.equal(out.headline, '1 must-fix and 1 to review before this can ship');
+  assert.equal(out.headline, '1 blocker before this can ship, 1 to review');
   assert.deepEqual(out.findings[2].accepted, { by: 'A', reason: 'walked it', at: 't' });
   assert.equal(out.findings[0].canAcceptRisk, false);
   assert.deepEqual(out.findings[1].evidence, ['incident OPS-12 "Double charge"']);
