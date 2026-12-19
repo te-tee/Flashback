@@ -70,7 +70,7 @@ function Node({ x, y, w = NODE_W, kind, title, sub, label, active, dim, onSelect
       transform={`translate(${x},${y})`}
       role="button"
       tabIndex={0}
-      aria-label={`${title}${sub ? ` ${sub}` : ''}. ${label}`}
+      aria-label={`${title}${sub ? ` ${sub}` : ''} ${label}`}
       aria-pressed={active}
       onClick={onSelect}
       onKeyDown={(e) => {
@@ -80,10 +80,11 @@ function Node({ x, y, w = NODE_W, kind, title, sub, label, active, dim, onSelect
         }
       }}
     >
-      <title>{label}</title>
       <rect width={w} height={NODE_H} rx="7" />
       <text x="11" y="19" className="ft-key">{title}</text>
       <text x="11" y="36" className="ft-sub">{sub}</text>
+      {/* the tooltip goes last, so the name reads in the order the box does: what you see, then the rest */}
+      <title>{label}</title>
     </g>
   );
 }
