@@ -783,3 +783,34 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .plan-result .small { color: var(--text); }
 .plan-tally { margin: 2px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--accent-bg); color: var(--text); }
 .receipt .plan-result { margin: 8px 12px 10px; }
+
+/* R34 release sign-off */
+.signoff { display: flex; flex-direction: column; gap: 12px; max-width: 980px; }
+.signoff-scope { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.signoff-scope select { font: inherit; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--ds-border-input, #8590a2); background: var(--ds-background-input, #fff); color: var(--text); }
+.signoff-decision { border-radius: 12px; padding: 16px 18px; border: 1px solid var(--border); border-left-width: 6px; }
+.signoff-decision p { margin: 0; }
+.signoff-bad { border-left-color: var(--must-bold); background: var(--must-bg); }
+.signoff-care { border-left-color: var(--should-bold); background: var(--should-bg); }
+.signoff-ok { border-left-color: var(--ok-bold); background: var(--ok-bg); }
+.signoff-word { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.signoff-bad .signoff-word { color: var(--must); } .signoff-care .signoff-word { color: var(--should); } .signoff-ok .signoff-word { color: var(--ok); }
+.signoff-headline { font-size: 19px; line-height: 26px; font-weight: 650; margin: 4px 0 6px !important; }
+.signoff-counts { color: var(--subtle); }
+.st-text-bad { color: var(--must); }
+.st-text-ok { color: var(--ok); }
+.signoff-warn { margin: 0; padding: 8px 12px 8px 28px; border-radius: 8px; background: var(--should-bg); color: var(--text); }
+.signoff-table { width: 100%; border-collapse: collapse; }
+.signoff-table th { text-align: left; font-size: 12px; color: var(--subtle); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--border); }
+.signoff-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.signoff-risks, .signoff-record { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.signoff-record li.is-warn { color: var(--must); }
+.signoff-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
+.signoff-preview { margin-top: 8px; }
+.signoff-page { margin-top: 8px; padding: 12px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; max-height: 420px; overflow: auto; }
+.signoff-page table { border-collapse: collapse; width: 100%; }
+.signoff-page td, .signoff-page th { border: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+.cf-status { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; background: var(--neutral-bg); }
+.cf-red { background: var(--must-bg); color: var(--must); } .cf-yellow { background: var(--should-bg); color: var(--should); } .cf-green { background: var(--ok-bg); color: var(--ok); }
+.cf-panel { padding: 8px 12px; border-radius: 6px; background: var(--neutral-bg); margin-bottom: 8px; }
+.cf-error { background: var(--must-bg); } .cf-warning { background: var(--should-bg); } .cf-success { background: var(--ok-bg); }

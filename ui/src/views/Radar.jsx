@@ -8,6 +8,7 @@ import { Scorecard } from '../components/Scorecard.jsx';
 import { ApacheProof, DemoProof, GitLabProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
+import { SignOff } from '../components/SignOff.jsx';
 import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
 import { loopGaps } from '../../../src/engine/glance.js';
@@ -18,6 +19,7 @@ const TABS = [
   { id: 'timeline', label: 'Timeline' },
   { id: 'loop', label: 'Loop' },
   { id: 'outcomes', label: 'Outcomes' },
+  { id: 'signoff', label: 'Sign-off' },
   { id: 'changes', label: 'Open changes' },
   { id: 'accuracy', label: 'Accuracy' },
 ];
@@ -339,6 +341,8 @@ export default function Radar() {
   const [changes, reloadChanges] = useResolver('radarChanges', true);
   const [ledger, reloadLedger] = useResolver('radarLedger', true);
   const [replay, reloadReplay] = useResolver('radarReplay', true);
+  // R34: the sign-off checks every change going out, so it loads only when its tab is opened
+  const [signoff, reloadSignoff] = useResolver('radarSignoff', tab === 'signoff');
   // R10: the incident receipt links here as …/apps/{app}/{env}/at/YYYY-MM-DD; open the timeline at that date
   const [initialAt, setInitialAt] = useState(null);
   useEffect(() => {
@@ -391,6 +395,7 @@ export default function Radar() {
         {tab === 'timeline' && <TimelineCard state={replay} onRerun={rerun} openChanges={openChanges} records={records} initialAt={initialAt} />}
         {tab === 'loop' && <Loop state={replay} openChanges={openChanges} openPending={!changes.data && !changes.error} onRetry={rerun} />}
         {tab === 'outcomes' && <Outcomes state={ledger} onRetry={reloadLedger} />}
+        {tab === 'signoff' && <SignOff state={signoff} onReload={reloadSignoff} IssueLink={IssueLink} />}
         {tab === 'changes' && <Changes state={changes} onRetry={reloadChanges} />}
         {tab === 'accuracy' && <Accuracy replay={replay} onRerun={rerun} />}
       </section>

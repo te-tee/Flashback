@@ -1,5 +1,5 @@
 import { runCheck, acknowledgeFinding, markBuiltIn, assertIssueKey, publicResult } from './service.js';
-import { replayOne, radarReplay } from './radar.js';
+import { replayOne, radarReplay, radarSignoff } from './radar.js';
 import { jira, route, runAsApp, runAsUser } from './data/http.js';
 import { checkOut, explainOut, findFinding, evaluationOut, diffOut } from './engine/toolResult.js';
 import { snippetValues } from './engine/diff.js';
@@ -153,6 +153,33 @@ export const evaluateProjectTool = tool('evaluate-project', async (payload) => {
     return evaluationOut(key, await radarReplay(key));
   } catch (e) {
     if (needsAuth(e)) return { error: `Flashback can't read ${key} as you from here yet. Open Release Radar → Replay in ${key} to see the scorecard.` };
+    throw e;
+  }
+});
+
+/**
+ * R34: the release sign-off for a project (or one unreleased fix version): decision, blockers, accepted risks with their
+ * owners and signed plans, and the areas' track record. Same view as Release Radar → Sign-off. asUser only.
+ */
+export const signoffTool = tool('release-signoff-summary', async (payload) => {
+  const raw = payload.projectKey || payload.context?.jira?.projectKey || String(payload.context?.jira?.issueKey ?? '').split('-')[0];
+  const key = String(raw ?? '').trim().toUpperCase();
+  if (!PROJECT_KEY_RE.test(key)) return { error: 'Which project? Give a Jira project key, for example TIX.' };
+  runAsUser();
+  try {
+    const v = await radarSignoff(key, { version: typeof payload.version === 'string' ? payload.version : null });
+    return {
+      decision: v.decision,
+      headline: v.headline,
+      scope: v.scope,
+      counts: v.counts,
+      changes: v.changes.map((c) => ({ key: c.key, summary: c.summary, verdict: c.verdict, blockers: c.blockers, toReview: c.toReview })),
+      acceptedRisks: v.risks.map((r) => ({ change: r.key, risk: r.title, acceptedBy: r.byName, plan: r.plan, reason: r.plan ? null : r.reason })),
+      trackRecord: v.record.map((t) => (t.plans ? `${t.sentence} ${t.plans}.` : t.sentence)),
+      note: 'Rules decide every verdict. Report the decision and headline exactly as given. Counts are per change and per area, never per person.',
+    };
+  } catch (e) {
+    if (needsAuth(e)) return { error: `Flashback can't read ${key} as you from here yet. Open Release Radar → Sign-off in ${key}.` };
     throw e;
   }
 });

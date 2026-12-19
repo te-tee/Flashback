@@ -29,6 +29,7 @@ import { causeSettings, parseLessons, draftLines } from '../../src/engine/aiLess
 import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes.js';
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 import { planReviewEntry } from '../../src/engine/planReview.js';
+import { signoffView, signoffStorage, signoffTitle } from '../../src/engine/signoff.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -476,6 +477,17 @@ export function createResolvers(world) {
       const open = [...world.issues.values()].filter((i) => i.projectKey === PROJECT && !i.done);
       const rows = open.map((i) => changeRow(runCheck(world, i.key)));
       return { changes: byRisk(rows), limit: 15 };
+    },
+    // R34 (mirrors radar.radarSignoff / publishSignoff). The sandbox has no fix versions and no Confluence: publishing
+    // returns the page it would create, so the sign-off screen can show it.
+    radarSignoff: () => {
+      const results = [...world.issues.values()].filter((i) => i.projectKey === PROJECT && !i.done && !i.labels.includes('incident')).map((i) => runCheck(world, i.key));
+      return { ...signoffView({ projectKey: PROJECT, results, ledger: r.radarLedger() }), versions: [], version: null, spaceKey: SPACE.key };
+    },
+    publishSignoff: () => {
+      const view = r.radarSignoff();
+      const at = new Date().toISOString();
+      return { published: true, simulated: true, page: { id: 'signoff-sandbox', title: signoffTitle(view, at), url: null }, body: signoffStorage(view, { byName: YOU.displayName, at }), headline: view.headline };
     },
     radarLedger: () => {
       // mirrors radar.radarLedger: ack outcomes with the area's past lag (R18), plus built-in records from incidents
