@@ -1,4 +1,5 @@
 import { CHECKS, CHECK_META } from './checks.js';
+import { basisChange, carriedAck, staleSentence } from './basis.js';
 
 export const DEFAULT_CONFIG = {
   windowDays: 90, // #1 "recent" incident window
@@ -50,14 +51,26 @@ export function checkChange(ctx, acks = {}) {
   }
 
   const fired = new Set(raw.map((f) => f.checkId));
+  const ids = new Set(raw.map(findingId));
   const findings = raw.map((f) => {
     const eff = effectiveLevel(f.checkId, fired, config.levels);
     // a finding can raise itself to must (R8: a built-in lesson whose area broke again); never lowers
     const level = f.forceLevel === 'must' ? 'must' : eff.level;
     const escalatedBy = eff.escalatedBy;
     const id = findingId(f);
-    const ack = acks[id] && (level !== 'must' || config.allowMustAcknowledge) ? acks[id] : null;
-    return { id, ...f, level, escalatedBy, acknowledged: ack, canAcknowledge: level !== 'must' || config.allowMustAcknowledge };
+    const canAcknowledge = level !== 'must' || config.allowMustAcknowledge;
+    let ack = acks[id] && canAcknowledge ? acks[id] : null;
+    // R47: an acceptance covers what the person saw; new evidence since then means it no longer counts
+    let staleAck = null;
+    const grew = ack ? basisChange(ack.basis, f) : null;
+    if (grew) {
+      staleAck = { byName: ack.byName, at: ack.at, reason: ack.reason, added: grew.added };
+      ack = null;
+    } else if (!ack && canAcknowledge) {
+      const carried = carriedAck(f, acks, ids);
+      if (carried) staleAck = { byName: carried.byName, at: carried.at, reason: carried.reason, added: basisChange(carried.basis, f)?.added ?? ['new evidence'], was: carried.title ?? null };
+    }
+    return { id, ...f, level, escalatedBy, acknowledged: ack, canAcknowledge, ...(staleAck ? { staleAck: { ...staleAck, sentence: staleSentence(staleAck) } } : {}) };
   });
 
   const open = findings.filter((f) => !f.acknowledged);

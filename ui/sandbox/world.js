@@ -14,6 +14,7 @@ import { annotateLessons, approvalsFrom, builtInsFrom, checkBuiltIn, incidentLes
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
 import { appendEntry, ledgerEntries, withLastFixes } from '../../src/engine/ledger.js';
 import { lastPlans } from '../../src/engine/premortem.js';
+import { basisOf } from '../../src/engine/basis.js';
 import { replaceValue, dryRunResults, guardedLines } from '../../src/engine/guards.js';
 import { lastRelease } from '../../src/engine/trend.js';
 import { releaseDateOf, acceptedOutcomes, acceptedBefore } from '../../src/engine/eval.js';
@@ -152,11 +153,11 @@ export function createWorld(now = Date.now()) {
   for (const a of ACCEPTED_RISKS) {
     const key = keyOf[a.change];
     const c = shipped.get(a.change);
-    const at = iso(c.releasedDaysAgo + a.daysBeforeRelease);
+    const at = a.openDaysAgo != null ? iso(a.openDaysAgo) : iso(c.releasedDaysAgo + a.daysBeforeRelease);
     const { findings } = checkChange(asOf(contextOf(world, key), at));
     const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
     const planFor = a.plan ? (f?.evidence ?? []).find((e) => e.type === 'incident')?.key : null;
-    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(planFor ? { planFor, plan: a.plan } : {}) });
+    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(a.basis ? { basis: basisOf(f) } : {}), ...(planFor ? { planFor, plan: a.plan } : {}) });
   }
   // R8 built-in marks on the incidents' ledgers (as seed.js 'built-in')
   for (const b of BUILT_IN) {
@@ -457,7 +458,7 @@ export function createResolvers(world) {
       const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
       if (!finding.canAcknowledge) throw new Error('Blockers cannot be accepted. Fix them, or ask an admin to change the check level.');
-      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500) } : {}) });
+      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500) } : {}) });
       return pub(runCheck(world, issueKey));
     },
     markReleased: ({ issueKey }) => {

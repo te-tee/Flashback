@@ -1,5 +1,6 @@
 import { gatherContext, searchJql, jqlQuote, SYNTH, hiddenIncidentCount } from './data/gather.js';
 import { checkChange } from './engine/checkChange.js';
+import { basisOf } from './engine/basis.js';
 import { getVerifiedAcks, addAck, appendLedger, getLedger, clearReplayCache, verifiedLedger, getConfig } from './store.js';
 import { LEDGER_PROP, withLastFixes } from './engine/ledger.js';
 import { lastRelease } from './engine/trend.js';
@@ -243,7 +244,7 @@ export async function acknowledgeFinding(issueKey, findingId, reason, accountId,
   if (checkedPlan?.error) throw userError(checkedPlan.error);
   const pm = checkedPlan && typeof planFor === 'string' && ISSUE_KEY_RE.test(planFor) ? { planFor, plan: checkedPlan.text, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.trim().slice(0, 1000) } : {}) } : {};
   const user = await me(accountId);
-  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, ...pm, ...(via ? { via } : {}) });
+  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...pm, ...(via ? { via } : {}) });
   return publicResult(await runCheck(issueKey));
 }
 

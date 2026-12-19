@@ -126,6 +126,12 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       )}
       {f.approvedBy && <p className="muted small approved-by">Approved by {f.approvedBy.byName} in Flashback · {fmtDate(f.approvedBy.at)}</p>}
       {f.ackIgnored && <p className="small integrity-note" role="note">⚠ {f.ackIgnored.note}</p>}
+      {/* R47: an acceptance covers what the person saw; it is kept on record, and the card says what is new */}
+      {f.staleAck && (
+        <p className="small stale-ack" role="note">
+          <strong>Accepted before, no longer counts.</strong> {f.staleAck.byName} accepted {f.staleAck.was ? `“${f.staleAck.was}”` : 'this'} on {fmtDate(f.staleAck.at)}: “{f.staleAck.reason}”. New since then: {f.staleAck.added.join(', ')}.
+        </p>
+      )}
       {f.escalatedBy && <p className="muted small">Raised to a blocker because this area has recent incident history.</p>}
       {f.evidence?.length > 0 && (
         <div className="evidence">

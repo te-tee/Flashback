@@ -46,6 +46,7 @@ function findingOut(f, i, full = false) {
     ...(f.matchedBy ? { matchedBy: f.matchedBy } : {}),
     ...(f.escalatedBy ? { raisedToMustFixBecause: f.escalatedBy } : {}),
     accepted: f.acknowledged ? { by: f.acknowledged.byName, reason: f.acknowledged.reason, at: f.acknowledged.at } : null,
+    ...(f.staleAck ? { acceptedBeforeNoLongerCounts: f.staleAck.sentence } : {}),
     ...(f.ackIgnored ? { acceptanceIgnored: f.ackIgnored.note } : {}),
     canAcceptRisk: !!f.canAcknowledge,
     oneClickFix: f.fixCooling ? null : f.fix?.label ?? null,

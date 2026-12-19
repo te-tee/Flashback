@@ -900,3 +900,7 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .sc-warn .sc-icon { background: var(--should-bold); color: var(--ds-text-warning-inverse, #172b4d); }
 .sc-fail .sc-icon { background: var(--must-bold); color: var(--ds-text-inverse, #fff); }
 .sc-run { opacity: .7; }
+
+/* R47: an acceptance that the evidence outgrew */
+.stale-ack { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--should); background: var(--should-bg, transparent); border-radius: 4px; color: var(--text); }
+.stale-ack strong { display: block; margin-bottom: 2px; }

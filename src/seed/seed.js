@@ -6,6 +6,7 @@ import { textToAdf } from '../data/adf.js';
 import { areaLabel, gatherContext } from '../data/gather.js';
 import { asOf } from '../engine/context.js';
 import { checkChange } from '../engine/checkChange.js';
+import { basisOf } from '../engine/basis.js';
 import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck, appendLedger } from '../store.js';
 import { pickDoneTransition } from './transitions.js';
 import { indexQuery, indexDecision } from './indexWait.js';
@@ -469,12 +470,12 @@ const steps = {
     await eachOnce(state, 'acks', ACCEPTED_RISKS, async (a) => {
       const key = state.keys[a.change];
       const c = shipped.get(a.change);
-      if (!key || !c) return console.warn('accepted risk: unknown change', a.change);
-      const at = daysAgoIso(c.releasedDaysAgo + a.daysBeforeRelease);
+      if (!key || (!c && a.openDaysAgo == null)) return console.warn('accepted risk: unknown change', a.change);
+      const at = a.openDaysAgo != null ? daysAgoIso(a.openDaysAgo) : daysAgoIso(c.releasedDaysAgo + a.daysBeforeRelease);
       const { findings } = checkChange(asOf(await gatherContext(key), at));
       const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
       if (!f) return console.warn('accepted risk: nothing to accept on', key);
-      await addAck(key, f.id, { by: state.me.accountId, byName: state.me.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data' });
+      await addAck(key, f.id, { by: state.me.accountId, byName: state.me.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(a.basis ? { basis: basisOf(f) } : {}) });
     });
   },
 
