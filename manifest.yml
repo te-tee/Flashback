@@ -79,6 +79,7 @@ modules:
         - Would Flashback have caught INC-19?
         - Help me write the lessons for this incident
         - How accurate is Flashback on TIX?
+        - Can this week's TIX release go out?
       actions:
         - check-change
         - check-diff
@@ -89,6 +90,7 @@ modules:
         - draft-lessons
         - save-lessons
         - evaluate-project
+        - release-signoff-summary
   rovo:skill:
     # reusable by any Rovo agent, and paired with the MCP tools for coding agents
     - key: release-signoff
@@ -99,6 +101,7 @@ modules:
           - check-change
           - explain-finding
           - acknowledge-finding
+          - release-signoff-summary
     - key: lessons-after-incident
       source:
         dir: skills/lessons-after-incident
@@ -127,6 +130,7 @@ modules:
         - draft-lessons
         - save-lessons
         - evaluate-project
+        - release-signoff-summary
   action:
     - key: check-change
       name: Check a change before release
@@ -280,6 +284,25 @@ modules:
           type: string
           required: false
           description: The Jira project key, for example TIX. Defaults to the current issue's project.
+    - key: release-signoff-summary
+      name: Release sign-off for a project
+      function: rovo-signoff
+      actionVerb: GET
+      description: >
+        Whether a project's open changes (or one unreleased fix version) can go out: the decision, every blocker, every
+        accepted risk with its owner and signed plan, and how risks accepted in the same areas turned out before. Same
+        view as the Release Radar Sign-off tab.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: The Jira project key, for example TIX. Defaults to the current issue's project.
+        version:
+          title: Fix version
+          type: string
+          required: false
+          description: An unreleased fix version name, to sign off only the changes in it.
   jira:workflowValidator:
     - key: flashback-release-validator
       name: Flashback release check
@@ -325,6 +348,8 @@ modules:
       handler: rovo.acknowledgeFindingTool
     - key: rovo-evaluate
       handler: rovo.evaluateProjectTool
+    - key: rovo-signoff
+      handler: rovo.signoffTool
     - key: rovo-draft-lessons
       handler: rovo.draftLessonsTool
     - key: rovo-save-lessons

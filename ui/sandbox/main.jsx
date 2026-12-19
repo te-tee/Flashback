@@ -99,7 +99,7 @@ const STEPS = [
     label: 'Release Radar',
     sub: 'replay the history',
     is: (r) => r.view === 'radar',
-    todo: 'The proof, on your own history: press Play. A ring means Flashback would have flagged the release; a blue arc means the warning came before the incident. Then open Outcomes: every accepted risk, and whether it bit back.',
+    todo: 'The proof, on your own history: press Play. A ring means Flashback would have flagged the release; a blue arc means the warning came before the incident. Then open Outcomes (every accepted risk, whether it bit back, whether its plan worked) and Sign-off: the one page a release manager signs, ready for the change board in Confluence.',
   },
 ];
 

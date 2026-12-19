@@ -1,4 +1,5 @@
-import { runCheck } from './service.js';
+import { runCheck, me } from './service.js';
+import { signoffView, signoffStorage, signoffTitle } from './engine/signoff.js';
 import { gatherContext, searchJql, jqlQuote, SYNTH, findIncidents } from './data/gather.js';
 import { jira, confluence, route } from './data/http.js';
 import { versionAt } from './engine/flashback.js';
@@ -215,4 +216,40 @@ export async function pageTextAt(pageIds, at) {
     }),
   );
   return Object.fromEntries(out);
+}
+
+/**
+ * R34 Release sign-off: the changes going out (all open changes, or one unreleased fix version), each with its verdict,
+ * every accepted risk with its owner and signed plan, and how risks accepted in those areas turned out before.
+ * Read as the user, like the rest of the Radar.
+ */
+export async function radarSignoff(projectKey, { version = null } = {}) {
+  const v = typeof version === 'string' && version.trim() ? version.trim().slice(0, 100) : null;
+  const jql = `project = ${jqlQuote(projectKey)} AND statusCategory != Done${v ? ` AND fixVersion = ${jqlQuote(v)}` : ''} AND issuetype not in subTaskIssueTypes() AND ${NOT_STALE_JQL} ORDER BY updated DESC`;
+  const [issues, ledger, versions] = await Promise.all([
+    searchJql(jql, ['summary'], [], MAX_CHANGES),
+    radarLedger(projectKey).catch((e) => (console.warn('sign-off ledger failed', e.message), [])),
+    jira
+      .get(route`/rest/api/3/project/${projectKey}/versions`)
+      .then((vs) => (Array.isArray(vs) ? vs : []).filter((x) => !x.released && !x.archived).map((x) => x.name).slice(0, 20))
+      .catch(() => []),
+  ]);
+  const cache = new Map();
+  const results = (await Promise.all(issues.map((i) => runCheck(i.key, { cache }).catch(() => null)))).filter(Boolean);
+  const view = signoffView({ projectKey, scope: v ? `fix version ${v}` : 'all open changes', results, ledger });
+  const spaceKey = results.flatMap((r) => r._ctx?.pages ?? []).find((p) => p.spaceKey)?.spaceKey ?? (await getConfig()).demo?.spaceKey ?? null;
+  return { ...view, versions, version: v, spaceKey };
+}
+
+/** R34: publish the sign-off as a Confluence page for the change board, as the user, in the areas' space. */
+export async function publishSignoff(projectKey, { version = null } = {}, accountId) {
+  const view = await radarSignoff(projectKey, { version });
+  if (!view.spaceKey) throw Object.assign(new Error('No Confluence space found for these areas: add a runbook or postmortem labelled with the area first.'), { user: true });
+  const space = (await confluence.get(route`/wiki/api/v2/spaces?keys=${view.spaceKey}`)).results?.[0];
+  if (!space) throw Object.assign(new Error(`You can't see the Confluence space ${view.spaceKey}, so the sign-off can't be published there.`), { user: true });
+  const user = await me(accountId);
+  const at = new Date().toISOString();
+  const page = await confluence.post(route`/wiki/api/v2/pages`, { spaceId: space.id, status: 'current', title: signoffTitle(view, at), body: { representation: 'storage', value: signoffStorage(view, { byName: user.displayName, at }) } });
+  const url = page._links?.base && page._links?.webui ? `${page._links.base}${page._links.webui}` : null;
+  return { published: true, page: { id: String(page.id), title: page.title, url }, headline: view.headline };
 }
