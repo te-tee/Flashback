@@ -30,6 +30,7 @@ import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
 import { planReviewEntry } from '../../src/engine/planReview.js';
 import { signoffView, signoffStorage, signoffTitle } from '../../src/engine/signoff.js';
+import { isChangeRequest, workKeys, changeRequestView } from '../../src/engine/changeRequest.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -122,6 +123,17 @@ export function createWorld(now = Date.now()) {
   };
   link(keyOf['blocked-dep'], keyOf.blocker, 'Blocks', 'is blocked by', 'blocks');
   for (const inc of INCIDENTS) if (inc.causedBy) link(keyOf[inc.id], keyOf[inc.causedBy], 'Causes', 'is caused by', 'causes');
+
+  // R35: a JSM change request for Friday's on-sale, linking the work it ships (as a service project would)
+  const hero = [...issues.values()].find((x) => x.hero)?.key;
+  const going = [...issues.values()].filter((x) => x.projectKey === PROJECT && !x.done && !x.labels.includes('incident')).map((x) => x.key);
+  issues.set('CHG-12', {
+    key: 'CHG-12', id: '30012', projectKey: 'CHG', summary: 'Friday stadium on-sale: booking and ticket release',
+    description: `Normal change for Friday's on-sale. Ships the linked work items. Risk assessed by the change advisory board before approval.\n\n${SYNTH_NOTE}`,
+    done: false, labels: [DEMO_LABEL], issueType: 'Normal change', area: null, assigneeId: null, reporterId: OWNER.accountId,
+    watcherIds: [OWNER.accountId], subtasks: [], links: [], createdAt: iso(2), changeRequest: true,
+  });
+  for (const k of [hero, ...going.filter((k) => k !== hero)].filter(Boolean).slice(0, 4)) link('CHG-12', k, 'Relates', 'relates to', 'relates to');
 
   const pages = [
     ...runbooks().map((r) => ({ id: `rb-${areaLabel(r.area)}`, title: r.title, body: r.body, labels: ['runbook', areaLabel(r.area), DEMO_LABEL], createdAt: new Date(now).toISOString(), version: new Date(now).toISOString() })),
@@ -329,7 +341,7 @@ function suspectsFor(world, ctx, self) {
   return { area: ctx.area.name, lag, ...suspects(self, changes, { lagDays: lag.days }) };
 }
 
-export function runCheck(world, key, { snippet } = {}) {
+export function runCheck(world, key, { snippet, nested = false } = {}) {
   // R30: a CI diff or coding agent's snippet counts as part of the change (as service.runCheck); nothing is written
   const ctx = snippet ? withSnippet(contextOf(world, key), snippet) : contextOf(world, key);
   const history = causingChangeKeys(ctx.issue.links)
@@ -347,6 +359,13 @@ export function runCheck(world, key, { snippet } = {}) {
     const linked = history.length || causingChangeKeys(ctx.issue.links).length;
     return { issueKey: key, incident: true, history, suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
   }
+  // R35 (as service.runCheck): a JSM change request answers for the work behind it, one level deep
+  if (!nested && !snippet && isChangeRequest(ctx.issue)) {
+    const results = workKeys(ctx.issue.links, key).filter((k) => world.issues.has(k)).map((k) => runCheck(world, k, { nested: true })).filter((r) => !r.incident && !r.noArea && !r.changeRequest);
+    const cr = changeRequestView({ key, results });
+    return { issueKey: key, changeRequest: cr, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: cr.verdict, findings: [], searched: ctx.searched, _ctx: ctx };
+  }
+  if (!ctx.area) return { issueKey: key, noArea: true, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
   const acks = verifiedAcks(world, key);
   const result = withIntegrity(checkChange(ctx, acks.trusted), acks);
   // R7 spike: offer the newest plan anyone signed for the finding's incident (any change in the project)

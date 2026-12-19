@@ -59,6 +59,20 @@ function findingOut(f, i, full = false) {
 /** Compact result of check-change. */
 export function checkOut(r) {
   if (r.incident) return { issueKey: r.issueKey, kind: 'incident', message: `${r.issueKey} is an incident, not a change. Use replay-incident to see whether Flashback would have flagged the change that caused it.` };
+  // R35: a JSM change request answers for the work behind it, item by item
+  if (r.changeRequest) {
+    const c = r.changeRequest;
+    return {
+      issueKey: r.issueKey,
+      kind: 'change-request',
+      verdict: VERDICT_TEXT[c.verdict] ?? c.verdict,
+      headline: c.empty ? 'No linked work items to check. Link the Jira work this change request ships.' : c.headline,
+      workItems: c.changes.map((x) => ({ key: x.key, summary: x.summary, verdict: VERDICT_TEXT[x.verdict] ?? x.verdict, blockers: x.blockers, toReview: x.toReview })),
+      acceptedRisks: c.risks.map((x) => ({ change: x.key, risk: x.title, acceptedBy: x.byName, plan: x.plan })),
+      note: c.alongside,
+      rules: RULES_NOTE,
+    };
+  }
   if (r.noArea) return { issueKey: r.issueKey, verdict: 'ready', message: 'This change has no area (component), so there is nothing to compare it against. Set a component to get a real check.' };
   return {
     issueKey: r.issueKey,

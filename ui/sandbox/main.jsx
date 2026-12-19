@@ -136,12 +136,12 @@ function Issue({ k, route, tour }) {
     <div className="sb-issue">
       <article className="sb-issue-main">
         <p className="sb-crumb small">
-          {incident ? 'Stagedoor Incidents' : 'Stagedoor Ticketing'} <span aria-hidden="true">/</span> {k}
+          {incident ? 'Stagedoor Incidents' : i.changeRequest ? 'Stagedoor Service Desk · Normal change' : 'Stagedoor Ticketing'} <span aria-hidden="true">/</span> {k}
         </p>
         <h1 className="sb-h1">{i.summary}</h1>
         <p className="sb-meta">
           <span className={`sb-status ${i.done ? 'done' : 'progress'}`}>{i.done ? 'Done' : 'In Progress'}</span>
-          <span className="small muted">Component: {i.area}</span>
+          {i.area && <span className="small muted">Component: {i.area}</span>}
           {i.priority && <span className="small muted">Priority: {i.priority}</span>}
           {/* R19: the collapsed glance's lozenge, from the same indexed verdict Jira shows (and JQL searches) */}
           {lozengeFromRecord(i.verdictProp) && (
@@ -336,6 +336,9 @@ const NAV = [
     { href: '#/browse/TIX-63', label: 'TIX-63 Gate number on tickets', icon: '◆', is: (r) => r.key === 'TIX-63' },
     { href: '#/browse/TIX-62', label: 'TIX-62 Button text', icon: '◆', is: (r) => r.key === 'TIX-62' },
     { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
+  ] },
+  { group: 'Stagedoor Service Desk', items: [
+    { href: '#/browse/CHG-12', label: 'CHG-12 Change request', icon: '⇄', is: (r) => r.key === 'CHG-12' },
   ] },
   { group: 'Stagedoor Incidents', items: [
     { href: '#/browse/INC-21', label: 'INC-21 Emails delayed', icon: '▲', is: (r) => r.key === 'INC-21' },

@@ -64,6 +64,8 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('the tour moves on to writing the lesson here', /Step 4 of 5 · Write a lesson/.test(text()));
   click('Draft from the facts with AI'); await sleep(800);
   check('the AI draft learns from the failed plan', /pre-mortem plan for booking must say how it notices a failure that raises no error/.test(w.document.querySelector('textarea')?.value ?? ''));
+  await go('#/browse/CHG-12'); await sleep(1500);
+  check('a JSM change request shows the work behind it, beside JSM’s own risk score', /linked work items/.test(text()) && /Jira Service Management scores this change request/.test(text()));
   await go('#/rovo'); click('Can TIX-61 ship'); await sleep(300);
   check('Rovo answers with the verdict', /(Blocked|Ship with care|Ready to ship): /.test(text()));
   click('Who accepted risks'); await sleep(300);
