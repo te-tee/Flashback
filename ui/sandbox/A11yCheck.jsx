@@ -16,7 +16,7 @@ export function A11yCheck() {
     <section className="card site-check" aria-labelledby="a11y-h">
       <div className="site-check-head">
         <h2 id="a11y-h" className="section-title">Check accessibility</h2>
-        <button className="btn btn-default" onClick={() => runA11y()} disabled={s.running}>{s.running ? 'Checking…' : r ? 'Run again' : 'Check every screen'}</button>
+        <button className="btn btn-subtle" onClick={() => runA11y()} disabled={s.running}>{s.running ? 'Checking…' : r ? 'Run again' : 'Check every screen'}</button>
       </div>
       <p className="muted small">
         Runs axe-core in this browser on all {A11Y_SCREENS.length} sandbox screens, in light and dark: WCAG 2.2 A and AA plus best practice, colour contrast included. It takes about a minute and moves through the screens as it goes.

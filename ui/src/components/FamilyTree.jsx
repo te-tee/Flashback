@@ -70,7 +70,7 @@ function Node({ x, y, w = NODE_W, kind, title, sub, label, active, dim, onSelect
       transform={`translate(${x},${y})`}
       role="button"
       tabIndex={0}
-      aria-label={label}
+      aria-label={`${title}${sub ? ` ${sub}` : ''}. ${label}`}
       aria-pressed={active}
       onClick={onSelect}
       onKeyDown={(e) => {

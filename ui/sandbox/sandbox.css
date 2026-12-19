@@ -233,3 +233,5 @@ body { background: var(--surface); }
 
 /* R46: the accessibility check's banner while it walks the screens */
 .sb-a11y-run { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; padding: 8px 14px; border-radius: 6px; background: var(--ds-background-neutral-bold, #44546f); color: var(--ds-text-inverse, #fff); font-size: 13px; box-shadow: 0 4px 12px rgba(9, 30, 66, 0.25); }
+
+.sb-admin .site-check + .site-check { margin-top: 16px; }
