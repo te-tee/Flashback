@@ -384,6 +384,10 @@ permissions:
     - read:page:confluence
     - write:page:confluence
     - delete:page:confluence
+    # R48: the change's pull requests and deployments on the panel, read as the person looking (Teamwork Graph)
+    - read:graph:issue:jira
+    - read:graph:pull-request:external
+    - read:graph:deployment:external
 app:
   rovo:
     tag: flashbk

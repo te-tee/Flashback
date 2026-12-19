@@ -6,6 +6,7 @@ import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import MemoryStrip from '../components/MemoryStrip.jsx';
+import ShipState from '../components/ShipState.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
@@ -370,6 +371,8 @@ export default function Panel({ context }) {
       </header>
 
       <MemoryStrip map={result.map} receipt={result.pastReceipt} />
+
+      <ShipState verdict={result.verdict} blockers={result.findings.filter((f) => f.level === 'must' && !f.acknowledged).length} />
 
       <IncidentHistory items={result.history} />
 

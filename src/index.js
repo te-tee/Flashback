@@ -11,6 +11,7 @@ import { saveLessons, lessonDryRun } from './lessons.js';
 import { ciStatus, ciCreateToken, ciRevoke } from './ci.js';
 import { draftLessonsAi, aiStatus } from './ai.js';
 import { siteCheck, siteChecks } from './siteCheck.js';
+import { linkedCode } from './devGraph.js';
 
 // Resolver functions called from the Custom UI via @forge/bridge invoke().
 const resolver = new Resolver();
@@ -43,6 +44,8 @@ const safe = (fn) => async (req) => {
 resolver.define('getCheck', safe(async (req) => publicResult(await runCheck(issueKeyOf(req)))));
 resolver.define('fixFinding', safe(async (req) => fixFinding(issueKeyOf(req), String(req.payload.findingId), req.context.accountId)));
 resolver.define('acknowledgeFinding', safe(async (req) => acknowledgeFinding(issueKeyOf(req), String(req.payload.findingId), req.payload.reason, req.context.accountId, { premortem: req.payload.premortem ?? null, planFor: req.payload.planFor ?? null, plan: req.payload.plan ?? null })));
+// R48: the work item's pull requests and deployments from the Teamwork Graph, as the person looking; empty when unavailable
+resolver.define('linkedCode', safe(async (req) => linkedCode(req.context?.cloudId, req.context?.extension?.issue?.id)));
 resolver.define('causeSuggestions', safe(async () => causeSuggestions()));
 resolver.define('linkCause', safe(async (req) => linkCause(issueKeyOf(req), req.payload?.changeKey)));
 resolver.define('reviewPlan', safe(async (req) => reviewPlan(issueKeyOf(req), req.payload?.changeKey, req.payload?.findingId, req.payload?.result, req.payload?.note, req.context.accountId)));

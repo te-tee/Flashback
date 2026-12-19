@@ -167,6 +167,23 @@ export function createWorld(now = Date.now()) {
   return world;
 }
 
+/**
+ * R48 sample pull requests and deployments, as the Teamwork Graph would link them (no links: there is no real repo).
+ * The gate-number change shows the worst case: merged and already in production while Flashback still blocks it.
+ */
+export function linkedCodeOf(world, key) {
+  const id = Object.entries(world.keyOf).find(([, k]) => k === key)?.[0];
+  const ago = (h) => new Date(world.now - h * 36e5).toISOString();
+  const issue = world.issues.get(key);
+  const pr = (n, status, title) => ({ id: `PR-${n}`, title: `[demo] ${title}`, status, url: null });
+  const dep = (env, type, h) => ({ name: `[demo] ${env} deploy`, state: 'successful', environment: env, environmentType: type, at: ago(h), url: null });
+  if (id === 'hero') return { available: true, pullRequests: [pr(412, 'open', 'Seat hold: 10 to 3 minutes')], deployments: [dep('Staging', 'staging', 3)] };
+  if (id === 'blocked-dep') return { available: true, pullRequests: [pr(398, 'merged', 'Gate number on mobile tickets')], deployments: [dep('Staging', 'staging', 26), dep('Production', 'production', 2)] };
+  if (id === 'contrast') return { available: true, pullRequests: [pr(405, 'merged', 'Buy tickets → Get tickets')], deployments: [dep('Production', 'production', 20)] };
+  if (issue?.done && key.startsWith('TIX-')) return { available: true, pullRequests: [pr(300 + (Number(key.split('-')[1]) || 0), 'merged', issue.summary)], deployments: [dep('Production', 'production', 24 * 3)] };
+  return { available: true, pullRequests: [], deployments: [] };
+}
+
 /** R23: which incident the simulated on-sale produces, from the newest risk accepted on the change. Pure on the world. */
 export function biteFor(world, fromKey) {
   const acks = Object.entries(world.acks.get(fromKey) ?? {})
@@ -429,6 +446,7 @@ function fix(world, key, finding) {
 export function createResolvers(world) {
   const r = {
     getCheck: ({ issueKey }) => pub(runCheck(world, issueKey)),
+    linkedCode: ({ issueKey }) => linkedCodeOf(world, issueKey),
     fixFinding: ({ issueKey, findingId }) => {
       const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');

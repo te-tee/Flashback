@@ -904,3 +904,18 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 /* R47: an acceptance that the evidence outgrew */
 .stale-ack { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--should); background: var(--should-bg, transparent); border-radius: 4px; color: var(--text); }
 .stale-ack strong { display: block; margin-bottom: 2px; }
+
+/* R48 where the code stands */
+.ship-state { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.ship-state.ship-negative { border-color: var(--must); }
+.ship-steps { display: flex; gap: 4px; list-style: none; margin: 0 0 8px; padding: 0; font-size: 11px; color: var(--subtle); }
+.ship-steps li { flex: 1; padding-top: 6px; border-top: 3px solid var(--border); }
+.ship-steps li.is-past { border-top-color: var(--brand); }
+.ship-steps li.is-now { border-top-color: var(--brand); color: var(--text); font-weight: 600; }
+.ship-negative .ship-steps li.is-now { border-top-color: var(--must); }
+.ship-line { margin: 0; }
+.ship-warning { margin: 6px 0 0; font-weight: 600; }
+.ship-warning-negative { color: var(--must); }
+.ship-warning-attention { color: var(--should); }
+.ship-prs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.pr-status { display: inline-block; min-width: 52px; padding: 0 6px; border-radius: 3px; background: var(--neutral-bg); color: var(--text); font-size: 11px; text-transform: capitalize; text-align: center; }
