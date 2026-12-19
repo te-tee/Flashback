@@ -87,7 +87,7 @@ Nine actions power a **Rovo agent** and an **MCP server**. Panel, release gate, 
 all call the same engine, so they give the same verdict.
 
 **Also:** a verdict lozenge in the issue's side panel and a searchable verdict (`flashbackVerdict = blocked` in any
-filter or board), a Confluence byline on runbooks and postmortems, an optional workflow validator that refuses the
+filter or board), kept current in the background whenever a change is created or edited, a Confluence byline on runbooks and postmortems, an optional workflow validator that refuses the
 shipping transition while a blocker is open, suggested causes on a new incident, and a one-click demo seeder.
 
 ## Proof on real data

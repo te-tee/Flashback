@@ -137,3 +137,4 @@ export async function glanceProperties(payload) {
 }
 
 export { ciCheck } from './ci.js';
+export { onIssueChanged } from './autocheck.js';
