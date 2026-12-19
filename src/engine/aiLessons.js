@@ -9,6 +9,7 @@ export const LESSON_SYSTEM = [
   'Write 2 to 4 lessons. Each is one sentence, under 30 words, that says what the next change in this area must do differently.',
   'Do not repeat a lesson in lessonsAlreadyWritten. Do not name people.',
   'Where a lesson is about a numeric setting listed in causeSettings, you may add a guard on that exact key: a minimum (">=") or a maximum ("<=") that would have stopped the value that caused the incident.',
+  'Where planReviews shows a signed plan that did not work or only partly worked, you may add one lesson on what the next plan for this area must cover, quoting whatHappened.',
   'For each lesson, quote the words from the facts it rests on.',
   'Reply with JSON only: {"lessons": [{"text": "...", "quote": "exact words from the facts", "guard": {"key": "seat_hold_minutes", "op": ">=", "value": 5} or null}]}',
 ].join('\n');

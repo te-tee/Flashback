@@ -10,6 +10,7 @@ import { applyFix, releaseIssue } from './fixes.js';
 import { jira, jiraApp, route } from './data/http.js';
 import { VERDICT_PROP, verdictRecord, needsVerdictWrite, uncausedIncidents } from './engine/glance.js';
 import { causingChangeKeys, summariseLedger, isIncident } from './engine/backlink.js';
+import { planReviewEntry } from './engine/planReview.js';
 
 /** An error the person can fix (bad input, stale state): the panel shows its sentence as is. */
 const userError = (message) => Object.assign(new Error(message), { user: true });
@@ -329,6 +330,26 @@ export async function causeSuggestions({ max = 5 } = {}) {
     }),
   );
   return { checked: incidents.length, linked, unlinked: incidents.length - linked, suggestions: rows.filter((x) => x.suspect), noSuspect: rows.filter((x) => !x.suspect).map((x) => x.incident) };
+}
+
+/**
+ * R41: from an incident, grade the signed plan on a decision record of the change that caused it. Written as a signed
+ * entry on the change's ledger, next to the decision it grades. Only a linked cause, and only a record with a plan.
+ */
+export async function reviewPlan(incidentKey, changeKey, findingId, result, note, accountId) {
+  const key = assertIssueKey(changeKey);
+  const r = await runCheck(incidentKey);
+  if (!r.incident) throw userError('Plans are reviewed from the incident the change caused.');
+  const entries = await getLedger(key);
+  let entry;
+  try {
+    entry = planReviewEntry({ incidentKey, changeKey: key, findingId: String(findingId ?? ''), result, note, causedBy: (r.history ?? []).map((h) => h.key), acks: entries.filter((e) => e.kind === 'ack') });
+  } catch (e) {
+    throw userError(e.message);
+  }
+  const user = await me(accountId);
+  await appendLedger(key, { ...entry, by: user.accountId, byName: user.displayName });
+  return { ...publicResult(await runCheck(incidentKey)), reviewed: entry.title };
 }
 
 export { getLedger };

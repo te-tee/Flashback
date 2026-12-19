@@ -1,4 +1,5 @@
 import { lagText } from '../../src/engine/outcomes.js';
+import { planReviewsOf, planTally, PLAN_RESULTS } from '../../src/engine/planReview.js';
 
 // Risk receipts (R3): every accepted risk as a receipt with a stamp saying how it turned out. Pure (no React),
 // unit-tested from test/receipts.test.js. Same 30-day window and same join as the M13 scorecard (engine/eval.js).
@@ -76,9 +77,17 @@ const dayText = (n) => (n < 1 ? 'the same day' : `${n} day${n === 1 ? '' : 's'}`
 export function receipts(entries, now) {
   // Worst outcome first (what the team should learn from), then newest.
   const RANK = { bit: 0, nearby: 1, watching: 2, held: 3, pending: 4 };
+  // R41: the plan review written from the incident sits on the same change's ledger, keyed by the decision it grades
+  const reviews = new Map();
+  for (const key of new Set(entries.map((e) => e.issueKey))) {
+    for (const [findingId, r] of planReviewsOf(entries.filter((e) => e.issueKey === key))) reviews.set(`${key}|${findingId}`, r);
+  }
   const list = entries
     .filter((e) => e.kind === 'ack')
-    .map((e) => ({ ...e, stamp: receiptStamp(e, now) }))
+    .map((e) => {
+      const review = reviews.get(`${e.issueKey}|${e.findingId}`) ?? null;
+      return { ...e, stamp: receiptStamp(e, now), ...(review ? { review: { ...review, ...PLAN_RESULTS[review.result] } } : {}) };
+    })
     .sort((a, b) => RANK[a.stamp.kind] - RANK[b.stamp.kind] || (a.at < b.at ? 1 : -1));
   const n = (k) => list.filter((r) => r.stamp.kind === k).length;
   const parts = [`${list.length} risk${list.length === 1 ? '' : 's'} accepted`];
@@ -86,7 +95,8 @@ export function receipts(entries, now) {
   if (n('nearby')) parts.push(`${n('nearby')} followed by an incident nearby`);
   if (n('held')) parts.push(`${n('held')} held up`);
   if (n('watching')) parts.push(`${n('watching')} still in the ${WATCH_DAYS}-day window`);
-  return { list, tally: parts.join(' · ') };
+  const plans = planTally(list.filter((r) => r.review).map((r) => r.review));
+  return { list, tally: parts.join(' · '), plans };
 }
 
 /** Initials for a seal or avatar: "Maya Lindqvist" → "ML", one name → first two letters. */

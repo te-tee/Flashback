@@ -28,6 +28,7 @@ import { ciReport } from '../../src/engine/ci.js';
 import { causeSettings, parseLessons, draftLines } from '../../src/engine/aiLessons.js';
 import { builtInOutcome, lagRange, pastReceipt } from '../../src/engine/outcomes.js';
 import { verdictRecord, needsVerdictWrite } from '../../src/engine/glance.js';
+import { planReviewEntry } from '../../src/engine/planReview.js';
 
 export const PROJECT = 'TIX';
 const FIRST_CHANGE = 43; // the demo site's numbering after its latest reset, so keys match the video
@@ -531,6 +532,16 @@ export function createResolvers(world) {
       world.posted[issueKey] = { ...(world.posted[issueKey] ?? {}), [key]: new Date().toISOString() };
       return { ...pub(runCheck(world, issueKey)), linked: key };
     },
+    // R41 (mirrors service.reviewPlan): grade the signed plan of a decision record on the change that caused this incident
+    reviewPlan: ({ issueKey, changeKey, findingId, result, note }) => {
+      const res = runCheck(world, issueKey);
+      if (!res.incident) throw new Error('Plans are reviewed from the incident the change caused.');
+      const key = String(changeKey ?? '').trim().toUpperCase();
+      const entries = ledgerOf(world, key);
+      const entry = planReviewEntry({ incidentKey: issueKey, changeKey: key, findingId: String(findingId ?? ''), result, note, causedBy: (res.history ?? []).map((h) => h.key), acks: entries.filter((e) => e.kind === 'ack') });
+      appendLedger(world, key, { ...entry, by: YOU.accountId, byName: YOU.displayName });
+      return { ...pub(runCheck(world, issueKey)), reviewed: entry.title };
+    },
     // R14 sandbox only: after you ship the hero, the on-sale that follows. A labelled simulation, not a prediction.
     simulateIncident: ({ fromKey }) => {
       const hero = world.issues.get(fromKey);
@@ -558,13 +569,17 @@ export function createResolvers(world) {
     draftLessonsAi: ({ issueKey }) => {
       const inc = world.issues.get(issueKey);
       const causes = (inc.causedBy ?? []).map((k) => ({ key: k, description: world.issues.get(k)?.description ?? '' }));
-      const material = { incident: { key: issueKey, summary: inc.summary }, description: inc.description, area: inc.area, causeSettings: causeSettings(causes), lessonsAlreadyWritten: [] };
+      // R41: the plan reviews written on this incident are facts the draft may rest on (as in learn.draftMaterial)
+      const reviewed = (runCheck(world, issueKey).history ?? []).flatMap((h) => (h.plans ?? []).filter((p) => p.review && p.review.result !== 'worked'));
+      const material = { incident: { key: issueKey, summary: inc.summary }, description: inc.description, area: inc.area, causeSettings: causeSettings(causes), causedBy: [{ planReviews: reviewed.map((p) => ({ plan: p.plan, result: p.review.result, whatHappened: p.review.note ?? null })) }], lessonsAlreadyWritten: [] };
       const words = inc.summary.split(/[:,]/)[0];
       const reply = {
         lessons: [
           { text: `Any change that could slow ${inc.area} during an on-sale must be load-tested at on-sale traffic before release.`, quote: words },
           { text: `Page on-call when ${inc.area} falls more than 5 minutes behind during an on-sale, and say so in the runbook.`, quote: words },
-          ...material.causeSettings.slice(0, 1).map((st) => ({ text: `Never ship ${st.key} at ${st.value} again without a load test.`, quote: st.line, guard: { key: st.key, op: '>=', value: st.value + 1 } })),
+          ...reviewed.filter((p) => p.review.note).slice(0, 1).map((p) => ({ text: `A pre-mortem plan for ${inc.area} must say how it notices a failure that raises no error, not only an error alert.`, quote: p.review.note.split(/[;.]/)[0].trim() })),
+          // a simulated bite was caused by an accepted lesson, not by its setting: no guard on a value that was already fixed
+          ...(inc.simulatedFrom ? [] : material.causeSettings).slice(0, 1).map((st) => ({ text: `Never ship ${st.key} at ${st.value} again without a load test.`, quote: st.line, guard: { key: st.key, op: '>=', value: st.value + 1 } })),
         ],
       };
       const { lessons, dropped } = parseLessons(JSON.stringify(reply), material);

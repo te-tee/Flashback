@@ -2,6 +2,8 @@
 // that change before it shipped — which findings were raised, who accepted which risk and why, and the release.
 // Pure: takes normalised links + ledger entries, returns view data.
 
+import { plansToReview } from './planReview.js';
+
 const CAUSE_RE = /caus/i; // "is caused by" / "causes" — direction varies by link type and site, so accept both
 
 /** Keys of changes this incident is linked to by a cause relation. */
@@ -28,6 +30,8 @@ export function summariseLedger(changeKey, entries = [], summary = null) {
     accepted: acks.map(({ title, level, reason, byName, at, integrity }) => ({ title, level, reason, byName, at, ...tag(integrity) })),
     fixed: fixes.map(({ title, detail, byName, at, integrity }) => ({ title, detail, byName, at, ...tag(integrity) })),
     release: release ? { at: release.at, byName: release.byName, verdict: release.verdict, ...tag(release.integrity) } : null,
+    // R41: accepted risks that carried a signed plan, each with the incident's review of it (if any)
+    plans: plansToReview(sorted),
     tampered: sorted.some((e) => e.integrity === 'tampered'),
   };
 }

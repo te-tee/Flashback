@@ -17,6 +17,9 @@ const REPO = 'https://github.com/te-tee/Flashback';
 // shaped like a Forge localId so the panel's "Release Radar" link resolves (session.go maps it to #/radar)
 const SANDBOX_LOCAL_ID = 'ari:cloud:ecosystem::extension/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/static/sandbox';
 
+/** Step 4's incident: the one that just bit, once its plan is reviewed; otherwise INC-21, which nobody wrote lessons for. */
+const lessonKey = () => (session.bite()?.linked && session.planReviewed() ? session.bite().key : 'INC-21');
+
 const STEPS = [
   {
     href: '#/browse/TIX-61',
@@ -52,16 +55,18 @@ const STEPS = [
     href: '#/bite',
     label: 'It bites',
     sub: 'Friday’s on-sale',
-    is: (r) => r.view === 'bite' || (r.view === 'issue' && r.key === session.bite()?.key),
+    is: (r) => r.view === 'bite' || (r.view === 'issue' && r.key === session.bite()?.key && !session.planReviewed()),
     todo: () =>
       !session.bite()
         ? session.progress('TIX-61').released
           ? 'You shipped TIX-61 with a risk accepted. Fast-forward to Friday’s stadium on-sale. This is a simulation, labelled as one: Flashback never predicts incidents.'
           : 'TIX-61 isn’t shipped yet. Go back and ship it yourself, or fast-forward: Flashback applies both fixes, accepts the INC-17 load-test lesson with a plan, and releases it, exactly as a teammate would.'
         : session.bite().linked
-        ? 'That’s the record arriving when it matters: who accepted which risk, the plan they signed, and the one-click fix that was on the table. The Outcomes tab now stamps your accepted risk Bit back.'
+        ? session.planReviewed()
+          ? 'That’s the loop on a decision: the risk you accepted, the plan you signed, and now whether the plan held up. The Outcomes tab shows both, so the next person accepting this kind of risk sees how such plans turned out.'
+          : 'That’s the record arriving when it matters: who accepted which risk and the plan they signed. Now answer the one question Flashback asks: did the plan work? It grades the plan, never the person.'
         : 'Friday’s stadium on-sale went wrong (simulated). Flashback suggests the changes that most likely caused it, ranked only by component and timing, never by who accepted what. Link TIX-61 as the cause.',
-    done: () => !!session.bite()?.linked,
+    done: () => !!session.bite()?.linked && session.planReviewed(),
     // the step's own button, instead of "Next", while the incident doesn't exist yet
     action: () =>
       session.bite() ? null : session.progress('TIX-61').released ? (
@@ -74,11 +79,19 @@ const STEPS = [
       ),
   },
   {
-    href: '#/browse/INC-21',
+    // R41: after the bite, the lesson is written on the incident that just happened, and the AI draft reads the plan review
+    get href() {
+      return `#/browse/${lessonKey()}`;
+    },
     label: 'Write a lesson',
-    sub: 'INC-21',
-    is: (r) => r.view === 'issue' && r.key === 'INC-21',
-    todo: 'INC-21 was resolved last week, but nobody wrote down what it taught. Click “Write the lessons”, type one (or click “Try an example”), review the dry run and save. Every later change in booking is now checked against it.',
+    get sub() {
+      return lessonKey();
+    },
+    is: (r) => r.view === 'issue' && r.key === lessonKey() && (r.key !== session.bite()?.key || session.planReviewed()),
+    todo: () =>
+      lessonKey() === 'INC-21'
+        ? 'INC-21 was resolved last week, but nobody wrote down what it taught. Click “Write the lessons”, type one (or click “Try an example”), review the dry run and save. Every later change in booking is now checked against it.'
+        : `Now write what ${lessonKey()} taught. Press “Draft from the facts with AI”: the draft rests on the incident’s own facts, including your note on why the plan failed. Edit it, review and save. Every later change in booking is checked against it.`,
     done: () => session.progress('TIX-61').freshLesson,
   },
   {

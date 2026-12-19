@@ -260,6 +260,13 @@ export default function Panel({ context }) {
         setResult(r);
         say({ tone: 'success', text: `✓ Linked ${linked} as the cause of ${r.issue.key}. Its decision record is below${context?.sandbox ? '' : ', and Flashback posts it on this incident as an internal comment'}.` });
       });
+    // R41: grade the signed plan of a decision record on the linked cause
+    const onReviewPlan = ({ changeKey, findingId, result: verdict, note }) =>
+      act(`${changeKey}:${findingId}`, async () => {
+        const { reviewed, ...r } = await call('reviewPlan', { changeKey, findingId, result: verdict, note });
+        setResult(r);
+        say({ tone: 'success', text: `✓ ${reviewed}. Signed on ${changeKey}'s record; the Outcomes tab now shows it, and the next pre-mortem in ${r.lessons?.area ?? 'this area'} can learn from it.` });
+      });
     // R14: one place per change. A change already shown as a suspect or as the linked cause isn't repeated under
     // "Risk accepted before this incident" (that box keeps the other, merely nearby, accepted risks).
     const shownKeys = new Set([...(result.suspects?.list ?? []).map((x) => x.key), ...(result.history ?? []).map((h) => h.key)]);
@@ -269,7 +276,7 @@ export default function Panel({ context }) {
         {notice && <Notice n={notice} />}
         {result.suspects && <Suspects data={result.suspects} busy={busy} onLink={onLink} />}
         {result.history?.length ? (
-          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} />
+          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} onReviewPlan={onReviewPlan} busy={busy} />
         ) : result.suspects ? null : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
