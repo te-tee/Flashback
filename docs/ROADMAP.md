@@ -12,19 +12,34 @@ Judges test through the installation link and watch a video of under 5 minutes.
 Target: **90 or more of 100**. Scores are 0 to 10 per criterion, 20% each, judged honestly against the published
 rubric and the four judge types (executive, design, senior engineer, security).
 
-| Criterion | 18 Dec (`ba31586`) | 19 Dec (PR #29) | Needed for 90+ | What still moves it |
-|---|---|---|---|---|
-| Technological implementation | 8 | 8.5 | 9 | Verified on an installed site (R28); Teamwork Graph (R32) |
-| Design | 6 | 7.5 | 9 | Screenshots checked by eye (R22); the panel opens on one sentence and one button (R31) |
-| Potential impact | 5 | 7.5 | 9 | The video tells the GitLab number and the buyer in 20 s (R22) |
-| Innovation / idea | 6 | 8 | 9 | Lessons drafted from prose by Forge LLM, rules still decide (R33); Teamwork Graph (R32) |
-| Presentation | 4 | 7 | 9.5 | The video itself (R22), the install link and a live sandbox (R28) |
-| **Total (of 100)** | **58** | **77** | **90+** | |
+| Criterion | 18 Dec (`ba31586`) | 19 Dec morning | 19 Dec evening | With Phyo's steps done | What still moves it |
+|---|---|---|---|---|---|
+| Technological implementation | 8 | 8.5 | 8.5 | 9 | Verified on an installed site and `forge eligibility` passing |
+| Design | 6 | 7.5 | 8.5 | 8.5 | Every sandbox screen checked by eye; the panel on a real site still needs the same look |
+| Potential impact | 5 | 7.5 | 8.5 | 9 | Sign-off and the JSM change request give the release manager a reason to buy; the video lands it |
+| Innovation / idea | 6 | 8 | 9 | 9 | The plan graded by the incident that tests it, and a failed plan turned into the next lesson |
+| Presentation | 4 | 7 | 7.5 | 9 | Live sandbox after the merge, the install link and the video |
+| **Total (of 100)** | **58** | **77** | **84** | **89** | |
 
-77 is what the repository earns today without a video or a verified install. With the video recorded to the script and
-the install verified, the same work is worth about 83. The last 7 points need screenshots checked by eye and a design
-pass on what they show (R22), Teamwork Graph (R32) and a video that lands the GitLab number and the
-buyer in the first 20 seconds.
+**Honest reading (19 Dec evening).** The repository earns about 84 today: everything is built, tested (272 unit tests
+and a 28-step end-to-end run of the sandbox story) and checked by eye on a published preview, but judges can't see it
+yet without the merge, and there is no video or install link. With PR #29 merged, the app installed and verified, and
+the video recorded to `docs/DEMO_SCRIPT.md`, it reaches about 89. The step from 89 to 92 or more is the video itself
+(Presentation 9.5 needs a clear, captioned, under-4-minute story with the bite and the plan review at its centre) and
+the real-site panel matching the sandbox's look (Design 9). I would not claim 95 for any entry before judges see it.
+
+What changed today, by criterion:
+
+- **Innovation:** R41 plan review. When an incident tests a signed plan, the people handling it grade it (worked,
+  partly, did not work); the grade is signed into the change's ledger, counted on Outcomes, and a failed plan becomes a
+  drafted lesson for the next pre-mortem. No change-risk tool we found closes this loop.
+- **Impact:** R34 release sign-off (go, go with risks, hold; publish to Confluence; a Rovo action) and R35 the JSM
+  change request view, which sits beside Atlassian's own risk assessment instead of competing with it
+  (`docs/ATLASSIAN_FIT.md`).
+- **Design:** welcome screen, a tour docked in the page instead of floating over buttons, every screen checked by eye
+  on a published preview, 12 screenshots and a story GIF.
+- **Presentation:** README gallery and story GIF, a demo script built around the bite and the plan review, and an
+  updated Devpost text and checklist.
 
 What only Flashback has, and what every milestone should make easier to see:
 
@@ -148,16 +163,16 @@ Innovation.
 
 Impact (executive judges).
 
-- [ ] Release Radar gains "Sign-off" for a fix version: open blockers, every accepted risk with its owner and plan, and
+- [x] Release Radar gains "Sign-off" for a fix version: open blockers, every accepted risk with its owner and plan, and
   how past accepted risks in those areas turned out. One button publishes it as a Confluence page for the change board.
-- [ ] Counts per change, never per person.
+- [x] Counts per change, never per person. (`test/signoff.test.js`, e2e)
 
 ### R35 Beside Atlassian's own risk assessment
 
 Impact, Atlassian judges.
 
-- [ ] When a JSM change request links to a Jira change, Flashback's verdict and strongest lesson appear on it, so it
-  complements Prevention Center rather than competing with it.
+- [x] When a JSM change request links to a Jira change, Flashback's verdict and strongest lesson appear on it, so it
+  complements Prevention Center rather than competing with it. (`test/changeRequest.test.js`, e2e; the seeder opens one)
 
 ## Tier 3: the bigger product (for the pitch's "What's next", built after judging)
 
@@ -168,7 +183,7 @@ Impact, Atlassian judges.
 | R38 Areas without components | Areas from Compass components, CODEOWNERS paths and services, not only Jira components | Most teams don't keep Jira components tidy |
 | R39 Checks that calibrate | Each check's weight learns from its own outcomes on this site, shown as "earned 3 of 4" | Fewer false alarms every month; a visible learning loop |
 | R40 Audit evidence | Export the signed ledger as change-management evidence for SOC 2 and ISO 27001 reviews | A buyer with a budget: compliance and security leads |
-| R41 Across the organisation | Rollup of accepted risks and outcomes across projects, counts only | The engineering director's view |
+| R42 Across the organisation | Rollup of accepted risks and outcomes across projects, counts only | The engineering director's view |
 
 ## Done before 19 Dec
 
