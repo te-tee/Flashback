@@ -5,6 +5,7 @@ import { createWorld, createResolvers, runCheck } from './world.js';
 let world = createWorld();
 let resolvers = createResolvers(world);
 let issueKey = 'TIX-61';
+let prRuns = []; // R30 sandbox pull request: each push's value and whether the Flashback check passed
 const listeners = new Set();
 const changeListeners = new Set();
 
@@ -19,6 +20,7 @@ export const session = {
   reset() {
     world = createWorld();
     resolvers = createResolvers(world);
+    prRuns = [];
     listeners.forEach((fn) => fn());
   },
   onReset(fn) {
@@ -39,6 +41,12 @@ export const session = {
     return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh) };
   },
   has: (key) => world.issues.has(key),
+  markPrRun(value, result) {
+    prRuns.push({ value, pass: !!result.pass });
+    changeListeners.forEach((fn) => fn());
+  },
+  /** The tour's pull request step is done once a push turned the failing check green. */
+  prFixed: () => prRuns.some((r) => r.pass),
   /** R14: the incident simulated after the hero shipped (null until then), and whether its cause is linked. */
   bite() {
     const i = [...world.issues.values()].find((x) => x.simulatedFrom === 'TIX-61');
