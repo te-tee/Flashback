@@ -127,6 +127,11 @@ Design (executive and design judges see the panel first).
 
 Technological implementation, Innovation, Teamwork Graph bonus. Needs a site to verify **(Phyo)**.
 
+Checked on 19 Dec against Forge's docs ([call the Teamwork Graph API](https://developer.atlassian.com/platform/forge/call-the-teamwork-graph-api/)):
+the API is in Preview, new apps can't send raw Cypher (only curated or saved queries), each object type needs its own
+`read:graph:*` scope that an admin grants, and a missing scope returns an empty result rather than an error. So this
+can't be built blind: it needs a site to save the query on and confirm results, and a deploy that adds scopes.
+
 - [ ] Read pull requests and deployments linked to the work item through the Teamwork Graph; show them in the map's
   "who and what" ring and use the deploy time, when present, for suspects and outcomes.
 - [ ] Show the CI gate's last result for the linked pull request in the panel ("PR #42: Flashback check failed on line 3").
