@@ -291,7 +291,6 @@ export default function Panel({ context }) {
   const placed = placedAt >= 0 ? <Notice key="placed" n={notice} placed /> : null;
   // R31: blockers always show; review items past the third card fold (not while a message sits in the list or a filter is on)
   const fold = showAll || placedAt >= 0 || filter !== 'all' ? { shown: open, folded: [] } : foldFindings(open, 3);
-  const lead = done ? null : leadFinding(result.findings);
   const accepted = shown.filter((f) => f.acknowledged);
   const focusNode = hoverNode ?? selected;
   const focusIds = focusNode ? findingsForNode(focusNode, result.findings).map((f) => f.id) : [];
@@ -319,6 +318,7 @@ export default function Panel({ context }) {
   const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
   const lit = hovered ? nodesForFinding(hovered) : null;
   const done = result.issue.statusCategory === 'done';
+  const lead = done ? null : leadFinding(result.findings);
   const s = result.searched;
 
   // Quiet when fine: one green line, nothing else to read.

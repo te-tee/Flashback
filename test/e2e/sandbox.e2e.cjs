@@ -1,0 +1,67 @@
+// End-to-end smoke test of the judge sandbox: bundles ui/sandbox with esbuild, runs it in jsdom, and walks the tour the
+// way a judge would (fix, add reviewer, pull request red then green, fast-forward to the bite, Rovo, Claude Code, Radar,
+// GitLab proof). Fails on any React error or missing step. Run: npm run e2e (needs npm --prefix ui install first).
+const { JSDOM } = require('jsdom');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const root = path.resolve(__dirname, '../..');
+const out = path.join(require('os').tmpdir(), 'flashback-sandbox-e2e.js');
+execFileSync(path.join(root, 'ui/node_modules/.bin/esbuild'), ['sandbox/main.jsx', '--bundle', '--format=iife', `--outfile=${out}`, '--alias:@forge/bridge=./sandbox/bridge.js', '--loader:.js=jsx', '--jsx=automatic', '--define:process.env.NODE_ENV="development"', '--log-level=warning'], { cwd: path.join(root, 'ui'), stdio: 'inherit' });
+const html = '<!doctype html><html><body><div id="root"></div></body></html>';
+const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.test/#/browse/TIX-61' });
+const w = dom.window;
+const errors = [];
+w.addEventListener('error', (e) => errors.push(e.message));
+w.console.error = (...a) => errors.push(a.map(String).join(' ').slice(0, 300));
+w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.crypto = globalThis.crypto; w.structuredClone = structuredClone;
+w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+w.Element.prototype.scrollIntoView = function () {};
+w.scrollTo = () => {};
+w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+w.Element.prototype.animate = function () { return { finished: Promise.resolve(), cancel() {}, onfinish: null }; };
+w.eval(fs.readFileSync(out, 'utf8'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const text = () => w.document.body.textContent.replace(/\s+/g, ' ');
+const click = (label) => {
+  const b = [...w.document.querySelectorAll('button, a')].find((x) => x.textContent.trim().startsWith(label));
+  if (!b) throw new Error('no button: ' + label);
+  b.click();
+};
+const results = [];
+const check = (name, ok, detail = '') => { results.push([name, !!ok]); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };
+const go = async (h) => { w.location.hash = h; await sleep(600); };
+(async () => {
+  await sleep(1500);
+  const t = text();
+  check('panel leads with the broken lesson', /breaks the lesson from INC-19/.test(t));
+  check('counts under the lead', /2 blockers before this can ship, 3 to review/.test(t));
+  check('review items past the third fold', /more things? the team knows/.test(t));
+  click('Set seat_hold_minutes to 5'); await sleep(2500);
+  click('Add Robin Ito (demo) as reviewer'); await sleep(2500);
+  check('two fixes make it Ship with care', /Ship with care/.test(text()));
+  await go('#/pr');
+  let p = text(); check('pull request check fails on seat_hold_minutes: 3', /Flashback lesson check failed/.test(p));
+  check('annotation on the line quotes the lesson', /breaks the lesson from INC-19: needs/.test(p));
+  const inp = w.document.querySelector('#pr-value'); 
+  const setter = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set; setter.call(inp, '6'); inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await sleep(100); click('Push and re-run'); await sleep(300);
+  check('pushing 6 turns the check green', /Flashback lesson check passed/.test(text()));
+  await go('#/bite');
+  check('bite step offers a fast-forward', text().includes('Fast-forward to Friday'));
+  click('Fast-forward to Friday'); await sleep(2500);
+  check('the bite follows the accepted load-test risk', /Seat map froze under Friday’s on-sale load/.test(w.document.querySelector('h1')?.textContent ?? ''), w.document.querySelector('h1')?.textContent);
+  await go('#/rovo'); click('Can TIX-61 ship'); await sleep(300);
+  check('Rovo answers with the verdict', /(Blocked|Ship with care|Ready to ship): /.test(text()));
+  click('Who accepted risks'); await sleep(300);
+  check('Rovo lists decision records with outcomes', /accepted risks? (are|is) on record/.test(text()));
+  click('How accurate'); await sleep(300); check('Rovo explains accuracy honestly', /warned before/.test(text()) && /did no better than simple baselines/.test(text()));
+  await go('#/agent'); click('Run the pre-push check'); await sleep(300);
+  check('Claude Code pre-push is blocked on 3', /→ Blocked: seat_hold_minutes = 3 breaks the lesson from INC-19/.test(text()));
+  await go('#/radar'); await sleep(2500);
+  check('Release Radar timeline renders', /Your incident history, replayed/.test(text()));
+  click('Accuracy'); await sleep(800); click('GitLab.com (real)'); await sleep(300);
+  check('Accuracy shows the GitLab.com study', /191 of 385/.test(text()));
+  check('no React or runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  process.exit(results.every(([, ok]) => ok) ? 0 : 1);
+})().catch((e) => { console.log('FAIL', e.message, errors.slice(0, 5)); process.exit(1); });
