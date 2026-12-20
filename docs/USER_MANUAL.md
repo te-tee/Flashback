@@ -456,7 +456,9 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
 ### 4.9 Fail a pull request that breaks a lesson (Bitbucket or GitHub, admins)
 1. **Jira settings → Apps → Flashback → CI gate → Turn on.** Optionally limit it to some projects.
 2. Copy the web trigger URL and the token. The token is shown once; Flashback keeps only its SHA-256 hash.
-3. In the repository, add them as secured variables `FLASHBACK_URL` and `FLASHBACK_TOKEN`.
+3. In the repository, add them as secured variables `FLASHBACK_URL` and `FLASHBACK_TOKEN`. For the full report on the
+   pull request (which lesson, on which line), also add `FLASHBACK_SITE`, `FLASHBACK_JIRA_EMAIL` and
+   `FLASHBACK_JIRA_TOKEN` (a Jira API token). See [CI.md](CI.md).
 4. Copy `ci/flashback-check.sh` into the repository and add the step from `ci/bitbucket-pipelines.example.yml` or
    `ci/github/flashback.yml`. Name the Jira issue in the branch or PR title, for example `TIX-61-shorter-holds`.
 5. On every pull request the step sends the diff and the issue key. If an added line breaks a lesson's guard, the
@@ -618,7 +620,7 @@ it quotes the incident's facts, and nothing is saved until a person clicks Save.
 | Reads as the user | Nobody sees incidents or pages they couldn't open themselves. |
 | Gate fails open | A bug in an app must never lock a team out of releasing. |
 | Lessons on a companion page | The replay uses the page's creation date, so lessons never appear before they were learned. |
-| CI gate inbound only | A pipeline calling a web trigger keeps the app Runs on Atlassian; a Bitbucket-installed app would need egress. |
+| CI gate inbound only, static web trigger | Only static web triggers keep Runs on Atlassian, so the trigger answers a fixed PASS/FAIL and saves the details on the issue for the pipeline to read with a Jira token. A Bitbucket-installed app would need egress. |
 | Only broken lessons fail a build by default | A build gate must be rare and specific to be trusted; the panel still shows every finding. |
 | AI drafts must quote the facts | A lesson the replay relies on must be traceable to what happened, not to what a model guessed. |
 | Custom UI with Atlassian design tokens | The timeline, ripple map and loop tree need custom SVG; tokens keep the native look and dark mode. |

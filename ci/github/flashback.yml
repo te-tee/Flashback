@@ -1,4 +1,5 @@
-# Copy to .github/workflows/flashback.yml. Add FLASHBACK_URL and FLASHBACK_TOKEN as repository secrets.
+# Copy to .github/workflows/flashback.yml. Add FLASHBACK_URL and FLASHBACK_TOKEN as repository secrets (pass/fail),
+# plus FLASHBACK_SITE, FLASHBACK_JIRA_EMAIL and FLASHBACK_JIRA_TOKEN for inline errors and the job summary.
 name: Flashback lesson check
 on: pull_request
 jobs:
@@ -12,3 +13,6 @@ jobs:
         env:
           FLASHBACK_URL: ${{ secrets.FLASHBACK_URL }}
           FLASHBACK_TOKEN: ${{ secrets.FLASHBACK_TOKEN }}
+          FLASHBACK_SITE: ${{ secrets.FLASHBACK_SITE }}
+          FLASHBACK_JIRA_EMAIL: ${{ secrets.FLASHBACK_JIRA_EMAIL }}
+          FLASHBACK_JIRA_TOKEN: ${{ secrets.FLASHBACK_JIRA_TOKEN }}

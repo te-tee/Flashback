@@ -153,7 +153,7 @@ Technological implementation (judges test installs), bonus prize.
 - [ ] Optional bonus: Marketplace listing submitted for review, with listing copy, privacy page and support contact
   drafted in `docs/marketplace.md`; Phyo reads and accepts the partner terms and submits **(Phyo)**. The review
   ticket link goes in Devpost.
-- [ ] `forge deploy` and `forge eligibility` pass with the new web trigger and issue triggers **(Phyo)**.
+- [x] `forge deploy` and `forge eligibility` pass with the new web trigger and issue triggers (Dec 20: the web trigger had to become static to stay Runs on Atlassian; dev 5.0.0, prod 3.0.0).
 
 ### R26 Fewer, sharper flags: measured, and dropped for now
 

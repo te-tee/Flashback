@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, createResolvers, runCheck } from '../ui/sandbox/world.js';
 import { withSnippet } from '../src/engine/diff.js';
-import { addedLines, parseCiRequest, ciReport, ciText, bitbucketReport, bitbucketAnnotations, githubOutput, ciBody } from '../src/engine/ci.js';
+import { addedLines, parseCiRequest, ciReport, ciText, bitbucketReport, bitbucketAnnotations, githubOutput, ciBody, ciRecord, CI_OUTPUTS } from '../src/engine/ci.js';
+import { readFileSync } from 'node:fs';
 
 const DIFF = `diff --git a/config/booking.yml b/config/booking.yml
 index 1a2b3c4..5d6e7f8 100644
@@ -33,7 +34,9 @@ test('ci: request parsing rejects what a pipeline could get wrong, in words', ()
   assert.throws(() => parseCiRequest({ diff: 'x' }), /issueKey must be a Jira issue key/);
   assert.throws(() => parseCiRequest({ issueKey: 'TIX-61', diff: '  ' }), /diff is empty/);
   assert.throws(() => parseCiRequest({ issueKey: 'TIX-61', diff: 'x', mode: 'yolo' }), /mode must be/);
-  assert.deepEqual(parseCiRequest(JSON.stringify({ issueKey: 'tix-61', diff: 'x' }), { format: ['text'] }), { issueKey: 'TIX-61', diff: 'x', mode: 'lessons', format: 'text' });
+  assert.deepEqual(parseCiRequest(JSON.stringify({ issueKey: 'tix-61', diff: 'x' }), { format: ['text'] }), { issueKey: 'TIX-61', diff: 'x', mode: 'lessons', format: 'text', runId: null });
+  assert.equal(parseCiRequest({ issueKey: 'TIX-61', diff: 'x', runId: '1734-42' }).runId, '1734-42');
+  assert.throws(() => parseCiRequest({ issueKey: 'TIX-61', diff: 'x', runId: 'a b;rm' }), /runId must be/);
 });
 
 test('ci: a diff that breaks the INC-19 guard fails, annotated on the YAML line', () => {
@@ -74,4 +77,33 @@ test('ci: every format renders', () => {
     assert.ok(out.body.length > 10, f);
   }
   assert.doesNotThrow(() => JSON.parse(ciBody(r, 'bitbucket-annotations').body));
+});
+
+test('ci: the saved record carries every pipeline format and the run id', () => {
+  const { result } = check(DIFF);
+  const rec = ciRecord(ciReport({ result, diff: DIFF, issueKey: 'TIX-61' }), { runId: 'r1', at: '2026-12-20T00:00:00Z' });
+  assert.equal(rec.runId, 'r1');
+  assert.equal(rec.pass, false);
+  assert.match(rec.text, /FAIL/);
+  assert.equal(rec.bitbucketReport.result, 'FAILED');
+  assert.deepEqual([rec.bitbucketAnnotations[0].path, rec.bitbucketAnnotations[0].line], ['config/booking.yml', 11]);
+  assert.match(rec.githubCommands, /^::error file=config\/booking.yml,line=11/);
+  assert.match(rec.githubSummary, /Flashback failed/);
+  assert.ok(JSON.stringify(rec).length < 32000);
+});
+
+test('ci: an oversized result still fits a Jira property', () => {
+  const big = { issueKey: 'TIX-1', pass: false, mode: 'lessons', verdict: 'blocked', headline: 'x', otherBlockers: [], toReview: [], accepted: [], rules: null,
+    brokenLessons: Array.from({ length: 300 }, (_, i) => ({ lessonFrom: `INC-${i}`, rule: 'a_b >= 5', matchedLine: 'a_b: 1', lesson: 'L'.repeat(400), title: 't', fix: 'f', path: 'c.yml', line: i })) };
+  const rec = ciRecord(big);
+  assert.ok(JSON.stringify(rec).length <= 30000);
+  assert.equal(rec.pass, false);
+});
+
+test('ci: manifest web trigger is static and its outputs match CI_OUTPUTS (Runs on Atlassian)', () => {
+  const m = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');
+  const q = (t) => `'${t.replace(/'/g, "''")}'`;
+  const outs = CI_OUTPUTS.map((o) => `          - key: ${o.key}\n            statusCode: ${o.statusCode}\n            contentType: ${o.contentType}\n            body: ${q(o.body)}`).join('\n');
+  assert.ok(m.includes(`    - key: ci-check\n      function: ci-check-fn\n      response:\n        type: static\n        outputs:\n${outs}\n`), 'manifest outputs drifted from CI_OUTPUTS');
+  assert.ok(!/type:\s*dynamic/.test(m), 'a dynamic web trigger costs Runs on Atlassian');
 });

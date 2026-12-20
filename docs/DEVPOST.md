@@ -94,7 +94,7 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 292 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+We test with Node's test runner: 295 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
 scorecard and proof, ledger integrity, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
 Forge build and the reproducibility of both real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
 so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (36 end-to-end checks, from

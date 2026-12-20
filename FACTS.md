@@ -7,7 +7,7 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 
 | Fact | Value | Checked by |
 |---|---|---|
-| Unit tests (`npm test`) | 292 tests | `test/facts.test.js` counts every `test(` in `test/` |
+| Unit tests (`npm test`) | 295 tests | `test/facts.test.js` counts every `test(` in `test/` |
 | Sandbox story (`npm run e2e`) | 36 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
 | Accessibility | 18 screens, light and dark: 36 screen checks, axe 4.14 (WCAG 2.2 A and AA plus best practice) | `ui/sandbox/a11yScreens.js`, run by `npm run e2e` and by the sandbox's own Check accessibility page |
 | Rovo | 10 actions, 3 Rovo skills, one MCP server | `manifest.yml`, counted by `test/facts.test.js` |
