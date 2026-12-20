@@ -29,8 +29,13 @@ with an optional unit (`5m`, `30s`). Comments are ignored. A key needs an unders
 
 1. **Turn it on.** Jira settings → Apps → Flashback → **CI gate** → *Turn on and create token*. Optionally limit it to
    some projects. Copy the URL and the token: the token is shown once, and only its SHA-256 is kept.
-2. **Store both as secured variables** in the repository: `FLASHBACK_URL` and `FLASHBACK_TOKEN`.
-3. **Add the step.**
+2. **Store both as secured variables** in the repository: `FLASHBACK_URL` and `FLASHBACK_TOKEN`. That is enough to
+   pass or fail the build.
+3. **For the full report** (which lesson, on which line, Code Insights on the pull request) also add `FLASHBACK_SITE`
+   (`https://your-site.atlassian.net`), `FLASHBACK_JIRA_EMAIL` and `FLASHBACK_JIRA_TOKEN` (a
+   [Jira API token](https://id.atlassian.com/manage-profile/security/api-tokens) of an account that can see the issues).
+   Without them the log says PASS or FAIL and points to the issue, where the panel shows why.
+4. **Add the step.**
 
 Bitbucket Pipelines (`bitbucket-pipelines.yml`):
 
@@ -47,7 +52,8 @@ pipelines:
 ```
 
 On Bitbucket the script also posts a **Code Insights report** ("Flashback: Failed") and one **annotation per broken
-lesson** on its line, through the pipeline's own authentication proxy. No Bitbucket token is needed.
+lesson** on its line, through the pipeline's own authentication proxy. No Bitbucket token is needed (the Jira token from
+step 3 is, to read the report).
 
 GitHub Actions: copy [`ci/github/flashback.yml`](../ci/github/flashback.yml) to `.github/workflows/`. Broken lessons show
 as inline errors on the diff and a table in the job summary.
@@ -65,21 +71,27 @@ The issue key comes from the branch name (`TIX-61-shorten-seat-hold`). Branches 
 
 ## How it works, and why it stays on Atlassian
 
-The script sends `{"issueKey", "diff", "mode"}` to a Forge **web trigger** with the token in the `Authorization` header.
-The trigger checks the token in constant time against its stored hash, checks the project limit, then runs the same
-`checkChange` engine as the issue panel, reading Jira and Confluence as the app, with the diff's values in front of the
-issue's own. It returns the verdict, the finding titles and the quoted lesson lines; it writes nothing.
+The script sends `{"issueKey", "diff", "mode", "runId"}` to a Forge **web trigger** with the token in the
+`Authorization` header. The trigger checks the token in constant time against its stored hash, checks the project limit,
+then runs the same `checkChange` engine as the issue panel, reading Jira and Confluence as the app, with the diff's values
+in front of the issue's own.
 
-The pipeline calls in; the app never calls out. So the manifest still declares no egress, and the app keeps Runs on
-Atlassian. A Forge app installed in Bitbucket couldn't do this without leaving Atlassian: it can't read the Jira site's
-lessons.
+The web trigger is **static**: it can only answer with one of the fixed responses in `manifest.yml` (`PASS`, `FAIL`, or
+an error such as a wrong token). Dynamic web triggers, which return whatever the function builds, are not eligible for
+Runs on Atlassian. So the full result (log text, Code Insights report, line annotations, GitHub summary) is saved on the
+issue as the `flashback-ci` entity property, tagged with the run's `runId`, and the script reads it back through the Jira
+REST API with your Jira token. The app never calls out and declares no egress, so it keeps Runs on Atlassian. The latest
+pipeline result also stays on the issue for anyone who looks.
+
+A Forge app installed in Bitbucket couldn't do this without leaving Atlassian: it can't read the Jira site's lessons.
 
 ## Try it offline
 
 ```bash
-TOKEN=fbci_test node scripts/ci-mock-server.mjs &          # the gate on the sandbox's demo world
+TOKEN=fbci_test node scripts/ci-mock-server.mjs &   # the gate and the issue property, on the sandbox's demo world
 git checkout -b TIX-61-try && sed -i 's/10/3/' some/config.yml && git commit -am try
-FLASHBACK_URL=http://localhost:8787/ FLASHBACK_TOKEN=fbci_test FLASHBACK_BASE=main sh ci/flashback-check.sh
+FLASHBACK_URL=http://localhost:8787/ FLASHBACK_TOKEN=fbci_test FLASHBACK_BASE=main \
+FLASHBACK_SITE=http://localhost:8787 FLASHBACK_JIRA_EMAIL=me FLASHBACK_JIRA_TOKEN=x sh ci/flashback-check.sh
 ```
 
 The engine behind it is tested in `test/ci.test.js` (diff parsing, line numbers, both modes, every output format) and

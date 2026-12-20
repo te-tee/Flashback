@@ -4,6 +4,10 @@
 # Needs two secured variables, from Jira settings > Apps > Flashback > CI gate:
 #   FLASHBACK_URL    the web trigger URL
 #   FLASHBACK_TOKEN  the token (shown once when created)
+# For the full report (which lesson, on which line, Code Insights on Bitbucket), also:
+#   FLASHBACK_SITE        your Jira site, e.g. https://acme.atlassian.net
+#   FLASHBACK_JIRA_EMAIL  and FLASHBACK_JIRA_TOKEN: a Jira API token of an account that can see the issues
+# Without them the build still passes or fails; the reasons are on the issue in Jira.
 # Optional:
 #   FLASHBACK_ISSUE  issue key; default: the first KEY-123 in the branch name
 #   FLASHBACK_MODE   "lessons" (default: fail only when the diff breaks a written lesson) or "strict" (any blocker fails)
@@ -33,32 +37,58 @@ body_file=$(mktemp)
   printf '"}'
 } > "$body_file"
 
-ask() { # $1 = format
-  curl -sS --fail-with-body -X POST "$FLASHBACK_URL?format=$1" \
-    -H "Authorization: Bearer $FLASHBACK_TOKEN" -H "Content-Type: application/json" --data-binary "@$body_file"
-}
+run_id="$(date +%s)-$$"
+body_with_run=$(mktemp)
+sed "s/^{/{\"runId\":\"$run_id\",/" "$body_file" > "$body_with_run"
 
-if ! text=$(ask text); then
-  echo "Flashback could not check $issue: $text"
+# The gate answers with a fixed word (it is a static web trigger, so the app stays Runs on Atlassian):
+# PASS or FAIL, or an error message. The details are saved on the issue.
+resp=$(mktemp)
+code=$(curl -sS -o "$resp" -w '%{http_code}' -X POST "$FLASHBACK_URL" \
+  -H "Authorization: Bearer $FLASHBACK_TOKEN" -H "Content-Type: application/json" --data-binary "@$body_with_run" || echo 000)
+verdict=$(cat "$resp")
+if [ "$code" != "200" ] || { [ "$verdict" != "PASS" ] && [ "$verdict" != "FAIL" ]; }; then
+  echo "Flashback could not check $issue (HTTP $code): $verdict"
   [ "${FLASHBACK_FAIL_OPEN:-0}" = "1" ] && exit 0 || exit 2
 fi
-echo "$text"
 
-# Bitbucket: a Code Insights report and line annotations on the pull request, through the pipeline's own auth proxy
-if [ -n "${BITBUCKET_COMMIT:-}" ] && [ -n "${BITBUCKET_REPO_FULL_NAME:-}" ]; then
-  api="http://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/commit/$BITBUCKET_COMMIT/reports/flashback"
-  ask bitbucket-report | curl -sS --proxy http://localhost:29418 -X PUT "$api" -H "Content-Type: application/json" --data-binary @- >/dev/null || echo "Flashback: could not post the Code Insights report"
-  ask bitbucket-annotations | curl -sS --proxy http://localhost:29418 -X POST "$api/annotations" -H "Content-Type: application/json" --data-binary @- >/dev/null || true
+# jq, python3 or node, whichever the image has: print one field of the saved result (strings raw, objects as JSON)
+jget() { # $1 = file, $2 = field
+  if command -v jq >/dev/null 2>&1; then jq -r --arg k "$2" '.value[$k] | if type == "string" then . else tojson end' "$1"
+  elif command -v python3 >/dev/null 2>&1; then python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))["value"].get(sys.argv[2]); print(v if isinstance(v,str) else json.dumps(v))' "$1" "$2"
+  elif command -v node >/dev/null 2>&1; then node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).value[process.argv[2]];console.log(typeof v==="string"?v:JSON.stringify(v))' "$1" "$2"
+  else return 1; fi
+}
+
+saved=""
+if [ -n "${FLASHBACK_SITE:-}" ] && [ -n "${FLASHBACK_JIRA_EMAIL:-}" ] && [ -n "${FLASHBACK_JIRA_TOKEN:-}" ]; then
+  prop=$(mktemp)
+  for try in 1 2 3; do
+    if curl -sSf -u "$FLASHBACK_JIRA_EMAIL:$FLASHBACK_JIRA_TOKEN" -H "Accept: application/json" \
+        "${FLASHBACK_SITE%/}/rest/api/3/issue/$issue/properties/flashback-ci" -o "$prop" 2>/dev/null \
+        && [ "$(jget "$prop" runId 2>/dev/null)" = "$run_id" ]; then saved=1; break; fi
+    sleep 2
+  done
+  [ -n "$saved" ] || echo "Flashback: could not read the details from $issue (check FLASHBACK_SITE and the Jira token)"
 fi
 
-# GitHub: inline errors on the diff and a step summary
-if [ -n "${GITHUB_ACTIONS:-}" ]; then
-  gh_out=$(ask github || true)
-  printf '%s\n' "$gh_out" | sed '/^---SUMMARY---$/,$d'
-  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$gh_out" | sed '1,/^---SUMMARY---$/d' >> "$GITHUB_STEP_SUMMARY"
+if [ -z "$saved" ]; then
+  echo "Flashback $issue: $verdict. The reasons are on $issue in Jira${FLASHBACK_SITE:+: ${FLASHBACK_SITE%/}/browse/$issue}"
+else
+  jget "$prop" text
+
+  # Bitbucket: a Code Insights report and line annotations on the pull request, through the pipeline's own auth proxy
+  if [ -n "${BITBUCKET_COMMIT:-}" ] && [ -n "${BITBUCKET_REPO_FULL_NAME:-}" ]; then
+    api="http://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/commit/$BITBUCKET_COMMIT/reports/flashback"
+    jget "$prop" bitbucketReport | curl -sS --proxy http://localhost:29418 -X PUT "$api" -H "Content-Type: application/json" --data-binary @- >/dev/null || echo "Flashback: could not post the Code Insights report"
+    jget "$prop" bitbucketAnnotations | curl -sS --proxy http://localhost:29418 -X POST "$api/annotations" -H "Content-Type: application/json" --data-binary @- >/dev/null || true
+  fi
+
+  # GitHub: inline errors on the diff and a step summary
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    jget "$prop" githubCommands
+    [ -n "${GITHUB_STEP_SUMMARY:-}" ] && jget "$prop" githubSummary >> "$GITHUB_STEP_SUMMARY"
+  fi
 fi
 
-case "$text" in
-  *": PASS "*) exit 0 ;;
-  *) exit 1 ;;
-esac
+[ "$verdict" = "PASS" ] && exit 0 || exit 1

@@ -29,7 +29,54 @@ export function parseCiRequest(body, query = {}) {
   if (!MODES.includes(mode)) throw new Error(`mode must be one of ${MODES.join(', ')}`);
   const format = String(first(query.format) ?? data.format ?? 'json');
   if (!FORMATS.includes(format)) throw new Error(`format must be one of ${FORMATS.join(', ')}`);
-  return { issueKey, diff, mode, format };
+  const runId = data.runId == null ? null : String(data.runId);
+  if (runId !== null && !RUN_ID_RE.test(runId)) throw new Error('runId must be 1 to 64 letters, digits, - or _');
+  return { issueKey, diff, mode, format, runId };
+}
+
+const RUN_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+// The web trigger is static so the app stays Runs on Atlassian (dynamic web triggers are not eligible): it can only
+// answer with one of these fixed responses. They must match `outputs` in manifest.yml (test/ci.test.js checks that).
+// The full result goes onto the issue as the `flashback-ci` property, where the pipeline reads it with a Jira token.
+export const CI_PROPERTY = 'flashback-ci';
+export const CI_OUTPUTS = [
+  { key: 'pass', statusCode: 200, contentType: 'text/plain', body: 'PASS' },
+  { key: 'fail', statusCode: 200, contentType: 'text/plain', body: 'FAIL' },
+  { key: 'bad-request', statusCode: 400, contentType: 'text/plain', body: 'Bad request. POST JSON {"issueKey": "TIX-61", "diff": "<git diff>", "runId": "<id>"}, with the issue key from the branch name.' },
+  { key: 'unauthorized', statusCode: 401, contentType: 'text/plain', body: 'Missing or wrong token. Send it as "Authorization: Bearer <token>".' },
+  { key: 'forbidden', statusCode: 403, contentType: 'text/plain', body: 'This token is limited to other projects.' },
+  { key: 'not-found', statusCode: 404, contentType: 'text/plain', body: 'The issue was not found, or the app cannot see it.' },
+  { key: 'error', statusCode: 500, contentType: 'text/plain', body: 'Flashback could not check this change. The pipeline decides whether to fail open.' },
+  { key: 'off', statusCode: 503, contentType: 'text/plain', body: 'The CI gate is off. A Jira admin can turn it on in Jira settings > Apps > Flashback > CI gate.' },
+];
+
+const MAX_RECORD = 30000; // Jira entity properties hold up to 32 KB
+
+/** What the gate stores on the issue: every pipeline format at once, so one static call is enough. */
+export function ciRecord(r, { runId = null, at = new Date().toISOString() } = {}) {
+  const g = githubOutput(r);
+  const rec = {
+    runId,
+    at,
+    issueKey: r.issueKey,
+    pass: r.pass,
+    mode: r.mode,
+    verdict: r.verdict,
+    text: ciText(r),
+    bitbucketReport: bitbucketReport(r),
+    bitbucketAnnotations: bitbucketAnnotations(r).slice(0, 100), // Bitbucket takes up to 100 per request
+    githubCommands: g.commands.join('\n'),
+    githubSummary: g.summary,
+  };
+  // Oversized: keep the verdict and the first lines; the full detail is on the issue panel anyway
+  while (JSON.stringify(rec).length > MAX_RECORD && rec.bitbucketAnnotations.length > 1) rec.bitbucketAnnotations = rec.bitbucketAnnotations.slice(0, Math.ceil(rec.bitbucketAnnotations.length / 2));
+  if (JSON.stringify(rec).length > MAX_RECORD) {
+    rec.text = rec.text.slice(0, 4000);
+    rec.githubCommands = rec.githubCommands.slice(0, 4000);
+    rec.githubSummary = rec.githubSummary.slice(0, 4000);
+  }
+  return rec;
 }
 
 const first = (v) => (Array.isArray(v) ? v[0] : v);

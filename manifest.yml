@@ -301,8 +301,8 @@ modules:
       actionVerb: GET
       description: >
         Whether a project's open changes (or one unreleased fix version) can go out: the decision, every blocker, every
-        accepted risk with its owner and signed plan, and how risks accepted in the same areas turned out before. Same
-        view as the Release Radar Sign-off tab.
+        accepted risk with its owner and signed plan, and how past risks in the same areas turned out. Same as the
+        Radar Sign-off tab.
       inputs:
         projectKey:
           title: Project key
@@ -320,11 +320,45 @@ modules:
       description: Blocks this transition while Flashback has open blockers on the issue.
       function: validator
   webtrigger:
-    # R30 CI gate: Bitbucket Pipelines / GitHub Actions send the branch diff; inbound only (no egress)
+    # R30 CI gate: Bitbucket Pipelines / GitHub Actions send the branch diff; inbound only (no egress).
+    # Static so the app stays Runs on Atlassian; outputs must match CI_OUTPUTS in src/engine/ci.js (tested).
     - key: ci-check
-      function: ci-check
+      function: ci-check-fn
       response:
-        type: dynamic
+        type: static
+        outputs:
+          - key: pass
+            statusCode: 200
+            contentType: text/plain
+            body: 'PASS'
+          - key: fail
+            statusCode: 200
+            contentType: text/plain
+            body: 'FAIL'
+          - key: bad-request
+            statusCode: 400
+            contentType: text/plain
+            body: 'Bad request. POST JSON {"issueKey": "TIX-61", "diff": "<git diff>", "runId": "<id>"}, with the issue key from the branch name.'
+          - key: unauthorized
+            statusCode: 401
+            contentType: text/plain
+            body: 'Missing or wrong token. Send it as "Authorization: Bearer <token>".'
+          - key: forbidden
+            statusCode: 403
+            contentType: text/plain
+            body: 'This token is limited to other projects.'
+          - key: not-found
+            statusCode: 404
+            contentType: text/plain
+            body: 'The issue was not found, or the app cannot see it.'
+          - key: error
+            statusCode: 500
+            contentType: text/plain
+            body: 'Flashback could not check this change. The pipeline decides whether to fail open.'
+          - key: off
+            statusCode: 503
+            contentType: text/plain
+            body: 'The CI gate is off. A Jira admin can turn it on in Jira settings > Apps > Flashback > CI gate.'
   trigger:
     - key: flashback-receipt
       function: receipt
@@ -367,7 +401,7 @@ modules:
       handler: rovo.saveLessonsTool
     - key: rovo-mark-built-in
       handler: rovo.markBuiltInTool
-    - key: ci-check
+    - key: ci-check-fn
       handler: index.ciCheck
     - key: autocheck
       handler: index.onIssueChanged
