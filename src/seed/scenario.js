@@ -70,6 +70,13 @@ export const HISTORY = [
 // Open dependency of the "blocked-dep" change (not done), so that change gets a blocker finding.
 export const BLOCKER = { id: 'blocker', area: tickets, summary: 'Gate assignment API in venue-core', description: 'Expose the entry gate per seat section for each venue.' };
 
+// R35: the JSM change request that ships the open changes (created in the incidents project when it is a service project)
+export const CHANGE_REQUEST = {
+  summary: 'Friday stadium on-sale: booking and ticket release',
+  description: 'Normal change for Friday\'s on-sale. Ships the linked work items. Risk assessed by the change advisory board before approval.',
+  ships: ['hero', 'blocker', 'contrast', 'blocked-dep'],
+};
+
 // The changes the demo is about (open, In Review).
 export const DEMO_CHANGES = [
   {

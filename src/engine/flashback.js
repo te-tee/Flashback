@@ -242,7 +242,9 @@ export function familyTree(timeline, openChanges = []) {
         ...ships.filter((s) => s.at > inc.at && s.learnedFrom?.some((x) => x.incidentKey === inc.key)).map((s) => learner(s, inc, false)),
         ...openChanges.filter((c) => c.learnedFrom?.some((x) => x.incidentKey === inc.key)).map((c) => learner(c, inc, true)),
       ];
-      const quote = learners.find((l) => l.quote)?.quote ?? null;
+      // a lesson that no later change has quoted yet still counts as written (it shows as soon as it is saved)
+      const known = (timeline.knowledge?.[inc.area]?.lessons ?? []).find((l) => l.incidentKey === inc.key && l.text);
+      const quote = learners.find((l) => l.quote)?.quote ?? known?.text ?? null;
       return {
         incident: { key: inc.key, summary: inc.summary, at: inc.at, serious: inc.serious, caught: inc.caught },
         // R18: how long until its lesson was written in Flashback ("lesson in 2 days" / "no lesson yet")

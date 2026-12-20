@@ -4,6 +4,9 @@ import SeedRunner from '../components/SeedRunner.jsx';
 import SettingsForm from '../components/SettingsForm.jsx';
 import Coverage from '../components/Coverage.jsx';
 import CauseSuggestions from '../components/CauseSuggestions.jsx';
+import CiGate from '../components/CiGate.jsx';
+import Signing from '../components/Signing.jsx';
+import SiteCheck from '../components/SiteCheck.jsx';
 
 export default function Admin() {
   return (
@@ -11,14 +14,17 @@ export default function Admin() {
       <h2>Flashback</h2>
       <p className="muted">Stops risky releases using what your company already knows, and records who accepted the risk.</p>
 
+      <SiteCheck />
       <SettingsForm />
       <Coverage />
       <CauseSuggestions />
+      <CiGate />
+      <Signing />
 
       <section className="card">
         <h3 className="section-title">Release gate (optional)</h3>
         <p className="muted small">
-          The issue panel works on its own. To also block the transition that ships work while a must-fix is open, attach the Flashback validator once per workflow:
+          The issue panel works on its own. To also block the transition that ships work while a blocker is open, attach the Flashback validator once per workflow:
         </p>
         <ol className="steps small">
           <li>Open the project's workflow (Project settings → Workflows → Edit).</li>

@@ -13,7 +13,7 @@ export function headline(r) {
   const must = open.filter((f) => f.level === 'must').length;
   const should = open.length - must;
   const accepted = r.findings.length - open.length;
-  if (r.verdict === 'blocked') return `${must} must-fix${should ? ` and ${should} to review` : ''} before this can ship`;
+  if (r.verdict === 'blocked') return `${must} blocker${must > 1 ? 's' : ''} before this can ship${should ? `, ${should} to review` : ''}`;
   if (r.verdict === 'care') return `${should} thing${should > 1 ? 's' : ''} the team already knows about this area`;
   return accepted ? `Ready, with ${accepted} accepted risk${accepted > 1 ? 's' : ''} on record` : 'Ready to ship';
 }
@@ -37,7 +37,7 @@ function findingOut(f, i, full = false) {
   return {
     number: i + 1,
     id: f.id,
-    level: f.level === 'must' ? 'must-fix' : 'review',
+    level: f.level === 'must' ? 'blocker' : 'review',
     title: f.title,
     detail: f.detail,
     ...(f.quotes?.length ? { lessons: f.quotes } : {}),
@@ -46,6 +46,7 @@ function findingOut(f, i, full = false) {
     ...(f.matchedBy ? { matchedBy: f.matchedBy } : {}),
     ...(f.escalatedBy ? { raisedToMustFixBecause: f.escalatedBy } : {}),
     accepted: f.acknowledged ? { by: f.acknowledged.byName, reason: f.acknowledged.reason, at: f.acknowledged.at } : null,
+    ...(f.staleAck ? { acceptedBeforeNoLongerCounts: f.staleAck.sentence } : {}),
     ...(f.ackIgnored ? { acceptanceIgnored: f.ackIgnored.note } : {}),
     canAcceptRisk: !!f.canAcknowledge,
     oneClickFix: f.fixCooling ? null : f.fix?.label ?? null,
@@ -59,6 +60,20 @@ function findingOut(f, i, full = false) {
 /** Compact result of check-change. */
 export function checkOut(r) {
   if (r.incident) return { issueKey: r.issueKey, kind: 'incident', message: `${r.issueKey} is an incident, not a change. Use replay-incident to see whether Flashback would have flagged the change that caused it.` };
+  // R35: a JSM change request answers for the work behind it, item by item
+  if (r.changeRequest) {
+    const c = r.changeRequest;
+    return {
+      issueKey: r.issueKey,
+      kind: 'change-request',
+      verdict: VERDICT_TEXT[c.verdict] ?? c.verdict,
+      headline: c.empty ? 'No linked work items to check. Link the Jira work this change request ships.' : c.headline,
+      workItems: c.changes.map((x) => ({ key: x.key, summary: x.summary, verdict: VERDICT_TEXT[x.verdict] ?? x.verdict, blockers: x.blockers, toReview: x.toReview })),
+      acceptedRisks: c.risks.map((x) => ({ change: x.key, risk: x.title, acceptedBy: x.byName, plan: x.plan })),
+      note: c.alongside,
+      rules: RULES_NOTE,
+    };
+  }
   if (r.noArea) return { issueKey: r.issueKey, verdict: 'ready', message: 'This change has no area (component), so there is nothing to compare it against. Set a component to get a real check.' };
   return {
     issueKey: r.issueKey,
@@ -106,7 +121,7 @@ export function explainOut(r, ref) {
         ? `A stored acceptance exists but was ignored (${f.ackIgnored.note}). Fix it, or accept the risk again in the Flashback issue panel.`
         : f.canAcknowledge
         ? `Apply the fix${f.fix ? ` ("${f.fix.label}")` : ''} in the Flashback issue panel, or accept the risk with a written reason.`
-        : `Must-fix: it cannot be accepted. ${f.fix ? `Apply the fix ("${f.fix.label}") in the Flashback issue panel.` : 'Resolve the underlying issue (e.g. wait for the incident to close).'}`,
+        : `Blocker: it cannot be accepted. ${f.fix ? `Apply the fix ("${f.fix.label}") in the Flashback issue panel.` : 'Resolve the underlying issue (e.g. wait for the incident to close).'}`,
     rules: RULES_NOTE,
   };
 }

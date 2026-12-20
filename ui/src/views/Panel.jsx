@@ -5,14 +5,18 @@ import BlastMap from '../components/BlastMap.jsx';
 import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
+import MemoryStrip from '../components/MemoryStrip.jsx';
+import ShipState from '../components/ShipState.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import Suspects from '../components/Suspects.jsx';
+import ChangeRequest from '../components/ChangeRequest.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
 import { foldAway, leavesOpenList, reducedMotion, rollIn, sleep, traceTarget, traceVerdict } from '../motion.js';
+import { leadFinding, foldFindings } from '../../../src/engine/panel.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
@@ -24,7 +28,7 @@ const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many
 export function verdictMoved(before, after) {
   if (!before || before === after) return '';
   if (after === 'ready') return ' Nothing left to review: this change is Ready.';
-  if (before === 'blocked' && after === 'care') return ' No must-fix left: you can release now. The review items can be fixed, or accepted with a reason.';
+  if (before === 'blocked' && after === 'care') return ' No blocker left: you can release now. The review items can be fixed, or accepted with a reason.';
   return '';
 }
 
@@ -74,6 +78,7 @@ export default function Panel({ context }) {
   const [busy, setBusy] = useState(null); // finding id or 'release'
   const [notice, setNotice] = useState(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [showAll, setShowAll] = useState(false); // R31: review items past the third card stay folded until asked
   // R20: the map starts folded so the first fold reads verdict → past receipt → must-fix; the choice is remembered
   const [showMap, setShowMapState] = useState(() => {
     try {
@@ -258,6 +263,13 @@ export default function Panel({ context }) {
         setResult(r);
         say({ tone: 'success', text: `✓ Linked ${linked} as the cause of ${r.issue.key}. Its decision record is below${context?.sandbox ? '' : ', and Flashback posts it on this incident as an internal comment'}.` });
       });
+    // R41: grade the signed plan of a decision record on the linked cause
+    const onReviewPlan = ({ changeKey, findingId, result: verdict, note }) =>
+      act(`${changeKey}:${findingId}:${verdict}`, async () => {
+        const { reviewed, ...r } = await call('reviewPlan', { changeKey, findingId, result: verdict, note });
+        setResult(r);
+        say({ tone: 'success', text: `✓ ${reviewed}. Signed on ${changeKey}'s record; the Outcomes tab now shows it, and the next pre-mortem in ${r.lessons?.area ?? 'this area'} can learn from it.` });
+      });
     // R14: one place per change. A change already shown as a suspect or as the linked cause isn't repeated under
     // "Risk accepted before this incident" (that box keeps the other, merely nearby, accepted risks).
     const shownKeys = new Set([...(result.suspects?.list ?? []).map((x) => x.key), ...(result.history ?? []).map((h) => h.key)]);
@@ -267,7 +279,7 @@ export default function Panel({ context }) {
         {notice && <Notice n={notice} />}
         {result.suspects && <Suspects data={result.suspects} busy={busy} onLink={onLink} />}
         {result.history?.length ? (
-          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} />
+          <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} onReviewPlan={onReviewPlan} busy={busy} />
         ) : result.suspects ? null : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
@@ -279,6 +291,8 @@ export default function Panel({ context }) {
       </div>
     );
   }
+  // R35: a JSM change request: the work behind it, beside JSM's own risk assessment
+  if (result.changeRequest) return <div className="pc"><ChangeRequest cr={result.changeRequest} /></div>;
   if (result.noArea) return <>{result.history?.length > 0 && <div className="pc"><IncidentHistory items={result.history} /></div>}<NoArea onSeeded={load} /></>;
 
   const shown = result.findings.filter((f) => matchesFilter(findingStatus(f), filter));
@@ -287,6 +301,8 @@ export default function Panel({ context }) {
   // a placed message: right after its card while the card is still there (errors), else in the card's old slot
   const placedAt = notice?.at && notice.at !== 'release' ? (open.some((f) => f.id === notice.at) ? open.findIndex((f) => f.id === notice.at) + 1 : Math.max(0, Math.min(notice.slot ?? 0, open.length))) : -1;
   const placed = placedAt >= 0 ? <Notice key="placed" n={notice} placed /> : null;
+  // R31: blockers always show; review items past the third card fold (not while a message sits in the list or a filter is on)
+  const fold = showAll || placedAt >= 0 || filter !== 'all' ? { shown: open, folded: [] } : foldFindings(open, 3);
   const accepted = shown.filter((f) => f.acknowledged);
   const focusNode = hoverNode ?? selected;
   const focusIds = focusNode ? findingsForNode(focusNode, result.findings).map((f) => f.id) : [];
@@ -297,6 +313,7 @@ export default function Panel({ context }) {
 
   const selectNode = (id, { tour = false } = {}) => {
     setSelected(id);
+    if (id) setShowAll(true);
     if (!id) return;
     if (tour) {
       // During the tour keep the map in view; the linked findings are highlighted, not scrolled to.
@@ -313,6 +330,7 @@ export default function Panel({ context }) {
   const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
   const lit = hovered ? nodesForFinding(hovered) : null;
   const done = result.issue.statusCategory === 'done';
+  const lead = done ? null : leadFinding(result.findings);
   const s = result.searched;
 
   // Quiet when fine: one green line, nothing else to read.
@@ -337,7 +355,8 @@ export default function Panel({ context }) {
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result)} />
+          <RollText className="head-title" text={done ? shippedCopy(result) : lead ? lead.title : verdictCopy(result)} />
+          {lead && <div className="head-counts small">{verdictCopy(result)}</div>}
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
@@ -350,6 +369,10 @@ export default function Panel({ context }) {
           <button className="link small" onClick={() => setShowMap((v) => !v)}>{showMap ? 'Hide map' : 'Show map'}</button>
         </div>
       </header>
+
+      <MemoryStrip map={result.map} receipt={result.pastReceipt} />
+
+      <ShipState verdict={result.verdict} blockers={result.findings.filter((f) => f.level === 'must' && !f.acknowledged).length} />
 
       <IncidentHistory items={result.history} />
 
@@ -373,7 +396,7 @@ export default function Panel({ context }) {
       <IntegrityBanner integrity={result.integrity} />
 
       <section className="findings">
-        {open.flatMap((f, i) => [i === placedAt ? placed : null, (
+        {fold.shown.flatMap((f, i) => [i === placedAt ? placed : null, (
           <FindingCard
             key={f.id}
             ref={(el) => (cardRefs.current[f.id] = el)}
@@ -391,6 +414,11 @@ export default function Panel({ context }) {
           />
         )])}
         {placedAt === open.length && placed}
+        {fold.folded.length > 0 && (
+          <button className="btn btn-subtle fold-more" onClick={() => setShowAll(true)}>
+            {fold.folded.length} more thing{fold.folded.length > 1 ? 's' : ''} the team knows about {result.map.area.name}
+          </button>
+        )}
         {hidden > 0 && (
           <p className="muted small">
             {n(hidden, 'finding')} hidden by the filter. <button className="link small" onClick={() => setFilter('all')}>Show all</button>
@@ -441,7 +469,7 @@ export default function Panel({ context }) {
                 {busy === 'release' ? 'Releasing…' : 'Mark as released…'}
               </button>
             )}
-            {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the must-fix items first.</span>}
+            {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the blockers first.</span>}
           </>
         )}
         <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>

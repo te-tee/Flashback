@@ -1,0 +1,62 @@
+{
+  "source": "GitLab.com public production tracker (gitlab-com/gl-infra/production)",
+  "snapshot": "2026-12-19",
+  "prereg": {
+    "commit": "122b6e6",
+    "url": "https://github.com/te-tee/Flashback/blob/122b6e6/docs/prereg-2.md"
+  },
+  "result": {
+    "url": "https://github.com/te-tee/Flashback/blob/main/docs/gitlab-result.md"
+  },
+  "q1": {
+    "changeCaused": {
+      "k": 191,
+      "n": 385,
+      "share": 0.4961,
+      "ci95": [
+        0.4464,
+        0.5458
+      ]
+    },
+    "otherCause": {
+      "k": 204,
+      "n": 425,
+      "share": 0.48,
+      "ci95": [
+        0.4329,
+        0.5275
+      ]
+    },
+    "servicesWithReview": {
+      "k": 31,
+      "n": 109,
+      "share": 0.2844,
+      "ci95": [
+        0.2082,
+        0.3753
+      ]
+    },
+    "go": true
+  },
+  "q2": {
+    "ships": 610,
+    "causing": 98,
+    "baseRate": 0.1607,
+    "flashback": {
+      "flagged": 202,
+      "flagRate": 0.3311,
+      "caught": 62,
+      "precision": 0.3069,
+      "lift": 1.91
+    },
+    "baseline": {
+      "flagged": 473,
+      "flagRate": 0.7754,
+      "caught": 97,
+      "precision": 0.2051,
+      "lift": 1.28
+    },
+    "liftOverBaseline": 1.497,
+    "go": false
+  }
+}

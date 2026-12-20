@@ -480,8 +480,8 @@ function AsOf({ t, ship, shipMs, ahead, IssueLink, atEnd, st, playing }) {
         {snap?.findings?.length ? (
           <ul className="fb-findings">
             {snap.findings.slice(0, 3).map((f) => (
-              <li key={f.id} tabIndex={0} aria-label={`${f.level === 'must' ? 'Must fix' : 'Review'}: ${f.title}. Highlights its evidence on the map.`} className={`fb-finding fb-finding-${f.level}`} onMouseEnter={() => setLit(f.evidence.map((e) => e.key))} onMouseLeave={() => setLit(null)} onFocus={() => setLit(f.evidence.map((e) => e.key))} onBlur={() => setLit(null)}>
-                <span className={`fb-level fb-level-${f.level}`}>{f.level === 'must' ? 'Must fix' : 'Review'}</span>
+              <li key={f.id} tabIndex={0} aria-label={`${f.level === 'must' ? 'Blocker' : 'Review'}: ${f.title}. Highlights its evidence on the map.`} className={`fb-finding fb-finding-${f.level}`} onMouseEnter={() => setLit(f.evidence.map((e) => e.key))} onMouseLeave={() => setLit(null)} onFocus={() => setLit(f.evidence.map((e) => e.key))} onBlur={() => setLit(null)}>
+                <span className={`fb-level fb-level-${f.level}`}>{f.level === 'must' ? 'Blocker' : 'Review'}</span>
                 <strong>{f.title}</strong>
                 {f.quotes?.[0] && <QuoteAt quote={f.quotes[0]} lessons={lessons} pagesAt={pagesAt} />}
               </li>

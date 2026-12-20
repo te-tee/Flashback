@@ -27,3 +27,12 @@ test('labels: filters and reset match both the current and the legacy (pre-renam
   assert.deepEqual(DEMO_LABELS, ['flashback-demo', 'precedent-demo']);
   assert.deepEqual(LESSONS_LABELS, ['flashback-lessons', 'precedent-lessons']);
 });
+
+test('scenario: the demo change request ships the open demo changes', async () => {
+  const { CHANGE_REQUEST } = await import('../src/seed/scenario.js');
+  const ids = new Set([...DEMO_CHANGES.map((c) => c.id), BLOCKER.id]);
+  assert.ok(CHANGE_REQUEST.ships.length >= 2);
+  for (const id of CHANGE_REQUEST.ships) assert.ok(ids.has(id), id);
+  const { isChangeRequest } = await import('../src/engine/changeRequest.js');
+  assert.ok(isChangeRequest({ issueType: 'Task', labels: ['change-request'] }), 'the labelled fallback still reads as a change request');
+});

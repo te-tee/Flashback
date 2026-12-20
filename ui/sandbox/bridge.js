@@ -2,7 +2,7 @@
 // in-memory world instead of a Forge resolver; router links move between sandbox pages. No network.
 import { session, go } from './session.js';
 
-const WRITES = new Set(['fixFinding', 'markBuiltIn', 'acknowledgeFinding', 'markReleased', 'saveLessons', 'linkCause', 'simulateIncident']);
+const WRITES = new Set(['fixFinding', 'markBuiltIn', 'acknowledgeFinding', 'markReleased', 'saveLessons', 'linkCause', 'simulateIncident', 'reviewPlan']);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function invoke(name, payload = {}) {
@@ -25,6 +25,8 @@ export const view = {
   theme: { enable: async () => {} },
   getContext: async () => ({ extension: { type: 'jira:issuePanel', issue: { key: session.issueKey } } }),
   refresh: async () => session.changed(),
+  // R50 the dashboard gadget's Save: the sandbox dashboard listens for it (Jira stores the configuration instead)
+  submit: async (config) => { window.dispatchEvent(new CustomEvent('sb-gadget-submit', { detail: config })); return true; },
 };
 export const router = { navigate: (p) => go(p), open: (p) => go(p) };
 export const events = { on: async () => ({ unsubscribe() {} }) };

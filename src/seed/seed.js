@@ -6,11 +6,12 @@ import { textToAdf } from '../data/adf.js';
 import { areaLabel, gatherContext } from '../data/gather.js';
 import { asOf } from '../engine/context.js';
 import { checkChange } from '../engine/checkChange.js';
+import { basisOf } from '../engine/basis.js';
 import { getSeed, setSeed, setConfig, getConfig, clearIssueData, clearReplayCache, addAck, appendLedger } from '../store.js';
 import { pickDoneTransition } from './transitions.js';
 import { indexQuery, indexDecision } from './indexWait.js';
 import { markSeeded } from '../receipt.js';
-import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
+import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, CHANGE_REQUEST, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
 
 // "Load demo scenario" — runs as a sequence of small steps invoked one by one from the UI, so each stays
@@ -25,6 +26,7 @@ export const STEPS = [
   { id: 'changes', label: 'Creating change history' },
   { id: 'incidents', label: 'Recording past incidents' },
   { id: 'incident-links', label: 'Linking incidents to the changes that caused them' },
+  { id: 'change-request', label: 'Opening a change request for Friday\'s release' },
   { id: 'confluence', label: 'Writing runbooks and postmortems' },
   { id: 'index', label: 'Waiting for Confluence search to see the pages' },
   { id: 'accepted-risks', label: 'Recording risks accepted before release' },
@@ -349,6 +351,39 @@ const steps = {
     });
   },
 
+  // R35: a JSM change request linked to the open changes, so the panel can show them beside JSM's own risk score.
+  // Best effort: a site whose incidents project has no change type gets a labelled request, and a refusal never stops
+  // the seed (the rest of the demo doesn't depend on it).
+  async 'change-request'(state) {
+    if (state.changeRequestKey || state.changeRequestSkipped) return;
+    try {
+      const types = await issueTypes(state.incidentsKey);
+      const change = types.find((t) => !t.subtask && /^(change|normal change|change request)$/i.test(t.name));
+      const fallback = types.find((t) => !t.subtask && t.id !== state.incidentTypeId && !/incident/i.test(t.name));
+      const type = change ?? fallback;
+      if (!type) { state.changeRequestSkipped = 'no issue type'; return; }
+      const created = await jira.post(route`/rest/api/3/issue`, {
+        fields: {
+          project: { key: state.incidentsKey },
+          issuetype: { id: type.id },
+          summary: CHANGE_REQUEST.summary,
+          labels: ['change-request', DEMO_LABEL],
+          description: textToAdf(`${CHANGE_REQUEST.description}\n\n${SYNTH_NOTE}`),
+        },
+      });
+      state.changeRequestKey = created.key;
+      for (const id of CHANGE_REQUEST.ships) {
+        if (!state.keys[id]) continue;
+        await jira
+          .post(route`/rest/api/3/issueLink`, { type: { name: 'Relates' }, inwardIssue: { key: created.key }, outwardIssue: { key: state.keys[id] } })
+          .catch((e) => console.warn('change request link failed', id, e.message));
+      }
+    } catch (e) {
+      console.warn('Could not create the demo change request', e.message);
+      state.changeRequestSkipped = e.message;
+    }
+  },
+
   async confluence(state) {
     await once(state, 'space', async () => {
       // Reset: reuse the previous demo space instead of creating TIXOPS123, TIXOPS456… on every run.
@@ -435,12 +470,12 @@ const steps = {
     await eachOnce(state, 'acks', ACCEPTED_RISKS, async (a) => {
       const key = state.keys[a.change];
       const c = shipped.get(a.change);
-      if (!key || !c) return console.warn('accepted risk: unknown change', a.change);
-      const at = daysAgoIso(c.releasedDaysAgo + a.daysBeforeRelease);
+      if (!key || (!c && a.openDaysAgo == null)) return console.warn('accepted risk: unknown change', a.change);
+      const at = a.openDaysAgo != null ? daysAgoIso(a.openDaysAgo) : daysAgoIso(c.releasedDaysAgo + a.daysBeforeRelease);
       const { findings } = checkChange(asOf(await gatherContext(key), at));
       const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
       if (!f) return console.warn('accepted risk: nothing to accept on', key);
-      await addAck(key, f.id, { by: state.me.accountId, byName: state.me.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data' });
+      await addAck(key, f.id, { by: state.me.accountId, byName: state.me.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(a.basis ? { basis: basisOf(f) } : {}) });
     });
   },
 

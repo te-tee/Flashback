@@ -1,0 +1,14 @@
+# Copy to .github/workflows/flashback.yml. Add FLASHBACK_URL and FLASHBACK_TOKEN as repository secrets.
+name: Flashback lesson check
+on: pull_request
+jobs:
+  flashback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: curl -sSfo flashback-check.sh https://raw.githubusercontent.com/te-tee/Flashback/main/ci/flashback-check.sh && sh flashback-check.sh
+        env:
+          FLASHBACK_URL: ${{ secrets.FLASHBACK_URL }}
+          FLASHBACK_TOKEN: ${{ secrets.FLASHBACK_TOKEN }}
