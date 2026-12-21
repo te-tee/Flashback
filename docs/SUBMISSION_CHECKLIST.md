@@ -1,89 +1,68 @@
 # Submission checklist
 
-Entries close **Tuesday 22 December 2026 at 12:00 PT (21:00 Berlin)**. Each step needs your own accounts, so it's
-yours to do. Leave the most time for the video.
+Entries close **Tuesday 22 December 2026 at 12:00 PT (21:00 Berlin)**. Ticked steps are done. The open ones need
+your own accounts, so they're yours. Leave the most time for the video.
 
-## 1. Merge the pull request
+## Done
 
-Merge **#29** into `main` with **Create a merge commit** (it keeps the pre-registration commit `122b6e6` reachable, which
-the GitLab result links to). The push to `main` publishes the sandbox to https://te-tee.github.io/Flashback/ (Settings →
-Pages → Source: GitHub Actions, already set up). Open it once and walk the tour. After that, the `sandbox-preview`
-branch (a preview I used to check every screen before the merge) can be deleted.
+- [x] **Merged to `main`** with merge commits (the pre-registration commit `122b6e6`, which the GitLab result links to,
+  stays reachable). The push to `main` publishes the sandbox to https://te-tee.github.io/Flashback/. No branch was
+  deleted.
+- [x] **Deployed and installed.** Production 3.0.0 and development 5.0.0, each on Jira and Confluence, with
+  `FLASHBACK_LEDGER_KEY` set, so decision records are signed.
+- [x] **Runs on Atlassian.** `forge eligibility` passes for both environments. The CI gate is a static web trigger,
+  which keeps it eligible ([docs/CI.md](CI.md)).
+- [x] **Checked on the site.** The hero change is Blocked by the seat-hold lesson, and **Check this install** passes
+  every required check.
+- [x] **CI gate on Bitbucket.** Workspace `flashback-demo`, private repository `flashback-ci-demo`, Pipelines on, the
+  five variables set. Pull request #1 from `TIX-251-shorten-seat-hold` fails with the lesson on line 4 of
+  `config/booking.yml` ([screenshot](media/screens/16-bitbucket-pr-live.jpg)).
 
-## 2. Deploy and install
+## 1. Walk the site once (20 minutes)
 
-From the repository folder, on `main`:
+Admin page → **Reset demo**, then **Run the check**. Take a screenshot of the result for the Devpost gallery (the
+sandbox doesn't have this card, because it checks a real site). Then walk "Test it as a judge" in the README. Check
+these first, because only a real site shows them:
 
-```bash
-npm install && npm --prefix ui install && npm test && npm run build
-forge deploy -e development            # or -e production for the shared link
-forge install -e development --upgrade # Jira, then the same for Confluence
-forge variables set --encrypt FLASHBACK_LEDGER_KEY <32+ random characters>
-forge deploy -e development            # variables take effect on the next deploy
-```
-
-This version adds a web trigger (the CI gate). Read the scopes the install shows before you confirm; they are the ones in
-`manifest.yml`, explained in `docs/SECURITY.md`.
-
-## 3. Check Runs on Atlassian
-
-```bash
-forge eligibility -e development
-```
-
-If it passes, the video and Devpost can say "Runs on Atlassian". If not, send me what it printed.
-
-## 4. Try it on the site
-
-Admin page → **Reset demo** (or Load demo scenario), then press **Run the check** at the top of the same page. Every
-required check should pass; if one doesn't, its line says what to fix, and I'd like to see it. Take a screenshot of the
-result for the Devpost gallery; the sandbox doesn't have this card, because it checks a real site. Then walk "Test it as a
-judge" in the README. Check these first,
-because only a real site shows them: the panel on TIX-61, the lozenge in the side panel, Release Radar's Outcomes and
-Timeline, linking INC-20 to TIX-47 (the receipt comment), the admin page's **Signed decision records: on**, the CI gate
-token, and the Rovo agent. Then the three newest parts:
-
-- **Sign-off** tab on Release Radar: Hold while TIX-61 is blocked, and **Publish to Confluence** creates a page in the
-  demo space under your name.
-- The change request "Friday stadium on-sale" in INC (the seeder creates it with JSM's Change type, or as a labelled
-  request if the project has none): the panel lists the four linked TIX changes.
-- After you accept a risk on TIX-61 and release it, create a booking incident: the panel suggests TIX-61, and once you
-  link it, **Did this plan work?** appears on the decision.
+- The panel on the hero change and the lozenge in the side panel.
+- Release Radar: **Outcomes**, **Timeline**, and **Sign-off** (Hold while the hero is blocked; **Publish to
+  Confluence** creates a page in the demo space under your name).
+- The change request "Friday stadium on-sale" in INC: the panel lists the four linked TIX changes.
+- Link "Tickets showed the wrong start time for Tokyo shows" as caused by "Show event start times in the venue time
+  zone": the receipt comment appears.
+- After you accept a risk on the hero and release it, create a booking incident: the panel suggests the hero, and once
+  you link it, **Did this plan work?** appears on the decision.
 - **Dashboard gadget:** Dashboards → create one → Add gadget → **Flashback release sign-off** → Configure → TIX. It
   should say Hold, like the Sign-off tab.
-- **Decisions that lapse:** accept "booking broke … days ago" on TIX-61, then write INC-21's lessons in its panel. Back
-  on TIX-61, the new lessons card says "Accepted before, no longer counts".
+- The Rovo agent: "Can TIX-… ship?" with the hero's key.
+
+**After a reset the hero has a new key.** Rename the Bitbucket branch to match it and open a new pull request (the
+commands are in `docs/DEMO_SCRIPT.md`, "Before you record").
+
+Optional, for the "where the code stands" row: connect the Bitbucket workspace to the Jira site (Jira → Apps →
+Bitbucket). The pull request then shows on the hero's panel.
 
 Tell me anything that looks wrong, with a screenshot if you can.
 
-## 5. CI gate on Bitbucket (for the video)
-
-Create a small Bitbucket repository with `config/booking.yml` (`seat_hold_minutes: 10`), add `FLASHBACK_URL` and
-`FLASHBACK_TOKEN` as secured variables and the step from `docs/CI.md`. Push a branch `TIX-61-shorten-seat-hold` that sets
-`seat_hold_minutes: 3` and open a pull request. The pipeline should fail with the lesson on line 3.
-
-Then connect that repository to the Jira site (Jira → Apps → Bitbucket, or Toolchain) so the pull request shows on
-TIX-61. Flashback's panel should then show **Where the code stands** with that pull request. If the repository has a
-deployment step with `deployment: production`, the row moves to In production, and on a blocked change it turns red.
-That row needs the app's new Teamwork Graph scopes, so run `forge install --upgrade` after the deploy and accept them.
-
-## 6. Share the installation link
+## 2. Share the installation link
 
 Developer console → Flashback → **Distribution** → start sharing. The form asks about privacy and security; the answers
 are yours to give. What's true of the code is in `docs/SECURITY.md`: no egress, data in Jira properties and Forge
-storage, the CI gate inbound only with a hashed token. Copy the installation link into the README and DEVPOST.md.
+storage, the CI gate inbound only with a hashed token. Paste the link into the README and `docs/DEVPOST.md` (or send it
+to me and I will).
 
-## 7. Record the video
+## 3. Record the video
 
-Follow `docs/DEMO_SCRIPT.md`. Under 5 minutes, YouTube, **public**, captions corrected. Put the link in the README.
+Follow `docs/DEMO_SCRIPT.md`. Under 5 minutes, YouTube, **public**, captions corrected. Put the link in the README and
+`docs/DEVPOST.md`.
 
-## 8. Optional: Marketplace bonus
+## 4. Optional: Marketplace bonus
 
 Submitting a listing for review qualifies for "Best Marketplace published app" with the review ticket link. It needs a
 partner account, a listing, a privacy policy and support contact, and accepting the Marketplace partner terms, which are
 yours to read and accept.
 
-## 9. Submit on Devpost
+## 5. Submit on Devpost
 
 Copy from `docs/DEVPOST.md`, fill in the video and installation links, choose **Apps for Software Teams**, tick **Best
 Agents** and **Best app with Atlassian MCP**, and add the GitHub link. Read the rules and terms on the form before you

@@ -11,7 +11,7 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
 - **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 01 Fault lines
   (GitLab.com in 3D), 02 panel Blocked with the memory strip, 14 still blocked but already in production, 03 pull request with the lesson on the line, 08 the
   decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 15 the dashboard gadget, 04 JSM change request,
-  11 Accuracy (GitLab.com, a service selected), Check this install on your site (take it after installing), 13 the
+  11 Accuracy (GitLab.com, a service selected), 16 a real Bitbucket pull request failed on line 4, Check this install on your site (take it after installing), 13 the
   sandbox's accessibility check, 10 Rovo, 12 dark mode.
 - **Video:** TO FILL (public YouTube link, under 5 minutes)
 - **Installation link:** TO FILL (developer console → Distribution)
@@ -45,7 +45,7 @@ says this could break, and who accepted that risk?*
   lesson quoted and a one-click fix.
 - **The same lesson in the pull request.** A CI gate for Bitbucket Pipelines and GitHub Actions fails the build when
   the diff breaks a lesson, with a Code Insights report and an annotation on the exact line. History alone never fails a
-  build.
+  build. Seen working on a real Bitbucket pull request against the production install.
 - **Accepting a risk is a decision with a name and a plan.** Review items can be accepted with a reason and a
   pre-mortem plan. Each becomes a signed decision record, chained so an edit outside the app is detected. Blockers
   can't be signed away, and records are counted per change, never ranked per person. An acceptance covers what the
@@ -142,7 +142,7 @@ here is explain a deterministic verdict and draft lessons for a person to approv
 
 ## What's next
 
-- Read pull requests and deployments through the Teamwork Graph, so the guard checks the PR itself.
+- Show the last pipeline result for the linked pull request on the issue panel, from the saved CI result.
 - Areas from Compass components and CODEOWNERS, not only Jira components.
 - Checks that calibrate themselves from their own outcomes on each site.
 - Export the signed ledger as change-management evidence for SOC 2 and ISO 27001 reviews.
@@ -155,17 +155,23 @@ Forge, Forge LLMs, Claude, Jira, Jira Service Management, Confluence, Rovo, MCP,
 
 1. Install with the installation link on a site with Jira, Jira Service Management, Confluence and Rovo (a Forge demo
    site has all four). Install on both Jira and Confluence.
-2. Jira settings → Apps → Flashback → **Load demo scenario** (about two minutes). It creates Stagedoor, a fictional
-   ticketing company: projects TIX and INC and a Confluence space, all labelled `flashback-demo`. Then press **Run the
-   check** on the same page: every required check should pass.
-3. Open **TIX-61**: Blocked, quoting the INC-19 lesson. Press **Set seat_hold_minutes to 5** and **Add Robin Ito
-   (demo) as reviewer**: Ship with care. Accept the INC-17 review item with a plan, then **Mark as released…**.
-4. **Release Radar** (project sidebar): Outcomes (TIX-47's accepted risk bit back), Sign-off (Hold while TIX-61 is
-   blocked; Publish to Confluence), Timeline (press Play), Accuracy (switch to GitLab.com and Apache Flink).
-   The change request "Friday stadium on-sale" in INC shows the same verdicts on a JSM change request.
-5. **INC-21**: Write the lessons, try an example with a guard, read the dry run, save.
-6. Rovo chat → **Flashback**: "Can TIX-61 ship?"
-7. Optional: admin page → CI gate → create a token, then follow docs/CI.md on any Bitbucket repository.
+2. Jira settings → Apps → Flashback → **Load demo scenario** (a minute or two). It creates Stagedoor, a fictional
+   ticketing company: projects TIX and INC and a Confluence space, all labelled `flashback-demo`. When it finishes, the
+   page names the hero change (**Start with TIX-…**). Then press **Run the check** on the same page: every required
+   check should pass. Keys depend on how often the demo was loaded, so the steps below name issues by summary, with the
+   sandbox's key in brackets.
+3. Open the hero change, "Shorten seat hold from 10 to 3 minutes…" (TIX-61): Blocked, quoting the lesson from "Same
+   seat sold to two fans" (INC-19). Press **Set seat_hold_minutes to 5** and **Add Robin Ito (demo) as reviewer**: Ship
+   with care. Accept the "Seat map showed sold seats as free" (INC-17) review item with a plan, then **Mark as
+   released…**.
+4. **Release Radar** (project sidebar): Outcomes, Sign-off (Hold while the hero is blocked; Publish to Confluence),
+   Timeline (press Play), Accuracy (switch to GitLab.com and Apache Flink). The change request "Friday stadium on-sale"
+   in INC shows the same verdicts on a JSM change request.
+5. Open "Order confirmation emails delayed 40 minutes during on-sale" (INC-21): Write the lessons, try an example with
+   a guard, read the dry run, save.
+6. Rovo chat → **Flashback**: "Can TIX-… ship?" with the hero's key.
+7. Optional: admin page → CI gate → create a token, then follow docs/CI.md on any Bitbucket repository, with a branch
+   named after the hero (`TIX-…-shorten-seat-hold`) that sets `seat_hold_minutes: 3`.
 
 No site? https://te-tee.github.io/Flashback/ runs the same story with a 3-minute guided tour, including Fault lines,
 the bite, the plan review, the sign-off, the pull request, Rovo and Claude Code views, and an accessibility check of

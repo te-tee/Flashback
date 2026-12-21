@@ -27,13 +27,17 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 [Forge demo site](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/) has all of them).
 
 1. **Install** from the installation link in the README (Jira, then Confluence).
-2. **Load the demo:** Jira settings → Apps → Flashback → **Load demo scenario** (about a minute).
-3. **Check it:** **Check this install** at the top of the same page: **Run the check**. Expect every required check to pass; AI drafting and
-   the CI gate are optional and say how to turn them on.
-4. **Try it:** the seven steps in [Test it as a judge](README.md#test-it-as-a-judge), starting on TIX-61.
-5. **Rovo:** Ask Rovo → **Flashback** → "Can TIX-61 ship?" **MCP:** the same ten actions as tools for your coding agent.
+2. **Load the demo:** Jira settings → Apps → Flashback → **Load demo scenario** (a minute or two). When it's done, the
+   page says **Demo loaded. Start with TIX-…**: that is the hero change, the sandbox's TIX-61. Keys on a site depend on
+   how often the demo was loaded, so the steps below name issues by what they are.
+3. **Check it:** **Check this install** at the top of the same page: **Run the check**. Expect every required check to
+   pass; AI drafting and the CI gate are optional and say how to turn them on.
+4. **Try it:** the seven steps in [Test it as a judge](README.md#test-it-as-a-judge), starting on the hero change.
+5. **Rovo:** Ask Rovo → **Flashback** → "Can TIX-… ship?" with the hero's key. **MCP:** the same ten actions as tools
+   for your coding agent.
 6. **Pipeline:** admin page → CI gate token, then the step in [docs/CI.md](docs/CI.md) on Bitbucket Pipelines or
-   GitHub Actions.
+   GitHub Actions. A real run, failing on the exact line:
+   [a real Bitbucket pull request](docs/media/screens/16-bitbucket-pr-live.jpg).
 
 ## The five criteria, and where each shows
 
