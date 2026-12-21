@@ -4,12 +4,18 @@ Flashback's CI gate fails a Bitbucket Pipelines or GitHub Actions build when the
 wrote after an incident, and puts that lesson on the exact line of the pull request.
 
 ```
-Flashback TIX-61: FAIL (fails only on a broken lesson)
+Flashback TIX-251: FAIL (fails only on a broken lesson)
 Verdict on the issue: Blocked. 2 blockers before this can ship, 3 to review.
-  BROKEN LESSON from INC-19: seat_hold_minutes: 3 (needs seat_hold_minutes ≥ 5) at config/booking.yml:3
-    The lesson: "Any change to seat-hold timing must re-check the hold is still unpaid before the seat goes back on sale (lock by order id)."
+  BROKEN LESSON from INC-82: seat_hold_minutes: 3 (needs seat_hold_minutes ≥ 5) at config/booking.yml:4
   Blocker on the issue (not from this diff): booking owner isn't on this change
+  To review: INC-80 already taught us something about booking
+  To review: booking broke 12 days ago
+  To review: Runbook "booking" is out of date
 ```
+
+That is a real run on a Bitbucket pull request ([screenshot](media/screens/16-bitbucket-pr-live.jpg))
+in a demo repository, against the Flashback production install. On the pull request's **Files changed** tab the same
+lesson sits under line 4: *High: Breaks the lesson from INC-82: needs seat_hold_minutes ≥ 5*.
 
 ## What fails a build, and what doesn't
 
@@ -29,12 +35,15 @@ with an optional unit (`5m`, `30s`). Comments are ignored. A key needs an unders
 
 1. **Turn it on.** Jira settings → Apps → Flashback → **CI gate** → *Turn on and create token*. Optionally limit it to
    some projects. Copy the URL and the token: the token is shown once, and only its SHA-256 is kept.
-2. **Store both as secured variables** in the repository: `FLASHBACK_URL` and `FLASHBACK_TOKEN`. That is enough to
-   pass or fail the build.
+2. **Add the two required variables** to the repository (Bitbucket: Repository settings → Pipelines → Repository
+   variables; GitHub: Settings → Secrets and variables → Actions): `FLASHBACK_URL` and `FLASHBACK_TOKEN`, the token
+   secured. That is enough to pass or fail the build.
 3. **For the full report** (which lesson, on which line, Code Insights on the pull request) also add `FLASHBACK_SITE`
-   (`https://your-site.atlassian.net`), `FLASHBACK_JIRA_EMAIL` and `FLASHBACK_JIRA_TOKEN` (a
+   (`https://your-site.atlassian.net`), `FLASHBACK_JIRA_EMAIL` and `FLASHBACK_JIRA_TOKEN`, secured (a classic
    [Jira API token](https://id.atlassian.com/manage-profile/security/api-tokens) of an account that can see the issues).
    Without them the log says PASS or FAIL and points to the issue, where the panel shows why.
+
+   "Secured" only hides a value in the logs; the script reads secured and plain variables the same way.
 4. **Add the step.**
 
 Bitbucket Pipelines (`bitbucket-pipelines.yml`):
@@ -51,6 +60,9 @@ pipelines:
             - sh flashback-check.sh
 ```
 
+Bitbucket asks for two-step verification on your account before it turns Pipelines on (Repository settings →
+Pipelines → Settings). If the switch stays grey after you turn it on, log out of Bitbucket and back in.
+
 On Bitbucket the script also posts a **Code Insights report** ("Flashback: Failed") and one **annotation per broken
 lesson** on its line, through the pipeline's own authentication proxy. No Bitbucket token is needed (the Jira token from
 step 3 is, to read the report).
@@ -58,7 +70,7 @@ step 3 is, to read the report).
 GitHub Actions: copy [`ci/github/flashback.yml`](../ci/github/flashback.yml) to `.github/workflows/`. Broken lessons show
 as inline errors on the diff and a table in the job summary.
 
-The issue key comes from the branch name (`TIX-61-shorten-seat-hold`). Branches without one are skipped.
+The issue key comes from the branch name (`TIX-251-shorten-seat-hold`). Branches without one are skipped.
 
 ## Options
 

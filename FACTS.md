@@ -29,8 +29,12 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 | Part | Seen working | Only tested |
 |---|---|---|
 | Sandbox: every screen, the judge's story, accessibility | Yes, in a real browser (36 screen checks, no issues) | |
-| Panel, Release Radar, sign-off, change request, Rovo actions on a live site | Earlier builds, on the developer site | The latest build until it is installed again |
+| Panel verdict on a live site | Production build 3.0.0 (December 2026): the hero change Blocked by the seat-hold lesson, as in the sandbox | |
+| Release Radar, sign-off, change request, Rovo actions on a live site | Earlier builds, on the developer site | The latest build: engine, resolver and sandbox tests |
+| CI gate on Bitbucket Pipelines | Yes: a real pull request against the production install failed with the lesson on line 4 ([screenshot](docs/media/screens/16-bitbucket-pr-live.jpg)) | |
+| CI gate on GitHub Actions | | Script and output-format tests (`test/ci.test.js`), offline run against `scripts/ci-mock-server.mjs` |
+| Check this install | On the live site: every required check passed; the two optional ones (AI drafting, CI gate) said how to turn them on | |
 | Accepted risks that lapse when the evidence grows | In the sandbox | Live: engine and sandbox tests |
-| Pull requests and deployments from the Teamwork Graph | | Engine, parser and sandbox tests. Needs a site with a connected Bitbucket or GitHub and deployments |
-| Dashboard gadget | In the sandbox | Live: needs an install |
-| Check this install, publish sign-off to Confluence | | Unit tests with mocks |
+| Pull requests and deployments from the Teamwork Graph | | Engine, parser and sandbox tests. Needs a Bitbucket or GitHub repository connected to the Jira site, with deployments |
+| Dashboard gadget | In the sandbox | Live: not yet checked on the latest build |
+| Publish sign-off to Confluence | | Unit tests with mocks |

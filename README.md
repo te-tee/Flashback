@@ -26,7 +26,7 @@ accessibility.
 ![The Flashback loop](docs/media/story.gif)
 
 <details>
-<summary><strong>Screens</strong> (all from the sandbox, light and dark)</summary>
+<summary><strong>Screens</strong> (from the sandbox, light and dark, and one live Bitbucket run)</summary>
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ accessibility.
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
 | ![Already in production](docs/media/screens/14-already-in-production.png) Still blocked, already in production: the panel says so | ![Dashboard gadget](docs/media/screens/15-dashboard-gadget.png) The release sign-off as a dashboard gadget, with the fewest steps to Go |
-| ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | |
+| ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | ![Bitbucket](docs/media/screens/16-bitbucket-pr-live.jpg) Live: a real Bitbucket pull request, failed by the lesson on line 4 |
 
 </details>
 
@@ -261,21 +261,30 @@ Key decisions:
 ## Test it as a judge
 
 With the app installed and the demo loaded (Jira settings → Apps → Flashback → Load demo scenario), press **Run the
-check** on the same page first: every required check should pass.
+check** on the same page first: every required check should pass. Issue keys on a site depend on how often the demo was
+loaded, so the steps name each issue by its summary, with its sandbox key in brackets. The admin page names the hero
+change when loading finishes (**Demo loaded. Start with TIX-…**).
 
-1. Open **TIX-61** _"Shorten seat hold from 10 to 3 minutes…"_: **Blocked**, with the INC-19 lesson quoted. Press **Set
-   seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**: Ship with care.
-2. On _"INC-17 already taught us something about booking"_ press **Accept risk…**, write a plan and sign. Then **Mark as released…**.
-3. **Release Radar → Outcomes**: every decision record with its stamp. TIX-47's accepted risk **bit back** four days after release.
-   **Sign-off** holds the release while TIX-61 is blocked; **Publish to Confluence** writes the page for the change board.
-   Open the change request _"Friday stadium on-sale: booking and ticket release"_ in the incidents project (CHG-12 in the
-   sandbox) to see the same verdicts on a JSM change request.
+1. Open the hero change _"Shorten seat hold from 10 to 3 minutes…"_ (TIX-61): **Blocked**, quoting the lesson from
+   _"Same seat sold to two fans"_ (INC-19). Press **Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as
+   reviewer**: Ship with care.
+2. On the card for _"Seat map showed sold seats as free"_ (INC-17, "already taught us something about booking") press
+   **Accept risk…**, write a plan and sign. Then **Mark as released…**.
+3. **Release Radar → Outcomes**: every decision record with its stamp. **Sign-off** holds the release while the hero is
+   blocked; **Publish to Confluence** writes the page for the change board. Open the change request _"Friday stadium
+   on-sale: booking and ticket release"_ in the incidents project (CHG-12) to see the same verdicts on a JSM change
+   request. Link _"Tickets showed the wrong start time for Tokyo shows"_ (INC-20) as caused by _"Show event start times
+   in the venue time zone"_ (TIX-47): Flashback posts a receipt comment, and the risk accepted on TIX-47 **bit back**.
 4. **Release Radar → Timeline**: press **Play**. Blue arcs are warnings that came before incidents. **Accuracy**: switch
    between demo, GitLab.com and Apache Flink.
-5. Open **INC-21**: **Write the lessons**, try an example with a guard, read the dry run, save. TIX-61 now quotes it.
-6. Rovo chat → **Flashback**: "Can TIX-61 ship?", then "Who accepted risks in booking, and how did they turn out?"
+5. Open _"Order confirmation emails delayed 40 minutes during on-sale"_ (INC-21): **Write the lessons**, try an example
+   with a guard, read the dry run, save. The hero change now quotes it.
+6. Rovo chat → **Flashback**: "Can TIX-… ship?" with the hero's key, then "Who accepted risks in booking, and how did
+   they turn out?"
 7. Admin page → **CI gate**: create a token, add the step from [docs/CI.md](docs/CI.md) to a Bitbucket repository, and
-   open a pull request from a branch named `TIX-61-…` that sets `seat_hold_minutes: 3`.
+   open a pull request from a branch named after the hero (`TIX-…-shorten-seat-hold`) that sets
+   `seat_hold_minutes: 3`. It fails with the lesson on that line, as in
+   [this real run](docs/media/screens/16-bitbucket-pr-live.jpg).
 
 No site? The [sandbox](https://te-tee.github.io/Flashback/) runs the same steps, including the pull request, Rovo and
 Claude Code views. Its tour also fast-forwards to Friday's on-sale: the accepted load-test risk bites, the incident

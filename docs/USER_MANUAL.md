@@ -298,7 +298,7 @@ Without the ledger key Flashback still works, but signing is off and the ledger 
 
 ### 3.2 Load the demo
 1. Go to **Jira settings → Apps → Flashback**.
-2. Click **Load demo scenario** and wait for the steps to finish (about a minute).
+2. Click **Load demo scenario** and wait for the steps to finish (a minute or two).
 3. You land on the hero change. Everything created is labelled `flashback-demo` and marked as synthetic data.
 4. The Flashback panel is already open on the demo changes and incidents. On any other issue, Jira shows an app's
    panel only after someone clicks the **Flashback** icon under the issue title once (a Forge rule for all apps).
@@ -454,13 +454,14 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
    numbers recompute instantly. Example: 30 days with the rollback check off gives 2/5 and 2/7.
 
 ### 4.9 Fail a pull request that breaks a lesson (Bitbucket or GitHub, admins)
-1. **Jira settings → Apps → Flashback → CI gate → Turn on.** Optionally limit it to some projects.
+1. **Jira settings → Apps → Flashback → CI gate → Turn on and create token.** Optionally limit it to some projects.
 2. Copy the web trigger URL and the token. The token is shown once; Flashback keeps only its SHA-256 hash.
-3. In the repository, add them as secured variables `FLASHBACK_URL` and `FLASHBACK_TOKEN`. For the full report on the
-   pull request (which lesson, on which line), also add `FLASHBACK_SITE`, `FLASHBACK_JIRA_EMAIL` and
-   `FLASHBACK_JIRA_TOKEN` (a Jira API token). See [CI.md](CI.md).
+3. In the repository, add them as variables `FLASHBACK_URL` and `FLASHBACK_TOKEN` (the token secured). For the full
+   report on the pull request (which lesson, on which line), also add `FLASHBACK_SITE`, `FLASHBACK_JIRA_EMAIL` and
+   `FLASHBACK_JIRA_TOKEN` (a classic Jira API token), secured. Bitbucket needs two-step verification on your account
+   before it turns Pipelines on. See [CI.md](CI.md).
 4. Copy `ci/flashback-check.sh` into the repository and add the step from `ci/bitbucket-pipelines.example.yml` or
-   `ci/github/flashback.yml`. Name the Jira issue in the branch or PR title, for example `TIX-61-shorter-holds`.
+   `ci/github/flashback.yml`. Start the branch name with the Jira issue key, for example `TIX-251-shorten-seat-hold`, or set `FLASHBACK_ISSUE`.
 5. On every pull request the step sends the diff and the issue key. If an added line breaks a lesson's guard, the
    build fails and the lesson appears on that exact line: as a Code Insights report and annotation in Bitbucket, or as
    an annotation and step summary in GitHub.
