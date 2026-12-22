@@ -356,11 +356,14 @@ The map shows **what was searched**, not just the conclusion.
 | Centre | The change and its area |
 | 1 · What broke | Incidents in the area ▲ |
 | 2 · What we learned | Postmortems (hanging off their incident) and runbooks ▯ |
-| 3 · Who | The owner ●, related changes ■, and a seal for each accepted risk |
+| 3 · Who and what else | The owner ●, related changes ◆, and a seal for each accepted risk |
 
 Colours: **red** = must fix · **amber** = review · **purple** = accepted · **grey** = checked and fine.
 
-1. Press **▶ Play** for a guided tour: the camera visits each flagged node and explains it.
+Open it with the **Timeline | Map** switch under the verdict. **Timeline** shows the area's past from left to right,
+oldest first, with a key under it; **Map** ripples out from your change, one ring at a time.
+
+1. Press **▶ Walk me through** for a guided tour: the camera visits each flagged node and explains it.
 2. Click a node (or Tab to the map, then use the arrow keys and Enter) to see its details and jump to its finding.
 3. Hover a finding card to light up its evidence on the map.
 4. Use the filter chips **Blocker / Review / Accepted** to focus.

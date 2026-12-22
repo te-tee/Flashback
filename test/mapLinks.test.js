@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CENTER, nodesForFinding, findingsForNode, nodeStatus, matchesFilter, filterCounts, findingStatus } from '../ui/src/mapLinks.js';
+import { CENTER, nodesForFinding, findingsForNode, nodeStatus, matchesFilter, filterCounts, findingStatus, layoutLabels, layoutRingLabels } from '../ui/src/mapLinks.js';
 
 const fire = { id: 'f1', level: 'must', evidence: [{ type: 'incident', key: 'OPS-1' }] };
 const lesson = { id: 'f2', level: 'should', evidence: [{ type: 'incident', key: 'OPS-1' }, { type: 'page', key: '123' }] };
@@ -68,4 +68,16 @@ test('map labels: an incident and its postmortem side by side do not overlap; th
   assert.deepEqual(at.get('INC-17'), { x: 0, y: 24, anchor: 'middle' });
   assert.notDeepEqual(at.get('p1'), { x: 0, y: 24, anchor: 'middle' });
   assert.deepEqual(at.get('far'), { x: 0, y: 24, anchor: 'middle' }, 'a label with room stays under its node');
+});
+
+test('ring names sit on their own ring, clear of nodes, labels and each other; a full ring goes without', () => {
+  const center = { x: 320, y: 176, rx: 60, ry: 35 };
+  const rings = [{ id: 'broke', text: 'What broke', rx: 141, ry: 82 }, { id: 'learned', text: 'What we learned', rx: 213, ry: 124 }];
+  const nodes = [{ id: 'c', kind: 'center', x: 320, y: 176 }, ...[0, 1, 2].map((i) => ({ id: `INC-${i}`, kind: 'incident', label: `INC-${i}`, x: 320 + Math.cos(i * 2) * 141, y: 176 + Math.sin(i * 2) * 82, angle: i * 2 }))];
+  const out = layoutRingLabels(nodes, layoutLabels(nodes), { rings, center, width: 640 });
+  assert.deepEqual(out.map((l) => l.id), ['broke', 'learned']);
+  for (const l of out) assert.ok(nodes.slice(1).every((n) => Math.hypot(n.x - l.x, n.y - l.y) > 20), `${l.id} covers a node`);
+  assert.ok(Math.hypot(out[0].x - out[1].x, out[0].y - out[1].y) > 20);
+  const crowd = Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, kind: 'incident', label: '', x: 320 + Math.cos(i / 9.55) * 141, y: 176 + Math.sin(i / 9.55) * 82 }));
+  assert.deepEqual(layoutRingLabels(crowd, new Map(), { rings: [rings[0]], center, width: 640 }), []);
 });

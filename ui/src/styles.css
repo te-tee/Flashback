@@ -313,6 +313,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .tour-step { font-size: 12px; color: var(--ds-text-subtle, #44546f); margin-right: 4px; }
 .node.touring :is(circle:not(.hit), path, rect, ellipse) { stroke: var(--ds-border-focused, #388bff); stroke-width: 3; }
 @media (prefers-reduced-motion: reduce) { .tour-btn { transition: none; } }
+@media (max-width: 600px) { .tour { position: static; margin: 0 0 6px; } }
 
 /* Risk trend (Hindsight tab) */
 .trend { margin-bottom: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; }
@@ -472,12 +473,9 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 /* R3 risk receipts */
 .receipts { margin-bottom: 16px; }
 .receipt-grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.receipt { position: relative; background: var(--raised); border: 1px solid var(--border); border-radius: 4px 4px 0 0; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 6px;
+.receipt { position: relative; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 6px;
   box-shadow: var(--ds-shadow-raised, 0 1px 1px #091e4240, 0 0 1px #091e424f);
-  /* zigzag bottom edge: torn till receipt */
-  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
-  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
-  padding-bottom: 18px; }
+  padding-bottom: 14px; }
 .receipt-top { display: flex; justify-content: space-between; font: 600 11px/16px var(--ds-font-family-code, ui-monospace, Menlo, monospace); text-transform: uppercase; letter-spacing: .08em; color: var(--subtlest); border-bottom: 1px dashed var(--border); padding-bottom: 6px; }
 .receipt-change { font-weight: 600; }
 .receipt-summary { font-weight: 400; color: var(--subtle); }
@@ -683,7 +681,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .fb-rec-bit path { stroke: var(--ds-text-inverse, #fff); stroke-width: 1.6; stroke-linecap: round; }
 .fb-rec-nearby rect { fill: var(--should-bold); stroke: var(--should-bold); }
 .fb-rec-held rect { fill: var(--ok-bold); stroke: var(--ok-bold); }
-.lg-rec { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--must-bold); background: var(--must-bold); }
+.fb-legend .lg-rec { width: 12px; height: 12px; overflow: visible; }
+.fb-legend .lg-inc-open { width: 12px; height: 12px; fill: none; stroke: var(--must-bold); stroke-width: 1.5; }
 
 /* R14 the bite scene: suggested causes on an incident, and the stamp on the record */
 .suspects { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--raised); margin-bottom: 12px; }
@@ -862,37 +861,60 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .fl-compact .fl-count strong { font-size: 24px; line-height: 28px; }
 .fl-compact .fl-what { font-size: 11px; line-height: 14px; }
 
-/* R44 Memory strip: the area's past under the verdict, with a rewind on open */
-.mstrip { display: flex; flex-direction: column; gap: 4px; }
-.mstrip-band { position: relative; height: 56px; border-radius: 8px; overflow: hidden; background: linear-gradient(90deg, var(--sunken) 0%, var(--raised) 85%, var(--ds-background-information, #e9f2ff) 100%); box-shadow: inset 0 0 0 1px var(--border); }
-.mstrip-base { position: absolute; left: 10px; right: 44px; top: 30px; height: 1px; background: var(--ds-border-bold, #8590a2); opacity: .5; }
-.mstrip-arcs { position: absolute; left: 10px; right: 44px; top: 0; width: calc(100% - 54px); height: 56px; overflow: visible; }
-.mstrip-arc { fill: none; stroke: var(--ds-border-information, #1d7afc); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0; animation: mstrip-in var(--motion-long) var(--ease-out-bold) forwards; }
-.mstrip-marks { position: absolute; left: 10px; right: 44px; top: 0; bottom: 0; margin: 0; padding: 0; list-style: none; }
-.mstrip-mark { position: absolute; top: 30px; transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: mstrip-pop var(--motion-long) var(--ease-out-bold) forwards; }
-.mstrip-incident { width: 4px; height: 16px; border-radius: 2px; background: var(--must-bold); box-shadow: 0 0 8px color-mix(in srgb, var(--must-bold) 55%, transparent); }
-.mstrip-incident.is-serious { height: 28px; }
-.mstrip-lesson { width: 9px; height: 9px; border-radius: 50%; background: var(--ds-border-information, #1d7afc); box-shadow: 0 0 0 2px var(--raised); }
-.mstrip-runbook { width: 7px; height: 7px; border-radius: 1px; background: var(--ds-background-neutral-bold, #44546f); opacity: .55; }
-.mstrip-risk { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 2px var(--raised); }
-.mstrip-risk { transform: translate(-50%, -50%) rotate(45deg) scale(.2); animation-name: mstrip-pop-risk; }
-.mstrip-now { position: absolute; right: 6px; top: 20px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--link); }
-.mstrip-head { position: absolute; top: 0; bottom: 0; right: 40px; width: 3px; border-radius: 2px; background: var(--link); box-shadow: 0 0 12px 2px color-mix(in srgb, var(--link) 60%, transparent), 40px 0 40px 6px color-mix(in srgb, var(--link) 12%, transparent); animation: mstrip-rewind var(--sweep, 1100ms) var(--ease-in) forwards; }
-.mstrip-line { margin: 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--subtle); }
-.mstrip-keys { display: inline-flex; align-items: center; gap: 4px; color: var(--subtlest); }
-.mstrip-key { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 2px; }
-.k-incident { width: 3px; height: 10px; background: var(--must-bold); }
-.k-lesson { border-radius: 50%; background: var(--ds-border-information, #1d7afc); }
-.k-risk { background: var(--accent); transform: rotate(45deg); }
-@keyframes mstrip-pop { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-@keyframes mstrip-pop-risk { to { opacity: 1; transform: translate(-50%, -50%) rotate(45deg) scale(1); } }
-@keyframes mstrip-in { to { opacity: .8; } }
-@keyframes mstrip-rewind { 0% { right: 40px; opacity: 1; } 85% { opacity: 1; } 100% { right: calc(100% - 12px); opacity: 0; } }
+/* R44 Memory strip: the area's past, oldest first. It plays once from left to right and stops at today. */
+.area-view { display: flex; flex-direction: column; gap: 6px; }
+.area-view-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.area-view-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; }
+.area-view .seg { flex: none; }
+.mstrip { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 8px; border-radius: 8px; background: var(--sunken); }
+.mstrip-band { display: block; width: 100%; overflow: visible; }
+.ms-line { stroke: var(--ds-border-bold, #8590a2); stroke-width: 1.5; stroke-dasharray: 100; animation: ms-draw var(--sweep) linear both; }
+.ms-tie { fill: none; stroke: var(--ds-border-information, #1d7afc); stroke-width: 1.5; animation: ms-fade var(--motion-medium) ease-out both; }
+.mstrip-mark { cursor: default; }
+.ms-hit { fill: transparent; }
+.ms-pop { transform-box: fill-box; transform-origin: 50% 80%; animation: ms-pop var(--motion-long) var(--ease-out-bold) both; }
+.ms-incident { fill: var(--must-bold); }
+.ms-lesson rect { fill: var(--ds-border-information, #1d7afc); }
+.ms-runbook rect { fill: var(--subtle); }
+.ms-risk path:first-child { fill: var(--accent); }
+.ms-ink { fill: none; stroke: var(--sunken); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ms-label { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--must); }
+.ms-end { font-size: 11px; fill: var(--subtle); }
+.ms-today circle { fill: var(--brand); }
+.ms-today text { font-size: 12px; font-weight: 700; fill: var(--link); }
+.ms-today { animation: ms-fade var(--motion-medium) ease-out calc(var(--sweep) - 100ms) both; }
+.ms-head { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; opacity: 0; animation: ms-run var(--sweep) linear; }
+.mstrip-line { margin: 0; padding: 0 12px; min-height: 32px; color: var(--text); }
+.mstrip-keys { margin: 0; padding: 0 12px; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--subtle); }
+.mstrip-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mstrip-empty { margin: 0; }
+@keyframes ms-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes ms-fade { from { opacity: 0; } }
+@keyframes ms-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes ms-run { 0% { transform: translateX(0); opacity: .75; } 92% { opacity: .75; } 100% { transform: translateX(var(--run)); opacity: 0; } }
+
+/* the ripple map: waves roll out from the change, and each ring lights up as they reach it */
+.wave { fill: none; stroke: var(--brand); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; animation: wave 1700ms cubic-bezier(.22, .6, .36, 1) both; }
+.wave-2 { animation-delay: 260ms; stroke-width: 1.5; }
+.wave-3 { animation-delay: 520ms; stroke-width: 1; }
+@keyframes wave { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: .65; } 100% { opacity: 0; transform: scale(1.06); } }
+.ripple { fill: none; stroke-width: 2; transform-box: fill-box; transform-origin: center; pointer-events: none; animation: ripple 1200ms ease-out both; }
+.ripple-accepted { stroke: var(--accent); } .ripple-fine { stroke: var(--ok-bold); } .ripple-should { stroke: var(--should-bold); }
+@keyframes ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3.4); } }
+.node:is(.reach-2, .reach-3, .reach-4) { transform-origin: center; animation: reach 420ms var(--ease-out-bold) both; }
+.spoke:is(.reach-2, .reach-3, .reach-4) { animation: ms-fade 300ms ease-out both; }
+.spoke.reach-2 { animation-delay: 120ms; } .spoke.reach-3 { animation-delay: 340ms; } .spoke.reach-4 { animation-delay: 560ms; }
+.node.reach-2 { animation-delay: 200ms; } .node.reach-3 { animation-delay: 420ms; } .node.reach-4 { animation-delay: 660ms; }
+@keyframes reach { from { opacity: 0; transform: scale(.5); } }
+.ring-label { font-size: calc(var(--label-size, 11px) * .95); font-style: italic; text-anchor: middle; fill: var(--subtle); }
+.node-label, .ring-label { paint-order: stroke; stroke: var(--sunken); stroke-width: 4px; stroke-linejoin: round; }
+.node .page-ink { fill: none; stroke: var(--sunken); stroke-width: 1.5; stroke-linecap: round; }
+.st-fine .page-ink { stroke: var(--subtlest); }
+.st-should .page-ink { stroke: var(--should); }
+.st-accepted .page-ink { stroke: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
-  .mstrip-mark, .mstrip-arc { animation: none; opacity: 1; transform: translate(-50%, -50%); }
-  .mstrip-arc { opacity: .8; }
-  .mstrip-risk { transform: translate(-50%, -50%) rotate(45deg); }
-  .mstrip-head { display: none; }
+  .ms-line, .ms-tie, .ms-pop, .ms-today, :is(.node, .spoke):is(.reach-2, .reach-3, .reach-4) { animation: none; }
+  .ms-head, .wave, .ripple { animation: none; display: none; }
 }
 
 /* R45 site check */
@@ -950,3 +972,5 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .gadget-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--subtle); }
 .gadget-edit label { display: grid; gap: 4px; }
 .gadget-edit select { padding: 6px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
+/* links in the steps to Go: tall enough to tap */
+.path-to-go li .issue-key { display: inline-block; min-height: 24px; line-height: 24px; }

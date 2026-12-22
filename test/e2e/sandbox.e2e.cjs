@@ -38,7 +38,15 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   // R40: the tour sits in the issue's own column, never on top of the panel
   check('tour sits beside the panel, not over it', !!w.document.querySelector('.sb-issue-main .sb-tour') && !w.document.querySelector('.sb-panel .sb-tour'));
   const t = text();
-  check('the memory strip shows the area’s past under the verdict', /booking: \d+ incidents in \d+ days/.test(text()) && w.document.querySelectorAll('.mstrip-mark').length >= 4);
+  check('the memory strip shows the area’s past under the verdict', /booking had \d+ incidents in the last \d+ months, the latest \d+ days? ago/.test(text()) && w.document.querySelectorAll('.mstrip-mark').length >= 4);
+  // the square nobody could name: every kind of mark drawn is in the key under the strip
+  const kinds = new Set([...w.document.querySelectorAll('.mstrip-mark .ms-pop > *:first-child')].map((g) => g.getAttribute('class')));
+  const keyed = [...w.document.querySelectorAll('.mstrip-key svg > *')].map((g) => g.getAttribute('class'));
+  check('every mark on the strip is named in its key', kinds.size >= 4 && [...kinds].every((k) => keyed.includes(k)), [...kinds].join(', '));
+  check('the tour outlines the next button', w.document.querySelector('[data-tour=next]')?.textContent === 'Map');
+  click('Map'); await sleep(500);
+  check('the map ripples out from the change, with a name on every ring', w.document.querySelectorAll('.map .wave').length === 3 && w.document.querySelectorAll('.ring-label').length === 3);
+  check('the tour ticks the task off and moves to the next one', w.document.querySelectorAll('.sb-tasks .is-done').length === 1 && w.document.querySelector('[data-tour=next]')?.textContent === 'Set seat_hold_minutes to 5');
   check('panel leads with the broken lesson', /breaks the lesson from INC-19/.test(t));
   check('counts under the lead', /2 blockers before this can ship, 3 to review/.test(t));
   check('review items past the third fold', /more things? the team knows/.test(t));
@@ -105,6 +113,8 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('the dashboard gadget shows the same decision', /Release dashboard/.test(text()) && /Hold/.test(text()) && /open changes · \d+ blocked/.test(text()));
   click('Configure'); await sleep(500);
   check('the gadget settings list the projects', /Stagedoor Ticketing \(TIX\)/.test(text()));
+  await go('#/browse/INC-19'); await sleep(1000);
+  check('an incident linked to an older change says so, instead of asking for the link', /Caused by TIX-46/.test(text()) && !/Link this incident to the change/.test(text()));
   await go('#/browse/TIX-63'); await sleep(1200);
   check('TIX-63 warns it is already in production while blocked', /Already in Production with 1 blocker/.test(text()));
   w.location.hash = ''; await sleep(600);

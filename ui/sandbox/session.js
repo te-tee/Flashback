@@ -38,13 +38,15 @@ export const session = {
   /** Where a change stands, for the tour card: verdict, accepted risks, released. */
   progress(key) {
     const r = runCheck(world, key);
-    return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh) };
+    return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh), lessonBroken: r.findings.some((f) => f.checkId === 'lesson-broken' && !f.acknowledged), ownerMissing: r.findings.some((f) => f.checkId === 'owner-not-involved' && !f.acknowledged) };
   },
   has: (key) => world.issues.has(key),
-  markPrRun(value, result) {
-    prRuns.push({ value, pass: !!result.pass });
+  markPrRun(value, checked, result) {
+    prRuns.push({ value, checked, pass: !!result.pass });
     changeListeners.forEach((fn) => fn());
   },
+  /** What was last pushed, so the pull request looks the same when a judge comes back to it. */
+  lastPr: () => ({ value: 3, checked: false, ...prRuns.at(-1), runs: prRuns.length + 1 }),
   /** The tour's pull request step is done once a push turned the failing check green. */
   prFixed: () => prRuns.some((r) => r.pass),
   /** R14: the incident simulated after the hero shipped (null until then), and whether its cause is linked. */

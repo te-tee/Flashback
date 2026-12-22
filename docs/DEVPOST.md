@@ -9,7 +9,7 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
   the same ten tools, plus a SKILL.md for Claude Code). Add Best Marketplace published app only if the listing was
   submitted (review ticket link).
 - **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 01 Fault lines
-  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 14 still blocked but already in production, 03 pull request with two lessons on the lines that break them, 08 the
+  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 18 the ripple map, 14 still blocked but already in production, 03 pull request with two lessons on the lines that break them, 08 the
   decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 15 the dashboard gadget, 04 JSM change request,
   17 a lesson replayed over 65,719 real commits, 11 Accuracy (GitLab.com), 16 a real Bitbucket pull request failed on line 4, Check this install on your site (take it after installing), 13 the
   sandbox's accessibility check, 10 Rovo, 12 dark mode.
@@ -67,8 +67,8 @@ says this could break, and who accepted that risk?*
   Flashback says who already decided that risk was fine and what happened next.
 - **It shows the evidence as a place.** Fault lines replays GitLab.com's two years of change-caused incidents as a 3D
   city you can turn and click: one plate per service, one block per incident, blue where a review was already on file.
-  On each change, a memory strip under the verdict rewinds the area's own past: incidents, the postmortems written after
-  them, the risk accepted last time.
+  On each change, a memory strip under the verdict draws the area's own past, oldest first: incidents, the postmortems written
+  after them, the risk accepted last time. A ripple map shows everything the check looked at.
 - **It proves itself first.** Release Radar replays the project as of each day: 4 of 5 incidents in the demo had a
   warning first, and the miss is explained. And one lesson about code, replayed over
   65,719 real commits in four open-source projects, was right in 92% of its stops.
@@ -94,10 +94,10 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 304 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+We test with Node's test runner: 306 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
 scorecard and proof, ledger integrity, rules about code, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
 Forge build and the published numbers of the real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
-so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (39 end-to-end checks, from
+so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (44 end-to-end checks, from
 the blocked change to the published sign-off) in a headless DOM on every run, then runs axe-core
 on all 18 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
 colour contrast included. Fault lines is drawn on a plain 2D canvas with its own projection, so it works where WebGL

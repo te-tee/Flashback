@@ -44,10 +44,11 @@ const diffOf = (files) =>
     .join('\n');
 
 export default function PullRequest() {
-  const [value, setValue] = useState(3);
-  const [draft, setDraft] = useState('3');
-  const [checked, setChecked] = useState(false);
-  const [runs, setRuns] = useState(1);
+  const [was] = useState(session.lastPr);
+  const [value, setValue] = useState(was.value);
+  const [draft, setDraft] = useState(String(was.value));
+  const [checked, setChecked] = useState(was.checked);
+  const [runs, setRuns] = useState(was.runs);
   const files = [config(value), code(checked)];
   const diff = diffOf(files);
   const r = useMemo(() => session.resolvers().ciCheck({ issueKey: 'TIX-61', diff }), [diff, runs]);
@@ -57,7 +58,7 @@ export default function PullRequest() {
     setDraft(String(n));
     setChecked(c);
     setRuns((x) => x + 1);
-    session.markPrRun(n, session.resolvers().ciCheck({ issueKey: 'TIX-61', diff: diffOf([config(n), code(c)]) }));
+    session.markPrRun(n, c, session.resolvers().ciCheck({ issueKey: 'TIX-61', diff: diffOf([config(n), code(c)]) }));
   };
   const broken = r.brokenLessons.length;
   return (
