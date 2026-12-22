@@ -271,11 +271,15 @@ body { background: var(--surface); }
 .sb-gadget-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sb-gadget-head h2 { margin: 0; font-size: 14px; font-weight: 650; }
 
-/* phones: the menu is one row you can swipe, so the page itself starts on the first screen */
+/* phones: the menu wraps without icons, and More stays one tap away */
 @media (max-width: 860px) {
-  .sb-side { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 6px 8px; }
-  .sb-side-group { flex: none; display: flex; gap: 4px; }
+  .sb-side { gap: 2px 4px; padding: 6px 8px; overflow: visible; }
+  .sb-side-group { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; }
   .sb-side-h { display: none; }
+  .sb-side-ico { display: none; }
+  .sb-side-more { display: block; flex: 0 1 auto; }
+  .sb-side-more > summary { display: list-item; margin: 0; padding: 6px 8px; }
+  .sb-side-more a { display: inline-flex; }
 }
 @media (max-width: 600px) {
   .sb-top { padding: 8px 12px; gap: 6px; }

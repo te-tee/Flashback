@@ -1018,7 +1018,7 @@ a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid 
 .story-t { font-size: 14px; line-height: 21px; max-width: 62ch; }
 .story-line { display: flex; gap: 2px; margin-top: 4px; }
 .story-line span { display: flex; align-items: center; justify-content: center; min-width: 0; height: 30px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.story-bad { background: var(--must-bold); color: #fff; }
+.story-bad { background: var(--must-bold); color: var(--ds-text-inverse, #fff); }
 .story-line span:first-child { border-radius: 4px 0 0 4px; }
 .story-line span:last-child { border-radius: 0 4px 4px 0; }
 .story-ok { background: var(--ok-bg); color: var(--ok); }

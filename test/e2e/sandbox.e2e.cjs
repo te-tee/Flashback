@@ -107,7 +107,7 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   typeIn(note, 'The seat-map alert only watches errors; the map froze without errors.');
   await sleep(100); click('Did not work'); await sleep(800);
   check('the plan review is recorded on the decision', /Plan did not work/.test(text()) && /reviewed by You \(sandbox\)/.test(text()));
-  check('the story ends here, and the lesson can be written below', /Step 3 of 3 · It came back · done/.test(text()) && /write the lesson just below/.test(text()));
+  check('the story ends here, and the lesson can be written on the incident', /Step 3 of 3 · It came back · done/.test(text()) && /write the lesson on this incident/.test(text()));
   click('Draft from the facts with AI'); await sleep(800);
   check('the AI draft learns from the failed plan', /pre-mortem plan for booking must say how it notices a failure that raises no error/.test(w.document.querySelector('textarea')?.value ?? ''));
   await go('#/browse/CHG-12'); await sleep(1500);

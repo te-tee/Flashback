@@ -56,4 +56,10 @@ test('sandbox: signing seals the report on the change, and the incident opens it
   assert.equal(ack.expected.changeKey, 'TIX-61');
   assert.ok(ack.expected.lasted, 'how long it lasted comes from the incident itself');
   assert.equal(signed.integrity.status, 'ok');
+  r.markReleased({ issueKey: 'TIX-61' });
+  const { key } = r.simulateIncident({ fromKey: 'TIX-61' });
+  const plan = r.linkCause({ issueKey: key, changeKey: 'TIX-61' }).history[0].plans[0];
+  assert.equal(plan.expected.incidentKey, 'INC-17');
+  // a simulated incident is not evidence: it never reaches the timeline or its score
+  assert.ok(!JSON.stringify(r.radarReplay().timeline).includes(key));
 });

@@ -566,7 +566,9 @@ export function createResolvers(world) {
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
         .map((i) => ({ incidentKey: i.key, changeKey: i.causedBy[0], summary: i.summary, occurredAt: i.occurredAt, synthetic: true }));
       const ctxs = new Map();
-      const ctxOf = (k) => (ctxs.has(k) ? ctxs.get(k) : ctxs.set(k, contextOf(world, k)).get(k));
+      // the simulated incident stays off the timeline too: it would read as one without a causing release
+      const real = (ctx) => ({ ...ctx, incidents: ctx.incidents.filter((i) => !world.issues.get(i.key)?.simulatedFrom) });
+      const ctxOf = (k) => (ctxs.has(k) ? ctxs.get(k) : ctxs.set(k, real(contextOf(world, k))).get(k));
       const ships = all
         .filter((i) => i.projectKey === PROJECT && i.done && !world.releasedHere?.has(i.key))
         .map((i) => {

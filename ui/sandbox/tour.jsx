@@ -79,7 +79,7 @@ export const STEPS = [
       if (!b) return hero().released ? 'You shipped TIX-61 with one risk accepted. Jump ahead to Friday’s on-sale. This is a simulation: Flashback never predicts incidents.' : 'TIX-61 isn’t shipped yet. Jump ahead anyway: the sandbox makes the fixes, signs the risk and ships it for you, then Friday comes. A simulation: Flashback never predicts incidents.';
       if (!b.linked) return 'Friday’s on-sale went wrong. Flashback suggests which change did it, by area and timing, never by who accepted what.';
       if (!session.planReviewed()) return 'The seal is open: what was expected, next to what happened. One question is left: did the plan work? It grades the plan, never the person.';
-      return 'The next person who accepts this kind of risk will see how it turned out. If you like, write the lesson just below: every later change is checked against it.';
+      return 'The next person who accepts this kind of risk will see how it turned out. If you like, write the lesson on this incident: every later change is checked against it.';
     },
     tasks: () => {
       const b = session.bite();
@@ -171,12 +171,12 @@ function StepCard({ route }) {
   const i = STEPS.findIndex((st) => st.is(route));
   const step = STEPS[i];
   if (!step) {
-    const back = STEPS.find((st) => !st.done()) ?? STEPS[0];
+    const back = STEPS.find((st) => !st.done());
     return (
       <div className="sb-step">
         <p className="sb-step-k small">More to try</p>
         <p className="sb-step-todo">{EXTRAS[route.key ?? route.view] ?? 'Look around: every issue key is a link.'}</p>
-        <a className="btn btn-primary sb-next" href={back.href}>Back to the tour: {back.label} →</a>
+        {back ? <a className="btn btn-primary sb-next" href={back.href}>Back to the tour: {back.label} →</a> : <a className="btn btn-primary sb-next" href="#/finish">See what else it does →</a>}
       </div>
     );
   }
