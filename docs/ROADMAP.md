@@ -63,7 +63,7 @@ Steps marked **(Phyo)** need Phyo's accounts, voice or site.
 
 The script is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
 
-- [ ] Uploaded public to YouTube **(Phyo)**; captions corrected for Forge, Rovo, Jira, Flashback.
+- [x] Uploaded public to YouTube, with its own subtitles: https://youtu.be/FF1Ag87xvQg
 - [ ] Problem and audience stated in the first 20 seconds.
 - [ ] Recorded on an installed site, not only the sandbox; anything simulated is labelled on screen.
 - [ ] Browser zoom 110 to 125%, readable on a phone; no personal data or real colleagues on screen.

@@ -6,6 +6,8 @@ front of the next change, and stops a change that breaks one, in Jira and on the
 (49.6%) hit a service whose team had already written an incident review.** One lesson, written as a rule about code and replayed over **65,719 real commits**, was
 right in 92% of its stops.
 
+Rather watch first? The [demo video](https://youtu.be/FF1Ag87xvQg) takes 3:20.
+
 ## Three minutes, nothing to install
 
 The [browser sandbox](https://te-tee.github.io/Flashback/) runs the app's real engine and screens on Stagedoor, a
