@@ -7,7 +7,8 @@ description: Turn a resolved incident into lessons that check the next change in
 
 A lesson in Flashback is one sentence that tells the next change in an area what to do differently. A lesson can end
 with a guard (`— guard: seat_hold_minutes >= 5`), and then any later change that breaks it is Blocked, in Jira and in
-the pull request.
+the pull request. A guard can also be about code (`— guard: code "release_seat(" needs "is_unpaid"`): suggest one only
+when the person names the call and the safeguard, never from a guess about their code.
 
 ## Steps
 

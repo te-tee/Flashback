@@ -38,8 +38,9 @@ export const INCIDENTS = [
   { id: 'i-stuck', area: tickets, daysAgo: 70, hours: 6, priority: 'Highest', summary: '4,000 fans had no QR tickets for 6 hours', causedBy: 'c-batch',
     lessons: ['Nightly ticket jobs must page on-call when the dead-letter queue is not empty.', 'Document manual re-run steps in the e-tickets runbook.'] },
   { id: 'i-double', area: core, daysAgo: 40, hours: 4, priority: 'Highest', summary: 'Same seat sold to two fans: 312 duplicate tickets at the gate', causedBy: 'c-replay',
-    // R8: the first lesson carries a guard, so the hero (seat_hold_minutes = 3) breaks it concretely
-    lessons: ['Any change to seat-hold timing must re-check the hold is still unpaid before the seat goes back on sale (lock by order id). — guard: seat_hold_minutes >= 5', 'Load-test seat holds at on-sale traffic before release.'] },
+    // R8: the first lesson carries a guard, so the hero (seat_hold_minutes = 3) breaks it concretely. The second is about
+    // code: it runs where the code is, in the pull request and in a coding agent's check.
+    lessons: ['Never hold a seat for less than 5 minutes: fans were still paying when their hold ran out. — guard: seat_hold_minutes >= 5', 'Check that the order is still unpaid before a seat goes back on sale. — guard: code "release_seat(" needs "is_unpaid"'] },
   { id: 'i-jpy', area: tickets, daysAgo: 15, hours: 1, priority: 'High', summary: 'Tickets showed the wrong start time for Tokyo shows', causedBy: 'c-round',
     // R10: left unlinked for the live moment. Link it "is caused by" c-round and Flashback posts the receipt.
     linkLive: true,

@@ -129,13 +129,13 @@ export function ciReport({ result, diff, mode = 'lessons', issueKey }) {
   const broken = open
     .filter((f) => f.checkId === 'lesson-broken')
     .map((f) => {
-      const at = locate(lines, f.guard?.matched);
+      const at = f.guard?.at?.path ? f.guard.at : locate(lines, f.guard?.matched);
       return {
         lessonFrom: f.instance,
         rule: f.guard?.text ?? null,
         matchedLine: f.guard?.matched ?? null,
         value: f.guard?.actual ?? null,
-        lesson: f.quotes?.[0] ?? null,
+        lesson: f.guard?.lesson ?? f.quotes?.[0] ?? null,
         title: f.title,
         fix: f.fix?.label ?? null,
         path: at?.path ?? null,
@@ -215,7 +215,7 @@ export function bitbucketAnnotations(r) {
 export function githubOutput(r) {
   const cmds = r.brokenLessons.map((b) => {
     const loc = b.path ? `file=${b.path},line=${b.line},` : '';
-    return `::error ${loc}title=Flashback: lesson from ${b.lessonFrom}::${esc(`${b.matchedLine ?? b.title} breaks "${b.rule}". ${b.lesson ?? ''}`)}`;
+    return `::error ${loc}title=Flashback: lesson from ${b.lessonFrom}::${esc(`${b.matchedLine ?? b.title}: needs ${b.rule}. ${b.lesson ?? ''}`)}`;
   });
   const md = [
     `### Flashback ${r.pass ? 'passed' : 'failed'} for ${r.issueKey}`,

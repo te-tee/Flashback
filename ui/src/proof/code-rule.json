@@ -1,0 +1,36 @@
+{
+ "run": "2026-12-22",
+ "commits": 65719,
+ "commitsStopped": 204,
+ "stops": 217,
+ "right": 199,
+ "wrong": 18,
+ "slipped": 18,
+ "addedWithoutTimeout": 243,
+ "projects": [
+  {
+   "name": "Airflow",
+   "commits": 25666,
+   "stops": 98,
+   "right": 92
+  },
+  {
+   "name": "Zulip",
+   "commits": 25779,
+   "stops": 81,
+   "right": 78
+  },
+  {
+   "name": "Certbot",
+   "commits": 5341,
+   "stops": 36,
+   "right": 28
+  },
+  {
+   "name": "conda",
+   "commits": 8933,
+   "stops": 2,
+   "right": 1
+  }
+ ]
+}

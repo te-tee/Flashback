@@ -7,8 +7,8 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 
 | Fact | Value | Checked by |
 |---|---|---|
-| Unit tests (`npm test`) | 295 tests | `test/facts.test.js` counts every `test(` in `test/` |
-| Sandbox story (`npm run e2e`) | 36 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
+| Unit tests (`npm test`) | 304 tests | `test/facts.test.js` counts every `test(` in `test/` |
+| Sandbox story (`npm run e2e`) | 39 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
 | Accessibility | 18 screens, light and dark: 36 screen checks, axe 4.14 (WCAG 2.2 A and AA plus best practice) | `ui/sandbox/a11yScreens.js`, run by `npm run e2e` and by the sandbox's own Check accessibility page |
 | Rovo | 10 actions, 3 Rovo skills, one MCP server | `manifest.yml`, counted by `test/facts.test.js` |
 | Surfaces in Jira, JSM and Confluence | Issue panel, side-panel verdict, searchable verdict, workflow validator, Release Radar, dashboard gadget, admin page, Confluence byline, Rovo agent, MCP server, CI gate web trigger | `manifest.yml` |
@@ -22,6 +22,7 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 | GitLab.com incidents caused by a change that hit a service with a review on file | 191 of 385 (49.6%), 95% interval 44.6 to 54.6% | `test/gitlab-proof.test.js`, `test/gitlab-quakes.test.js`; [docs/gitlab-result.md](docs/gitlab-result.md) |
 | Predicting which change breaks from lessons (GitLab.com) | No-go: 1.497× the naive baseline, short of the pre-registered 1.5× | [docs/gitlab-result.md](docs/gitlab-result.md) |
 | History checks on Apache Flink | No-go: 0.97× the base rate | [docs/apache-result.md](docs/apache-result.md) |
+| A lesson about code, replayed over 65,719 real commits | 199 of 217 stops right (92%), 225 of 243 bad calls caught | `test/code-rule-proof.test.js`; [docs/code-rule-result.md](docs/code-rule-result.md) |
 | Demo replay | 4 of 5 incidents warned before | `test/proof-parity.test.js` |
 
 ## What was seen working, and what was only tested
@@ -33,6 +34,7 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 | Release Radar, sign-off, change request, Rovo actions on a live site | Earlier builds, on the developer site | The latest build: engine, resolver and sandbox tests |
 | CI gate on Bitbucket Pipelines | Yes: a real pull request against the production install failed with the lesson on line 4 ([screenshot](docs/media/screens/16-bitbucket-pr-live.jpg)) | |
 | CI gate on GitHub Actions | | Script and output-format tests (`test/ci.test.js`), offline run against `scripts/ci-mock-server.mjs` |
+| Lessons about code | In the sandbox's pull request and Claude Code screens, and over 65,719 real commits | Live: engine, CI and sandbox tests; not yet run on a real pull request |
 | Check this install | On the live site: every required check passed; the two optional ones (AI drafting, CI gate) said how to turn them on | |
 | Accepted risks that lapse when the evidence grows | In the sandbox | Live: engine and sandbox tests |
 | Pull requests and deployments from the Teamwork Graph | | Engine, parser and sandbox tests. Needs a Bitbucket or GitHub repository connected to the Jira site, with deployments |

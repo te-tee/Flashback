@@ -115,8 +115,12 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
           )}
           <details className="small muted guard-hint">
             <summary>Make a lesson checkable (optional)</summary>
-            End the line with <code>— guard: seat_hold_minutes &gt;= 5</code> and Flashback blocks any later change that
-            sets a lower value. Also: <code>— guard: needs label pci-reviewed</code>.
+            End the line with a rule, and Flashback blocks any later change that breaks it:
+            <ul className="guard-kinds">
+              <li><strong>A setting:</strong> <code>— guard: seat_hold_minutes &gt;= 5</code></li>
+              <li><strong>Code in a pull request:</strong> <code>— guard: code "release_seat(" needs "is_unpaid"</code> or <code>— guard: code never "SELECT *"</code></li>
+              <li><strong>A label on the change:</strong> <code>— guard: needs label pci-reviewed</code></li>
+            </ul>
           </details>
           {ai?.note && <p className="small ai-note">{ai.note}</p>}
           <DryRun dry={dry} />

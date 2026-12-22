@@ -49,8 +49,8 @@ const STEPS = [
     is: (r) => r.view === 'pr',
     todo: () =>
       session.prFixed()
-        ? 'Green. The lesson travelled from a postmortem in Confluence to a line in a pull request, and nobody had to remember it. Next: ship it and fast-forward to Friday.'
-        : 'The Jira ticket can say 5, but the code says 3. The pipeline’s Flashback check fails on line 3 with the INC-19 lesson attached. Change the value to 5 or more and push again.',
+        ? 'Green. Two lessons travelled from a postmortem in Confluence to the exact lines of a pull request, and nobody had to remember them. Next: ship it and see what happens on Friday.'
+        : 'The ticket can say 5 while the code still says 3. And the code puts seats back on sale without checking they are unpaid, the bug that caused INC-19. Fix both and push.',
     done: () => session.prFixed(),
   },
   {
@@ -102,7 +102,7 @@ const STEPS = [
     label: 'Release Radar',
     sub: 'replay the history',
     is: (r) => r.view === 'radar',
-    todo: 'The proof, on your own history: press Play. A ring means Flashback would have flagged the release; a blue arc means the warning came before the incident. Then open Outcomes (every accepted risk, whether it bit back, whether its plan worked) and Sign-off: the one page a release manager signs, ready for the change board in Confluence.',
+    todo: 'Press Play to replay the project’s history: a blue arc is a warning that came before the incident. Then open Outcomes to see how every accepted risk turned out, and Sign-off for the one page a release manager signs.',
   },
 ];
 
@@ -111,6 +111,7 @@ function parse(hash) {
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
   if (hash === '#/radar') return { view: 'radar' };
   if (hash === '#/a11y' || hash === '#/admin') return { view: 'a11y' };
+  if (hash === '#/radar/code') return { view: 'radar', initial: { tab: 'accuracy', data: 'code' } };
   if (hash === '#/radar/gitlab') return { view: 'radar', initial: { tab: 'accuracy', data: 'gitlab' } };
   if (hash === '#/dashboard') return { view: 'dashboard' };
   if (hash === '#/pr') return { view: 'pr' };
@@ -203,7 +204,7 @@ function StepCard({ route }) {
       <p className="sb-step-k small">Step {i + 1} of {STEPS.length} · {STEPS[i].label}{done ? ' · done ✓' : ''}</p>
       <p className="sb-step-todo">{todo}</p>
       {STEPS[i].action?.() ?? (next ? (
-        <a className={`btn ${done || i > 0 ? 'btn-primary' : 'btn-subtle'} sb-next`} href={next.href}>Next: {next.label} →</a>
+        <a className={`btn ${done ? 'btn-primary' : 'btn-subtle'} sb-next`} href={next.href}>Next: {next.label} →</a>
       ) : session.progress('TIX-61').freshLesson ? (
         <a className="btn btn-primary sb-next" href={STEPS[0].href}>Back to TIX-61 to see your lesson →</a>
       ) : null)}
@@ -296,55 +297,48 @@ function Welcome({ onStart }) {
       <div className="sb-hero">
         <div className="sb-hero-text">
           <p className="sb-welcome-k">Codegeist 2026 · Apps for Software Teams · built on Atlassian Forge</p>
-          <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened.<br />Flashback makes the next change read it.</h1>
+          <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened. Flashback makes the next change read it.</h1>
           <p className="sb-welcome-sub">
-            Flashback checks every Jira change against the lessons from past incidents, blocks the ones that break a lesson,
-            and keeps a signed record of every risk someone chose to accept, so the incident that follows already knows who
-            decided what, and why.
+            It blocks a change that breaks a lesson, in Jira and on the exact line of the pull request. And when someone accepts
+            a risk that comes back, the incident shows who decided, and whether their plan worked.
           </p>
+          <p className="sb-welcome-go">
+            <a className="btn btn-primary btn-lg" href="#/browse/TIX-61" onClick={onStart}>Start the 3-minute tour →</a>
+            <a className="btn btn-subtle btn-lg" href="#/radar">Explore on my own</a>
+          </p>
+          <p className="small muted sb-welcome-note">The app’s real engine and screens, on a fictional ticketing company. Nothing leaves your browser.</p>
         </div>
         <div className="sb-hero-viz">
           <FaultLines compact onExplore={() => { window.location.hash = '#/radar/gitlab'; }} />
-          <p className="small muted sb-hero-cap">Real data: every incident a change caused on GitLab.com in 2023 and 2024, replayed. Blue means the service’s team had already written an incident review.</p>
+          <p className="small muted sb-hero-cap">Real data: every incident a change caused on GitLab.com in 2023 and 2024. Blue means that team had already written an incident review.</p>
         </div>
       </div>
       <div className="sb-welcome-stats">
         <div className="sb-stat">
           <p className="sb-stat-n">49.6%</p>
           <p className="sb-stat-t">of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>.</p>
-          <p className="sb-stat-s small">Pre-registered study on GitLab’s public production tracker, 2023 to 2024.</p>
         </div>
         <div className="sb-stat">
-          <p className="sb-stat-n">1 click</p>
-          <p className="sb-stat-t">fixes a change that breaks a lesson. Anything else needs <strong>a name, a reason and a plan</strong>.</p>
-          <p className="sb-stat-s small">Blockers can’t be signed away. Records are signed, so an edit outside Flashback shows.</p>
+          <p className="sb-stat-n">92%</p>
+          <p className="sb-stat-t">of its stops were right when one lesson, written as a rule about code, was replayed over <strong>65,719 real commits</strong>.</p>
         </div>
         <div className="sb-stat">
           <p className="sb-stat-n">6 places</p>
           <p className="sb-stat-t">give the same verdict: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code.</p>
-          <p className="sb-stat-s small">One rules engine. AI drafts and explains; rules decide.</p>
         </div>
-      </div>
-      <div className="sb-welcome-who">
-        <p><strong>For</strong> the engineering or release manager who signs off Friday’s release, and the developer who ships it.</p>
       </div>
       <ol className="sb-welcome-steps" aria-label="What the tour shows">
         {STEPS.map((st, n) => (
-          <li key={st.href}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{WELCOME_LINES[n]}</span></span></li>
+          <li key={st.label}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{WELCOME_LINES[n]}</span></span></li>
         ))}
       </ol>
-      <p className="sb-welcome-go">
-        <a className="btn btn-primary btn-lg" href="#/browse/TIX-61" onClick={onStart}>Start the 3-minute tour →</a>
-        <a className="btn btn-subtle btn-lg" href="#/radar">Explore on my own</a>
-      </p>
-      <p className="small muted">The app’s real engine and screens, on Stagedoor, a fictional ticketing company. All data is synthetic and nothing leaves your browser.</p>
     </section>
   );
 }
 
 const WELCOME_LINES = [
   'A change before Friday’s on-sale breaks a lesson from an incident. Fix it in one click, accept a risk with a plan.',
-  'The same lesson fails the build on the exact line of the pull request.',
+  'Two lessons fail the build, each on the exact line of code that breaks it.',
   'Friday’s on-sale goes wrong. The incident already knows who accepted what.',
   'Write the lesson once, or let AI draft it from the facts. Every later change is checked against it.',
   'Replay the project’s history: which incidents had a warning first, and how every accepted risk turned out.',
@@ -357,7 +351,7 @@ const NAV = [
   ] },
   { group: 'Stagedoor Ticketing', items: [
     { href: '#/browse/TIX-61', label: 'TIX-61 Shorten seat hold', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
-    { href: '#/browse/TIX-63', label: 'TIX-63 Gate number on tickets', icon: '◆', is: (r) => r.key === 'TIX-63' },
+    { href: '#/browse/TIX-63', label: 'TIX-63 Gate number', icon: '◆', is: (r) => r.key === 'TIX-63' },
     { href: '#/browse/TIX-62', label: 'TIX-62 Button text', icon: '◆', is: (r) => r.key === 'TIX-62' },
     { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
     { href: '#/dashboard', label: 'Dashboard gadget', icon: '▦', is: (r) => r.view === 'dashboard' },
@@ -438,7 +432,7 @@ function Shell() {
         <A11yCheck />
       </section>
     ) :
-    route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial ? 'gitlab' : 'radar'} initial={route.initial} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
+    route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial?.data ?? 'radar'} initial={route.initial ?? { data: 'code' }} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
     route.view === 'dashboard' ? <Dashboard /> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :
@@ -463,10 +457,12 @@ function Shell() {
       <div className="sb-frame">
         <Sidebar route={route} />
         <main className="sb-main" key={gen}>
-          <p className="sb-note small">
-            <strong className="sb-tagline-narrow">{TAGLINE} </strong>
-            Stagedoor is a fictional ticketing company; all data is synthetic.
-          </p>
+          {route.view !== 'welcome' && (
+            <p className="sb-note small">
+              <strong className="sb-tagline-narrow">{TAGLINE} </strong>
+              Stagedoor is a fictional ticketing company; all data is synthetic.
+            </p>
+          )}
           {!['issue', 'bite', 'welcome'].includes(route.view) && tour}
           {view}
         </main>

@@ -1,9 +1,11 @@
 // R8 lesson guards. Pure. A lesson line may end with one deterministic guard and a touches list:
 //   "Re-check the hold is still unpaid before the seat goes back on sale — guard: seat_hold_minutes >= 5 — touches: seat_hold_minutes"
-// Three guard types (kept to three on purpose):
+// Four guard types:
 //   key <op> N [unit]        op: >= <= = != (also ≥ ≤ ≠ ==)
 //   needs subtask /regex/    the change must have a subtask whose summary matches
 //   needs label X            the change must carry label X
+//   code "a" needs "b" [in path/]   added code that uses a must have b beside it (same hunk of the diff)
+//   code never "a" [in path/]       added code must not contain a
 // The change side is read only from deterministic text: `key = N` / `key: N` lines in the description (rules decide,
 // no AI extraction from prose). The matched line is echoed back in the finding so the claim is checkable.
 
@@ -14,9 +16,19 @@ const OP_TEXT = { '>=': '≥', '<=': '≤', '=': '=', '!=': '≠' };
 const UNIT = { ms: 0.001, s: 1, sec: 1, secs: 1, second: 1, seconds: 1, m: 60, min: 60, mins: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600, '%': 1 };
 const unitOf = (u) => (u ? u.toLowerCase() : null);
 
-/** Parse one guard expression; null if it isn't one of the three types. */
+// Code guards are plain text, never a pattern: a person can read them, and no lesson can hang the check.
+const Q = '"([^"]{2,80})"';
+const IN = '(?:\\s+in\\s+([\\w./-]{1,80}))?';
+const CODE_NEEDS = new RegExp(`^code\\s+${Q}\\s+needs\\s+${Q}${IN}$`, 'i');
+const CODE_NEVER = new RegExp(`^code\\s+never\\s+${Q}${IN}$`, 'i');
+
+/** Parse one guard expression; null if it isn't one of the types above. */
 export function parseGuard(expr) {
-  const s = String(expr ?? '').trim();
+  const s = String(expr ?? '').trim().replace(/[“”]/g, '"');
+  const needs = s.match(CODE_NEEDS);
+  if (needs && needs[1].trim() && needs[2].trim()) return { type: 'code', uses: needs[1].trim(), needs: needs[2].trim(), path: needs[3] ?? null };
+  const never = s.match(CODE_NEVER);
+  if (never && never[1].trim()) return { type: 'code', never: never[1].trim(), path: never[2] ?? null };
   let m = s.match(new RegExp(`^(${KEY})\\s*(>=|<=|!=|==|=|≥|≤|≠)\\s*(-?\\d+(?:\\.\\d+)?)\\s*([a-z%]+)?$`, 'i'));
   if (m) {
     const unit = unitOf(m[4]);
@@ -40,6 +52,7 @@ export function parseGuard(expr) {
 export function guardText(g) {
   if (!g) return '';
   if (g.type === 'value') return `${g.key} ${OP_TEXT[g.op]} ${g.n}${g.unit ? ` ${g.unit}` : ''}`;
+  if (g.type === 'code') return `${g.never ? `no "${g.never}"` : `"${g.needs}" with every "${g.uses}"`}${g.path ? ` in ${g.path}` : ''}`;
   if (g.type === 'subtask') return `a subtask matching /${g.pattern}/`;
   return `label ${g.label}`;
 }
@@ -57,7 +70,7 @@ export function parseLessonLine(line) {
     const body = (parts[i + 1] ?? '').trim();
     if (kind === 'guard') {
       out.guard = parseGuard(body);
-      if (!out.guard) out.guardError = `Not a guard Flashback can check: "${body}". Use "key >= N", "needs subtask /text/" or "needs label X".`;
+      if (!out.guard) out.guardError = `Not a guard Flashback can check: "${body}". Use "key >= N", code "text" needs "other text", code never "text", "needs subtask /text/" or "needs label X".`;
     } else {
       out.touches = [...new Set(body.split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => new RegExp(`^${KEY}$`, 'i').test(k)))];
     }
@@ -65,9 +78,11 @@ export function parseLessonLine(line) {
   return out;
 }
 
+const codeSource = (g) => `code ${g.never ? `never "${g.never}"` : `"${g.uses}" needs "${g.needs}"`}${g.path ? ` in ${g.path}` : ''}`;
+
 /** Write a lesson line back from its parts (the "Write the lessons" flow and Rovo save-lessons use this). */
 export function lessonLine({ text, guard, touches }) {
-  const g = typeof guard === 'string' ? guard.trim() : guardText(guard);
+  const g = typeof guard === 'string' ? guard.trim() : guard?.type === 'code' ? codeSource(guard) : guardText(guard);
   const t = (touches ?? []).filter(Boolean);
   return [String(text ?? '').trim(), g ? `guard: ${g}` : null, t.length ? `touches: ${t.join(', ')}` : null].filter(Boolean).join(' — ');
 }
@@ -96,15 +111,61 @@ export function changeValues(text) {
 
 const compare = (a, op, b) => (op === '>=' ? a >= b : op === '<=' ? a <= b : op === '=' ? a === b : a !== b);
 
+const COMMENT = /^\s*(#|\/\/|\/\*|\*|--\s|<!--)/;
+const PROSE = /\.(md|mdx|txt|rst|adoc)$/i;
+const squash = (s) => String(s).toLowerCase().replace(/\s+/g, ' ');
+const startsWord = (s, t) => {
+  for (let i = s.indexOf(t); i >= 0; i = s.indexOf(t, i + 1)) if (!/\w/.test(t[0]) || !/\w/.test(s[i - 1] ?? ' ')) return true;
+  return false;
+};
+const inPath = (path, want) => !want || (path != null && `/${path}`.includes(`/${want.replace(/^\.?\//, '')}`));
+
+/**
+ * A code guard against the hunks of a diff. Without a diff (the Jira issue alone) there is no code to check: it doesn't
+ * apply. "Beside it" means the same hunk: what a reviewer sees together. Comments and documentation never count.
+ */
+function evalCode(g, code) {
+  let applies = false;
+  for (const h of code ?? []) {
+    if ((h.path && PROSE.test(h.path)) || !inPath(h.path, g.path)) continue;
+    const lines = h.lines.filter((l) => !COMMENT.test(l.text)).map((l) => ({ ...l, s: squash(l.text) }));
+    const has = (l, t) => l.s.includes(squash(t)); // the safeguard: any form of it counts ("timeout" in "read_timeout")
+    const uses = (l, t) => startsWord(l.s, squash(t)); // the risky code: "requests.get(" is not "pull_requests.get("
+    if (g.never) {
+      const bad = lines.find((l) => l.kind === 'add' && uses(l, g.never));
+      if (bad) return { applies: true, broken: true, matched: bad.text.trim(), at: { path: h.path, line: bad.line } };
+      continue;
+    }
+    // the change adds the call, or takes the safeguard away from a call that stays
+    const removed = lines.some((l) => l.kind === 'del' && has(l, g.needs));
+    const use = lines.find((l) => l.kind === 'add' && uses(l, g.uses)) ?? (removed ? lines.find((l) => l.kind === 'ctx' && uses(l, g.uses)) : null);
+    if (!use) continue;
+    applies = true;
+    if (!lines.some((l) => l.kind !== 'del' && has(l, g.needs))) return { applies: true, broken: true, matched: use.text.trim(), at: { path: h.path, line: use.line } };
+  }
+  return { applies, broken: false };
+}
+
 /**
  * Check one guard against a change.
- * @param change { values: Map from changeValues, subtasks: string[], labels: string[] }
+ * @param change { values: Map from changeValues, subtasks: string[], labels: string[], code: hunks from diff.js }
  * @returns {{ applies: boolean, broken: boolean, matched?: string, actual?: string }}
  *   applies = the change is in the guard's scope (it sets the key; subtask/label guards always apply)
  */
 export function evalGuard(g, change) {
   if (!g) return { applies: false, broken: false };
+  if (g.type === 'code') return evalCode(g, change.code);
   if (g.type === 'value') {
+    // a diff can set the same key in several files: every added line counts, not only the first
+    for (const h of change.code ?? []) {
+      for (const l of h.lines) {
+        if (l.kind !== 'add') continue;
+        const values = changeValues(l.text);
+        if (!values.has(g.key)) continue;
+        const r = evalGuard(g, { values });
+        if (r.applies && r.broken) return { ...r, at: { path: h.path, line: l.line } };
+      }
+    }
     const v = change.values?.get(g.key);
     if (!v) return { applies: false, broken: false };
     // "3m" only counts when the guard names a unit too; a bare number takes the guard's unit
@@ -153,6 +214,7 @@ export function replaceValue(text, key, n) {
 export function guardDryRun(line, { changes = [], incidents = [], sourceIncident = null } = {}) {
   const p = parseLessonLine(line);
   if (!p.guard) return null;
+  if (p.guard.type === 'code') return { guard: guardText(p.guard), code: true, checked: 0, flagged: [], caught: 0, heldOut: [] };
   const causes = new Map();
   for (const i of incidents) for (const k of i.causedBy ?? []) causes.set(k, [...(causes.get(k) ?? []), i.key]);
   const seen = new Set();
@@ -180,6 +242,7 @@ export function guardDryRun(line, { changes = [], incidents = [], sourceIncident
 /** The dry-run as one sentence (panel, sandbox, Rovo/MCP say the same). */
 export function dryRunText(r, { area = 'this area', sourceIncident = null } = {}) {
   if (!r) return '';
+  if (r.code) return 'This rule reads code, so it runs on every pull request and coding-agent check from now on. Past changes in Jira hold no code to try it on.';
   const n = r.flagged.length;
   const past = `${r.checked} past change${r.checked === 1 ? '' : 's'} in ${area}`;
   const head = !r.checked

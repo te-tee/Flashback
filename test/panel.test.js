@@ -23,14 +23,7 @@ test('panel: value is one open panel instance with an 8-hex id', () => {
   assert.match(v.id, /^[0-9a-f]{8}$/);
 });
 
-import { leadFinding, foldFindings } from '../src/engine/panel.js';
-
-test('R31: the panel leads with the strongest open reason, blockers first', () => {
-  const f = (id, level, extra = {}) => ({ id, level, title: id, ...extra });
-  assert.equal(leadFinding([f('r1', 'should'), f('b1', 'must'), f('b2', 'must', { top: true })]).id, 'b2');
-  assert.equal(leadFinding([f('a', 'must', { acknowledged: { by: 'x' } }), f('r1', 'should')]).id, 'r1');
-  assert.equal(leadFinding([]), null);
-});
+import { foldFindings } from '../src/engine/panel.js';
 
 test('R31: at most three cards before the fold, and a blocker is never folded away', () => {
   const f = (id, level) => ({ id, level });

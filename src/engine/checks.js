@@ -33,6 +33,7 @@ const changeOf = (issue) => ({
   values: changeValues(`${issue.summary ?? ''}\n${issue.description ?? ''}`),
   subtasks: (issue.subtasks ?? []).map((s) => s.summary),
   labels: issue.labels ?? [],
+  code: issue.code ?? null, // only in a pull request or a coding agent's check
 });
 
 /**
@@ -254,7 +255,7 @@ function brokenLessons(ctx) {
     for (const l of lessons) {
       if (!l.guard) continue;
       // subtask / label guards only bind changes that touch the lesson's keys (else every change in the area would need them)
-      if (l.guard.type !== 'value' && !l.touches.some((k) => change.values.has(k))) continue;
+      if (!['value', 'code'].includes(l.guard.type) && !l.touches.some((k) => change.values.has(k))) continue;
       const r = evalGuard(l.guard, change);
       if (r.applies && r.broken) out.push({ inc, lesson: l, result: r });
     }
@@ -268,13 +269,21 @@ export function lessonBroken(ctx) {
   if (!hits.length) return null;
   const seen = new Set();
   return hits
-    .filter((h) => !seen.has(h.inc.key) && seen.add(h.inc.key))
+    // on the issue, one card per incident; in a diff, every broken lesson, each on its own line
+    .filter((h) => {
+      const id = ctx.issue.code ? `${h.inc.key} ${guardText(h.lesson.guard)}` : h.inc.key;
+      return !seen.has(id) && seen.add(id);
+    })
     .map(({ inc, lesson: l, result: r }) => {
       const g = guardText(l.guard);
       const who = l.approvedBy ? ` (approved by ${l.approvedBy.byName})` : '';
       const head = l.guard.type === 'value'
         ? `${l.guard.key} = ${r.actual} breaks the lesson from ${inc.key} (needs ${g.slice(l.guard.key.length + 1)})`
-        : `Missing ${g}, required by the lesson from ${inc.key}`;
+        : l.guard.type === 'code'
+          ? l.guard.never
+            ? `Code adds "${l.guard.never}", which breaks the lesson from ${inc.key}`
+            : `"${l.guard.uses}" without "${l.guard.needs}" breaks the lesson from ${inc.key}`
+          : `Missing ${g}, required by the lesson from ${inc.key}`;
       return {
         checkId: 'lesson-broken',
         matchedBy: MATCH.guard,
@@ -282,7 +291,7 @@ export function lessonBroken(ctx) {
         top: true,
         title: head,
         detail: `"${inc.summary}". The lesson${who}: "${l.text}"`,
-        guard: { text: g, ...(r.matched ? { matched: r.matched } : {}), ...(r.actual ? { actual: r.actual } : {}) },
+        guard: { text: g, ...(r.matched ? { matched: r.matched } : {}), ...(r.actual ? { actual: r.actual } : {}), ...(r.at ? { at: r.at } : {}), ...(ctx.issue.code ? { lesson: l.text } : {}) },
         ...(l.approvedBy ? { approvedBy: l.approvedBy } : {}),
         evidence: [ref('incident', inc), ...(l.pageId ? [{ type: 'page', key: l.pageId, label: l.pageTitle, url: l.pageUrl }] : [])],
         ...fixFor(l.guard, changeOf(ctx.issue).values.get(l.guard.key), ctx),

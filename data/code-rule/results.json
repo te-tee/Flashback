@@ -1,0 +1,2110 @@
+{
+"run": "2026-12-22",
+"firstRun": {
+"total": {
+"commits": 65719,
+"commitsStopped": 204,
+"stops": 217,
+"right": 199,
+"wrong": 18,
+"unparsed": 14,
+"slipped": 18,
+"addedWithoutTimeout": 243,
+"fixedLater": 26
+},
+"projects": {
+"airflow": {
+"head": "97f4e70de7def9481e4e491cdbabf7b7fdd37a84",
+"commits": 25666,
+"commitsStopped": 88,
+"stops": 98,
+"right": 92,
+"wrong": 6,
+"unparsed": 3,
+"slipped": 10,
+"addedWithoutTimeout": 118,
+"fixedLater": 13
+},
+"zulip": {
+"head": "b5ddf352d6faee188a1f2a1e4ecb509ba07c83ae",
+"commits": 25779,
+"commitsStopped": 77,
+"stops": 81,
+"right": 78,
+"wrong": 3,
+"unparsed": 5,
+"slipped": 2,
+"addedWithoutTimeout": 83,
+"fixedLater": 6
+},
+"certbot": {
+"head": "95e7f398fffdfdbe606501255fb605d418e8a19d",
+"commits": 5341,
+"commitsStopped": 37,
+"stops": 36,
+"right": 28,
+"wrong": 8,
+"unparsed": 6,
+"slipped": 6,
+"addedWithoutTimeout": 41,
+"fixedLater": 7
+},
+"conda": {
+"head": "e3dd0a3501650696f8711943bfa203a7d67cad01",
+"commits": 8933,
+"commitsStopped": 2,
+"stops": 2,
+"right": 1,
+"wrong": 1,
+"unparsed": 0,
+"slipped": 0,
+"addedWithoutTimeout": 1,
+"fixedLater": 0
+}
+}
+},
+"afterCorrection": {
+"total": {
+"commits": 65719,
+"commitsStopped": 201,
+"stops": 214,
+"right": 199,
+"wrong": 15,
+"unparsed": 14,
+"slipped": 18,
+"addedWithoutTimeout": 243,
+"fixedLater": 26
+},
+"projects": {
+"airflow": {
+"head": "97f4e70de7def9481e4e491cdbabf7b7fdd37a84",
+"commits": 25666,
+"commitsStopped": 85,
+"stops": 95,
+"right": 92,
+"wrong": 3,
+"unparsed": 3,
+"slipped": 10,
+"addedWithoutTimeout": 118,
+"fixedLater": 13
+},
+"zulip": {
+"head": "b5ddf352d6faee188a1f2a1e4ecb509ba07c83ae",
+"commits": 25779,
+"commitsStopped": 77,
+"stops": 81,
+"right": 78,
+"wrong": 3,
+"unparsed": 5,
+"slipped": 2,
+"addedWithoutTimeout": 83,
+"fixedLater": 6
+},
+"certbot": {
+"head": "95e7f398fffdfdbe606501255fb605d418e8a19d",
+"commits": 5341,
+"commitsStopped": 37,
+"stops": 36,
+"right": 28,
+"wrong": 8,
+"unparsed": 6,
+"slipped": 6,
+"addedWithoutTimeout": 41,
+"fixedLater": 7
+},
+"conda": {
+"head": "e3dd0a3501650696f8711943bfa203a7d67cad01",
+"commits": 8933,
+"commitsStopped": 2,
+"stops": 2,
+"right": 1,
+"wrong": 1,
+"unparsed": 0,
+"slipped": 0,
+"addedWithoutTimeout": 1,
+"fixedLater": 0
+}
+}
+},
+"stops": [
+{
+"project": "airflow",
+"commit": "3fc1b915eaba",
+"date": "2015-02-01",
+"path": "airflow/www/app.py",
+"line": 614,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "09d803d1916a",
+"date": "2015-07-13",
+"path": "airflow/hooks/druid_hook.py",
+"line": 42,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "19fef4109e29",
+"date": "2015-07-13",
+"path": "airflow/hooks/druid_hook.py",
+"line": 43,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "4d29e7b71fdc",
+"date": "2015-08-22",
+"path": "airflow/hooks/druid_hook.py",
+"line": 116,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d12dc188d97f",
+"date": "2015-10-24",
+"path": "airflow/www/views.py",
+"line": 747,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2016-11-03"
+},
+{
+"project": "airflow",
+"commit": "9c3a6b412909",
+"date": "2015-10-26",
+"path": "airflow/www/app.py",
+"line": 850,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "25ecdfb7ad74",
+"date": "2015-10-28",
+"path": "airflow/www/views.py",
+"line": 757,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2016-11-03"
+},
+{
+"project": "airflow",
+"commit": "4aac54d64437",
+"date": "2016-05-27",
+"path": "airflow/www/views.py",
+"line": 859,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2016-11-03"
+},
+{
+"project": "airflow",
+"commit": "d5ac6bd9d025",
+"date": "2016-11-27",
+"path": "airflow/api/client/json_client.py",
+"line": 27,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "49fd23a3ee02",
+"date": "2018-07-24",
+"path": "airflow/hooks/druid_hook.py",
+"line": 67,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d7e80d60f971",
+"date": "2018-11-13",
+"path": "airflow/contrib/hooks/gcp_sql_hook.py",
+"line": 383,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d7c954c97e06",
+"date": "2018-12-13",
+"path": "airflow/contrib/hooks/openfaas_hook.py",
+"line": 94,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d7c954c97e06",
+"date": "2018-12-13",
+"path": "airflow/contrib/hooks/openfaas_hook.py",
+"line": 62,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "7d904467d652",
+"date": "2019-06-24",
+"path": "airflow/contrib/hooks/gcp_sql_hook.py",
+"line": 471,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "dfecb609c4a9",
+"date": "2019-08-21",
+"path": "airflow/gcp/hooks/cloud_sql.py",
+"line": 488,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "62675b30c8aa",
+"date": "2019-10-24",
+"path": "airflow/hooks/druid_hook.py",
+"line": 88,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "62675b30c8aa",
+"date": "2019-10-24",
+"path": "airflow/hooks/druid_hook.py",
+"line": 102,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "62675b30c8aa",
+"date": "2019-10-24",
+"path": "airflow/hooks/druid_hook.py",
+"line": 108,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "014d129e86ca",
+"date": "2019-10-28",
+"path": "airflow/hooks/druid_hook.py",
+"line": 88,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "3bb60afc7b83",
+"date": "2020-03-13",
+"path": "airflow/providers/amazon/aws/hooks/base_aws.py",
+"line": 277,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "airflow",
+"commit": "6d5710785204",
+"date": "2020-04-16",
+"path": "airflow/cli/commands/info_command.py",
+"line": 395,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "e7c87fe453c6",
+"date": "2020-07-20",
+"path": "airflow/providers/amazon/aws/hooks/base_aws.py",
+"line": 217,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "airflow",
+"commit": "ef088314f8f1",
+"date": "2020-08-09",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 73,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "804548d58f20",
+"date": "2020-09-01",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 90,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "804548d58f20",
+"date": "2020-09-01",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 108,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "6ce855af118d",
+"date": "2020-10-24",
+"path": "airflow/providers/amazon/aws/hooks/base_aws.py",
+"line": 223,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "airflow",
+"commit": "08bc62b64d47",
+"date": "2020-11-28",
+"path": "scripts/ci/pre_commit/pre_commit_json_schema.py",
+"line": 72,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "850b74befe5e",
+"date": "2020-11-29",
+"path": "airflow/cli/commands/info_command.py",
+"line": 393,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "abf34b8aba33",
+"date": "2021-01-01",
+"path": "airflow/providers/openfaas/hooks/openfaas.py",
+"line": 86,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "723eeb4132d3",
+"date": "2021-09-11",
+"path": "dev/validate_version_added_fields_in_config.py",
+"line": 33,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "afd84f6f2dcb",
+"date": "2021-12-29",
+"path": "scripts/ci/pre_commit/pre_commit_vendor_k8s_json_schema.py",
+"line": 50,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "0b9257b870bc",
+"date": "2022-03-03",
+"path": "dev/breeze/src/airflow_ci/find_newer_dependencies.py",
+"line": 67,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "ffacf3e008ba",
+"date": "2022-03-03",
+"path": "dev/breeze/src/airflow_breeze/utils/run_utils.py",
+"line": 213,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "4ffd4f09532f",
+"date": "2022-04-03",
+"path": "dev/breeze/src/airflow_breeze/utils/run_utils.py",
+"line": 228,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "87e3733bbcb0",
+"date": "2022-04-24",
+"path": "dev/breeze/src/airflow_breeze/utils/find_newer_dependencies.py",
+"line": 105,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "10273e3c63e8",
+"date": "2022-07-06",
+"path": "airflow/providers/tabular/hooks/tabular.py",
+"line": 85,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "3b35325840e4",
+"date": "2022-07-06",
+"path": "airflow/providers/google/common/hooks/base_google.py",
+"line": 596,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "84b679937f22",
+"date": "2022-07-15",
+"path": "airflow/providers/tabular/hooks/tabular.py",
+"line": 84,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "37581dadaa97",
+"date": "2022-09-02",
+"path": "dev/breeze/src/airflow_breeze/utils/kubernetes_utils.py",
+"line": 213,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "73257628219e",
+"date": "2022-09-13",
+"path": "scripts/ci/runners/sync_authors.py",
+"line": 41,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "59e3198f7e5f",
+"date": "2022-11-10",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 193,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "59e3198f7e5f",
+"date": "2022-11-10",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 131,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "7fc442e288b2",
+"date": "2022-12-08",
+"path": "airflow/api_internal/internal_api_call.py",
+"line": 89,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d03607ea324c",
+"date": "2023-03-19",
+"path": "dev/validate_version_added_fields_in_config.py",
+"line": 88,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "739e6b5d7754",
+"date": "2023-05-24",
+"path": "airflow/providers/snowflake/hooks/snowflake_sql_api.py",
+"line": 220,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "739e6b5d7754",
+"date": "2023-05-24",
+"path": "airflow/providers/snowflake/hooks/snowflake_sql_api.py",
+"line": 156,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "72e5a318257d",
+"date": "2023-06-14",
+"path": "dev/breeze/src/airflow_breeze/utils/cdxgen.py",
+"line": 178,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "72e5a318257d",
+"date": "2023-06-14",
+"path": "dev/breeze/src/airflow_breeze/utils/github.py",
+"line": 53,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2024-06-28"
+},
+{
+"project": "airflow",
+"commit": "891c2e401928",
+"date": "2023-07-04",
+"path": "airflow/providers/snowflake/hooks/snowflake_sql_api.py",
+"line": 258,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d24933c3f49a",
+"date": "2023-08-06",
+"path": "airflow/providers/apache/druid/hooks/druid.py",
+"line": 127,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "1cf960d5d5f9",
+"date": "2023-08-14",
+"path": "dev/breeze/src/airflow_breeze/utils/backtracking.py",
+"line": 39,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "4198146f49b7",
+"date": "2023-10-21",
+"path": "airflow/auth/managers/fab/security_manager/override.py",
+"line": 1530,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "acff4c79dcbb",
+"date": "2023-10-26",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 151,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "acff4c79dcbb",
+"date": "2023-10-26",
+"path": "airflow/providers/google/cloud/hooks/dataprep.py",
+"line": 234,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "04e2fbd92bb6",
+"date": "2023-10-27",
+"path": "airflow/providers/amazon/aws/fs/s3.py",
+"line": 109,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "a8c062f781db",
+"date": "2023-11-16",
+"path": "dev/breeze/src/airflow_breeze/utils/cdxgen.py",
+"line": 384,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "57400fb1dbd2",
+"date": "2024-02-06",
+"path": "scripts/ci/pre_commit/pre_commit_update_chart_dependencies.py",
+"line": 35,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "df132b2dd6fc",
+"date": "2024-02-15",
+"path": "airflow/providers/google/cloud/operators/kubernetes_engine.py",
+"line": 534,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d2ba126404ce",
+"date": "2024-02-23",
+"path": "airflow/providers/apache/druid/hooks/druid.py",
+"line": 111,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "f36d17ce757e",
+"date": "2024-02-23",
+"path": "airflow/providers/amazon/aws/auth_manager/aws_auth_manager.py",
+"line": 508,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "airflow",
+"commit": "f418589e773f",
+"date": "2024-02-28",
+"path": "scripts/ci/pre_commit/pre_commit_update_installers.py",
+"line": 37,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "2967986a0088",
+"date": "2024-03-06",
+"path": "airflow/providers/snowflake/hooks/snowflake_sql_api.py",
+"line": 235,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "7776e9154d6f",
+"date": "2024-03-20",
+"path": "airflow/providers/fab/auth_manager/security_manager/override.py",
+"line": 346,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "9924bb6c709d",
+"date": "2024-03-26",
+"path": "dev/breeze/src/airflow_breeze/commands/release_management_commands.py",
+"line": 3193,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "1cac59ed6fd0",
+"date": "2024-04-01",
+"path": "dev/breeze/src/airflow_breeze/utils/version_utils.py",
+"line": 23,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "da79f6b206a3",
+"date": "2024-05-10",
+"path": "airflow/providers/apache/iceberg/hooks/iceberg.py",
+"line": 84,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "a586ea8b3ac5",
+"date": "2024-06-11",
+"path": "airflow/providers/google/cloud/utils/external_token_supplier.py",
+"line": 136,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "03263b68db03",
+"date": "2024-08-05",
+"path": "dev/breeze/src/airflow_breeze/commands/sbom_commands.py",
+"line": 671,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "03263b68db03",
+"date": "2024-08-05",
+"path": "dev/breeze/src/airflow_breeze/utils/cdxgen.py",
+"line": 579,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "295eea2b5056",
+"date": "2024-11-16",
+"path": "dev/backport/update_backport_status.py",
+"line": 77,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "7c9314464100",
+"date": "2024-12-30",
+"path": "dev/breeze/src/airflow_breeze/utils/github.py",
+"line": 202,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2025-04-29"
+},
+{
+"project": "airflow",
+"commit": "de6d83a00fd7",
+"date": "2025-01-04",
+"path": "scripts/ci/pre_commit/update_installers_and_pre_commit.py",
+"line": 56,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "87a3db98fc57",
+"date": "2025-02-26",
+"path": "dev/breeze/src/airflow_breeze/utils/kubernetes_utils.py",
+"line": 559,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "ae7d4d8b0246",
+"date": "2025-03-01",
+"path": "scripts/ci/pre_commit/update_installers_and_pre_commit.py",
+"line": 65,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "cae2232d9143",
+"date": "2025-03-19",
+"path": "dev/breeze/src/airflow_breeze/utils/kubernetes_utils.py",
+"line": 559,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "6cf9d0b0269c",
+"date": "2025-04-18",
+"path": "providers/snowflake/src/airflow/providers/snowflake/hooks/snowflake.py",
+"line": 198,
+"rule": "requests.post(",
+"right": true,
+"fixed": "2026-01-08"
+},
+{
+"project": "airflow",
+"commit": "8622db70977c",
+"date": "2025-05-03",
+"path": "scripts/ci/airflow_version_check.py",
+"line": 49,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "eb7c346dd0dc",
+"date": "2025-05-25",
+"path": "dev/breeze/src/airflow_breeze/utils/version_utils.py",
+"line": 34,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "eb7c346dd0dc",
+"date": "2025-05-25",
+"path": "dev/validate_version_added_fields_in_config.py",
+"line": 49,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "eb7c346dd0dc",
+"date": "2025-05-25",
+"path": "scripts/ci/airflow_version_check.py",
+"line": 49,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "eb7c346dd0dc",
+"date": "2025-05-25",
+"path": "scripts/ci/pre_commit/update_installers_and_pre_commit.py",
+"line": 58,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "fffbb5d07b8b",
+"date": "2025-06-05",
+"path": "providers/keycloak/src/airflow/providers/keycloak/auth_manager/keycloak_auth_manager.py",
+"line": 239,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "34f8fb6eb30e",
+"date": "2025-06-11",
+"path": "dev/validate_version_added_fields_in_config.py",
+"line": 94,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "8a4de86e3d79",
+"date": "2025-06-18",
+"path": "providers/keycloak/src/airflow/providers/keycloak/auth_manager/keycloak_auth_manager.py",
+"line": 277,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d06a27ecfeb0",
+"date": "2025-07-05",
+"path": "scripts/ci/pre_commit/update_installers_and_pre_commit.py",
+"line": 77,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "5aec2d5ea87b",
+"date": "2025-07-11",
+"path": "scripts/ci/pre_commit/update_installers_and_pre_commit.py",
+"line": 77,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "67596f9432ec",
+"date": "2025-07-26",
+"path": "devel-common/src/sphinx_exts/extra_provider_files_with_substitutions.py",
+"line": 43,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "d8e2c8559282",
+"date": "2025-09-14",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 113,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "cf82ae49a74a",
+"date": "2025-10-25",
+"path": "dev/breeze/src/airflow_breeze/utils/selective_checks.py",
+"line": 1317,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-10-25"
+},
+{
+"project": "airflow",
+"commit": "2ec28175caa2",
+"date": "2025-11-13",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 215,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "9917a04c0ced",
+"date": "2025-11-28",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 274,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "c273d8d1426d",
+"date": "2025-12-29",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 300,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "fdddc181370a",
+"date": "2026-03-04",
+"path": "scripts/ci/prek/download_k8s_schemas.py",
+"line": 173,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "4b69954d3d34",
+"date": "2026-03-12",
+"path": "dev/breeze/src/airflow_breeze/commands/pr_commands.py",
+"line": 342,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "airflow",
+"commit": "5c77949d28fb",
+"date": "2026-03-17",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 312,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "359d361de93f",
+"date": "2026-10-20",
+"path": "scripts/ci/prek/upgrade_important_versions.py",
+"line": 428,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2026-12-11"
+},
+{
+"project": "airflow",
+"commit": "e5f2c87a3ab0",
+"date": "2026-10-25",
+"path": "dev/breeze/src/airflow_breeze/utils/merged_pull_request_runs.py",
+"line": 192,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "airflow",
+"commit": "e499f1cac253",
+"date": "2026-11-14",
+"path": "scripts/ci/prek/check_fork_ci_gate_config.py",
+"line": 121,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "zulip",
+"commit": "5e70b5a291fd",
+"date": "2012-10-17",
+"path": "zephyr/models.py",
+"line": 297,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "a545876d5644",
+"date": "2012-10-17",
+"path": "zephyr/models.py",
+"line": 289,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ea916951f4c9",
+"date": "2012-10-17",
+"path": "zephyr/models.py",
+"line": 291,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "732ca19729d4",
+"date": "2012-10-22",
+"path": "zephyr/views.py",
+"line": 231,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "31496e918958",
+"date": "2012-11-13",
+"path": "zephyr/models.py",
+"line": 483,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "31496e918958",
+"date": "2012-11-13",
+"path": "zephyr/views.py",
+"line": 190,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "42a5ea9d2e93",
+"date": "2012-11-13",
+"path": "zephyr/models.py",
+"line": 496,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "42a5ea9d2e93",
+"date": "2012-11-13",
+"path": "zephyr/views.py",
+"line": 195,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "1a82741650d8",
+"date": "2013-01-11",
+"path": "zephyr/lib/actions.py",
+"line": 154,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "c9e2fed3f9a5",
+"date": "2013-01-16",
+"path": "zephyr/lib/actions.py",
+"line": 185,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "23b8833ec581",
+"date": "2013-03-22",
+"path": "zephyr/tornado_callbacks.py",
+"line": 251,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "6cc70d94f6b1",
+"date": "2013-03-28",
+"path": "zephyr/lib/event_queue.py",
+"line": 129,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f2b1de794038",
+"date": "2013-03-28",
+"path": "zephyr/lib/event_queue.py",
+"line": 195,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f5d3d15d6b32",
+"date": "2013-04-01",
+"path": "zephyr/tornado_callbacks.py",
+"line": 277,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f7b7f074e9d5",
+"date": "2013-07-26",
+"path": "zephyr/management/commands/gravatar_to_user_avatar.py",
+"line": 30,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "94ec1f3741a3",
+"date": "2014-07-29",
+"path": "zerver/lib/bugdown/__init__.py",
+"line": 162,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2014-07-29"
+},
+{
+"project": "zulip",
+"commit": "439b86fe3bf1",
+"date": "2015-02-05",
+"path": "zerver/views/__init__.py",
+"line": 758,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "439b86fe3bf1",
+"date": "2015-02-05",
+"path": "zerver/views/__init__.py",
+"line": 740,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "67d9e19ccf14",
+"date": "2016-10-11",
+"path": "zerver/views/auth.py",
+"line": 214,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "67d9e19ccf14",
+"date": "2016-10-11",
+"path": "zerver/views/auth.py",
+"line": 192,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "c93f1d4eda71",
+"date": "2016-12-07",
+"path": "zerver/lib/url_preview/preview.py",
+"line": 55,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2019-05-13"
+},
+{
+"project": "zulip",
+"commit": "8f97a811c4f7",
+"date": "2016-12-13",
+"path": "contrib_bots/lib/wikipedia.py",
+"line": 55,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "fa68a678cc3d",
+"date": "2016-12-16",
+"path": "tools/test-help-documentation.py",
+"line": 35,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "62f88aa77684",
+"date": "2016-12-21",
+"path": "contrib_bots/lib/commute_bot.py",
+"line": 215,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "13a1425bb79b",
+"date": "2016-12-26",
+"path": "contrib_bots/lib/define_bot.py",
+"line": 54,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "fd5c43341dd5",
+"date": "2016-12-26",
+"path": "contrib_bots/lib/giphy.py",
+"line": 85,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "778e50946470",
+"date": "2016-12-27",
+"path": "contrib_bots/lib/xkcd.py",
+"line": 103,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "0d8c18a6dd3f",
+"date": "2016-12-30",
+"path": "zerver/tornado/websocket_client.py",
+"line": 86,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "89dc7398563f",
+"date": "2017-01-08",
+"path": "tools/test-help-documentation.py",
+"line": 41,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "7738edb62f2c",
+"date": "2017-01-08",
+"path": "contrib_bots/lib/wikipedia.py",
+"line": 56,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "591efe2d6466",
+"date": "2017-01-12",
+"path": "contrib_bots/lib/foursquare.py",
+"line": 111,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "22d1aa396ba8",
+"date": "2017-01-23",
+"path": "contrib_bots/bots/commute_bot/commute_bot.py",
+"line": 216,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "71247048b4cb",
+"date": "2017-02-06",
+"path": "contrib_bots/bots/yoda_bot/yoda_bot.py",
+"line": 72,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "d90906c5214d",
+"date": "2017-03-14",
+"path": "contrib_bots/bots/define/define.py",
+"line": 59,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f13d6a18eb96",
+"date": "2017-05-01",
+"path": "zerver/migrations/0077_add_file_name_field_to_realm_emoji.py",
+"line": 72,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "089e5896a6ec",
+"date": "2017-05-28",
+"path": "contrib_bots/bots/youtube/youtube.py",
+"line": 22,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "695c71d2ccd7",
+"date": "2017-05-29",
+"path": "contrib_bots/bots/weather/weather.py",
+"line": 41,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "a48da1e6caf6",
+"date": "2017-06-19",
+"path": "api/bots/weather/weather.py",
+"line": 31,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f41718ea9552",
+"date": "2017-06-22",
+"path": "contrib_bots/lib/github_detail.py",
+"line": 75,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ba1a32ca744d",
+"date": "2017-11-28",
+"path": "tools/droplets/add_mentor.py",
+"line": 37,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "c0e30079f6df",
+"date": "2018-02-09",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 650,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "6a07897d3a38",
+"date": "2018-03-01",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 725,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "4b66a2d0dc84",
+"date": "2018-03-16",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 837,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "b133d175a7a9",
+"date": "2018-04-01",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 829,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "2c116e46ceb5",
+"date": "2018-04-01",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 815,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "8a291d0232e5",
+"date": "2018-04-15",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 987,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ebc2ee28e959",
+"date": "2018-04-15",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 918,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "7c0c3930a8f2",
+"date": "2018-04-15",
+"path": "zerver/lib/slack_data_to_zulip_data.py",
+"line": 964,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "43098a6f7cbf",
+"date": "2018-05-03",
+"path": "zerver/management/commands/register_server.py",
+"line": 67,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "3a6921e54bae",
+"date": "2018-07-23",
+"path": "zerver/lib/gitter_import.py",
+"line": 329,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "30cc7354ebee",
+"date": "2018-08-07",
+"path": "zerver/data_import/import_util.py",
+"line": 79,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "eefe7cccd22b",
+"date": "2018-08-07",
+"path": "zerver/data_import/import_util.py",
+"line": 131,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "9ddadd39f48e",
+"date": "2019-01-07",
+"path": "zerver/lib/video_calls.py",
+"line": 12,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "59555ee7e5c6",
+"date": "2019-05-13",
+"path": "zerver/lib/url_preview/preview.py",
+"line": 42,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2019-05-13"
+},
+{
+"project": "zulip",
+"commit": "59555ee7e5c6",
+"date": "2019-05-13",
+"path": "zerver/lib/url_preview/preview.py",
+"line": 79,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2019-05-13"
+},
+{
+"project": "zulip",
+"commit": "0b76b1610110",
+"date": "2019-05-13",
+"path": "zerver/lib/url_preview/preview.py",
+"line": 45,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2019-05-13"
+},
+{
+"project": "zulip",
+"commit": "0b76b1610110",
+"date": "2019-05-13",
+"path": "zerver/lib/url_preview/preview.py",
+"line": 82,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2019-05-13"
+},
+{
+"project": "zulip",
+"commit": "e09a29f4d32d",
+"date": "2019-08-26",
+"path": "zerver/data_import/slack.py",
+"line": 1029,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "e052ec58db25",
+"date": "2020-01-22",
+"path": "zerver/data_import/slack.py",
+"line": 1058,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "df5345705c84",
+"date": "2020-02-03",
+"path": "zerver/data_import/slack.py",
+"line": 1004,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "4d04fa311852",
+"date": "2020-06-03",
+"path": "zerver/views/video_calls.py",
+"line": 142,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "8dd83228e79a",
+"date": "2020-06-08",
+"path": "zerver/data_import/slack.py",
+"line": 1115,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "a389c7390d8a",
+"date": "2020-06-22",
+"path": "zerver/views/video_calls.py",
+"line": 193,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "9a2aad58d007",
+"date": "2020-09-14",
+"path": "zerver/data_import/import_util.py",
+"line": 499,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "9a2aad58d007",
+"date": "2020-09-14",
+"path": "zerver/data_import/import_util.py",
+"line": 604,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "9a2aad58d007",
+"date": "2020-09-14",
+"path": "zerver/data_import/import_util.py",
+"line": 651,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "7f69c1d3d534",
+"date": "2020-10-11",
+"path": "zerver/views/video_calls.py",
+"line": 194,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "4e9d58753560",
+"date": "2020-10-27",
+"path": "zerver/data_import/slack.py",
+"line": 1137,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "7c849fa940ad",
+"date": "2020-12-15",
+"path": "zerver/data_import/slack.py",
+"line": 1131,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ba7da6d5c0d6",
+"date": "2021-03-08",
+"path": "zerver/data_import/slack.py",
+"line": 1352,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ba7da6d5c0d6",
+"date": "2021-03-08",
+"path": "zerver/data_import/slack.py",
+"line": 1372,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "zulip",
+"commit": "c1d80561a697",
+"date": "2021-03-23",
+"path": "tools/droplets/create.py",
+"line": 284,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "5483ebae37bf",
+"date": "2021-08-02",
+"path": "zerver/data_import/slack.py",
+"line": 1382,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "zulip",
+"commit": "58b19761b89a",
+"date": "2021-10-07",
+"path": "zerver/data_import/slack.py",
+"line": 1413,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "10946caa3d49",
+"date": "2024-12-16",
+"path": "zerver/data_import/import_util.py",
+"line": 567,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "f81e514d07cd",
+"date": "2025-01-24",
+"path": "zerver/data_import/slack.py",
+"line": 1651,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ad22c3bd2a3c",
+"date": "2025-12-08",
+"path": "zerver/data_import/microsoft_teams.py",
+"line": 66,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "ed2cdc808314",
+"date": "2025-12-08",
+"path": "zerver/data_import/microsoft_teams.py",
+"line": 72,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "fc7b4c076d07",
+"date": "2025-12-16",
+"path": "zerver/data_import/import_util.py",
+"line": 689,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "zulip",
+"commit": "89c0925d8c09",
+"date": "2026-01-12",
+"path": "zerver/data_import/import_util.py",
+"line": 750,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "zulip",
+"commit": "9f09b5e56402",
+"date": "2026-06-08",
+"path": "zerver/data_import/slack.py",
+"line": 1842,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "bfa04c194209",
+"date": "2014-12-21",
+"path": "letsencrypt/client/network.py",
+"line": 43,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "c506480b64e7",
+"date": "2015-01-12",
+"path": "letsencrypt/client/validator.py",
+"line": 15,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "ba1ad6036c6c",
+"date": "2015-01-13",
+"path": "letsencrypt/client/validator.py",
+"line": 39,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "b4ef173245da",
+"date": "2015-01-13",
+"path": "letsencrypt/client/validator.py",
+"line": 35,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "cdf59a8b7f53",
+"date": "2015-01-18",
+"path": "letsencrypt/client/validator.py",
+"line": 60,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "cdf59a8b7f53",
+"date": "2015-01-18",
+"path": "letsencrypt/client/validator.py",
+"line": 77,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "c9589d33d337",
+"date": "2015-03-24",
+"path": "letsencrypt/client/network2.py",
+"line": 33,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "62cdf4a2f82b",
+"date": "2015-03-24",
+"path": "letsencrypt/client/network2.py",
+"line": 176,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "3676a6d87ab0",
+"date": "2015-03-24",
+"path": "letsencrypt/client/network2.py",
+"line": 191,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "4dfc7ea35827",
+"date": "2015-03-25",
+"path": "letsencrypt/client/network2.py",
+"line": 45,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "4dfc7ea35827",
+"date": "2015-03-25",
+"path": "letsencrypt/client/network2.py",
+"line": 62,
+"rule": "requests.post(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "a4704d72bd1d",
+"date": "2015-03-25",
+"path": "letsencrypt/client/network2.py",
+"line": 53,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "d4b9499e2b6f",
+"date": "2015-06-14",
+"path": "letsencrypt/plugins/manual.py",
+"line": 125,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "a0acf7c7030a",
+"date": "2015-06-29",
+"path": "acme/verify.py",
+"line": 21,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "ce32de023ddf",
+"date": "2015-06-29",
+"path": "acme/challenges.py",
+"line": 121,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "2b32b94c0bb4",
+"date": "2015-07-03",
+"path": "acme/client.py",
+"line": 521,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "2b32b94c0bb4",
+"date": "2015-07-03",
+"path": "acme/client.py",
+"line": 564,
+"rule": "requests.post(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "c927f0c89a4d",
+"date": "2015-07-22",
+"path": "letsencrypt/validator.py",
+"line": 35,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "c927f0c89a4d",
+"date": "2015-07-22",
+"path": "letsencrypt/validator.py",
+"line": 54,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "602f0b2dbefd",
+"date": "2015-11-01",
+"path": "acme/acme/challenges.py",
+"line": 255,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "20be8b327d5c",
+"date": "2017-01-31",
+"path": "certbot/eff.py",
+"line": 61,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "15c6c1388eb7",
+"date": "2017-06-20",
+"path": "certbot-compatibility-test/certbot_compatibility_test/validator.py",
+"line": 65,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "4ca03aec8db9",
+"date": "2019-02-05",
+"path": "acme/acme/challenges.py",
+"line": 311,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "2ddaf3db043e",
+"date": "2019-02-05",
+"path": "certbot/ocsp.py",
+"line": 140,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "9c405a3cd125",
+"date": "2019-02-28",
+"path": "certbot/ocsp.py",
+"line": 141,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "2b1c77c1ca79",
+"date": "2019-04-11",
+"path": "certbot-ci/certbot_integration_tests/certbot_tests/context.py",
+"line": 46,
+"rule": "requests.post(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "1df778859b7a",
+"date": "2019-06-14",
+"path": "certbot-ci/certbot_integration_tests/utils/proxy.py",
+"line": 18,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "2ac99fefe073",
+"date": "2019-07-10",
+"path": "certbot-ci/certbot_integration_tests/utils/pebble_artifacts.py",
+"line": 30,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "1c7105a94026",
+"date": "2019-08-02",
+"path": "certbot-ci/certbot_integration_tests/utils/pebble_ocsp_server.py",
+"line": 24,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "f743dbec3a04",
+"date": "2020-06-30",
+"path": "certbot-ci/certbot_integration_tests/utils/misc.py",
+"line": 325,
+"rule": "requests.get(",
+"right": true,
+"fixed": "2022-11-17"
+},
+{
+"project": "certbot",
+"commit": "086e6c46b6f4",
+"date": "2020-08-06",
+"path": "tools/create_github_release.py",
+"line": 47,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "afb07cf50d7f",
+"date": "2020-10-08",
+"path": "tools/finish_release.py",
+"line": 70,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "96a05d946c73",
+"date": "2020-12-16",
+"path": "certbot-ci/certbot_integration_tests/utils/acme_server.py",
+"line": 206,
+"rule": "requests.post(",
+"right": true
+},
+{
+"project": "certbot",
+"commit": "f54d9a325716",
+"date": "2022-03-16",
+"path": "certbot-ci/certbot_integration_tests/certbot_tests/context.py",
+"line": 47,
+"rule": "requests.post(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "680729655e57",
+"date": "2025-01-16",
+"path": "certbot-ci/certbot_integration_tests/certbot_tests/context.py",
+"line": 54,
+"rule": "requests.post(",
+"right": false
+},
+{
+"project": "certbot",
+"commit": "0eb8af20a5ee",
+"date": "2026-04-02",
+"path": "tools/notify_mattermost.py",
+"line": 35,
+"rule": "requests.get(",
+"right": true
+},
+{
+"project": "conda",
+"commit": "996c8b75d7ff",
+"date": "2016-06-15",
+"path": "conda/connection.py",
+"line": 124,
+"rule": "requests.get(",
+"right": false
+},
+{
+"project": "conda",
+"commit": "e9790ce7fec0",
+"date": "2017-07-22",
+"path": "conda/models/dag.py",
+"line": 173,
+"rule": "requests.post(",
+"right": true
+}
+]
+}

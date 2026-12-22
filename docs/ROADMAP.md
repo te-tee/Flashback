@@ -100,6 +100,7 @@ demo). Done in R30.
 | R49 Fewest steps to Go | Sign-off names which blocked changes to fix or move; Copy as Markdown; Rovo returns the same path | `test/pathToGo.test.js`, e2e |
 | R50 Dashboard gadget | One project's release sign-off on any Jira dashboard, with a project picker | e2e, real browser |
 | R51 Facts | FACTS.md, what was seen working versus only tested, and a test over every count in the docs; a comparison by kind of tool in the README | `test/facts.test.js` |
+| R52 Lessons about code | A lesson can end with `code "a" needs "b"` or `code never "a"`: the pull request and `check-diff` stop on the exact line. Replayed over 65,719 real commits: 199 of 217 stops right. Panel, welcome page and phone layout made shorter | `test/codeguards.test.js`, `test/code-rule-proof.test.js`; [result](code-rule-result.md) |
 | R24 (study 2) | Pre-registered GitLab.com study: Q1 go (191 of 385, 49.6%), Q2 narrow no-go (1.497× the baseline, bar 1.5×); in the Accuracy tab | `test/gitlab-proof.test.js` recomputes from the snapshot |
 | R21 (most) | README rewrite, DEVPOST.md, DEMO_SCRIPT.md, SUBMISSION_CHECKLIST.md, CI.md, SECURITY.md, LICENSE | Proof numbers pinned by `test/proof-parity.test.js` |
 | R23 | The sandbox's incident follows the accepted risk; fixes never raise the count; tour step 2 fast-forwards; "Blocker" replaces "Must fix" everywhere, Rovo and MCP included | `test/story.test.js` |

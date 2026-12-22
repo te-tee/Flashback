@@ -35,3 +35,18 @@ picture (lift 0.97×).
   instead of scoring areas." Never as "Flashback would have warned…".
 - Product implication worth considering: default `area-broke-before` / `active-fire` to quieter levels when an
   area has lessons, and lead the verdict with lessons and guards (already the case for the hero).
+
+## The same numbers as one table
+
+**Real data, Apache Flink (offline snapshot 2026-12-12, names removed, not affiliated with the ASF):** The history half of Flashback on real Flink data: it flags 83% of 3,099 changes and does no better than chance (0.97× the base rate, 1.03× the naive baseline).
+
+| Rule | Flags | Caught | Precision | × base rate |
+|---|---|---|---|---|
+| Flashback (history checks only) | 83% (2,562) | 8 of 10 | 0.31% | 0.97× |
+| Naive baseline | 96% (2,979) | 9 of 10 | 0.30% | 0.94× |
+| Chance | any | in proportion | 0.32% | 1.00× |
+
+Scope: lessons and guards can't run on Apache (no postmortems), so only the history checks ran. Pre-registered in
+[`docs/prereg.md`](prereg.md) at commit `9da8d07`, before any data was fetched; a **no-go** by its own bar and
+published anyway ([`docs/apache-result.md`](apache-result.md)). Reading: "this area broke recently" is noise at
+scale, which is why Flashback quotes what the team wrote down instead of scoring areas.

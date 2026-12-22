@@ -173,11 +173,11 @@ export function diffOut(r, values) {
   const read = [...(values ?? new Map()).entries()].map(([key, v]) => ({ key, value: `${v.n}${v.unit ? ` ${v.unit}` : ''}`, line: v.line }));
   const broken = r.findings
     .filter((f) => f.checkId === 'lesson-broken' && !f.acknowledged)
-    .map((f) => ({ lessonFrom: f.instance, rule: f.guard?.text, matchedLine: f.guard?.matched ?? null, value: f.guard?.actual ?? null, fix: f.fix?.label ?? null }));
+    .map((f) => ({ lessonFrom: f.instance, rule: f.guard?.text, ...(f.guard?.lesson ? { lesson: f.guard.lesson } : {}), matchedLine: f.guard?.matched ?? null, ...(f.guard?.at?.path ? { path: f.guard.at.path, line: f.guard.at.line } : {}), value: f.guard?.actual ?? null, fix: f.fix?.label ?? null }));
   return {
     ...base,
     readFromSnippet: read,
     brokenGuards: broken,
-    ...(read.length ? {} : { note: 'No "key = number" lines found in the snippet, so only the issue itself was checked.' }),
+    ...(read.length || broken.length ? {} : { note: 'No "key = number" lines found in the snippet. Lessons that check code were still run on it. Send the diff itself, not a summary.' }),
   };
 }

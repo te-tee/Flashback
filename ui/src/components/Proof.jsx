@@ -1,13 +1,12 @@
 import React from 'react';
 import { router } from '@forge/bridge';
-import { apacheClaim, pctText, proofLine, timesText } from '../../../src/engine/proof.js';
-import { CHECK_META } from '../../../src/engine/checks.js';
-import flink from '../proof/flink.json';
+import { pctText, proofLine, timesText } from '../../../src/engine/proof.js';
+import codeRule from '../proof/code-rule.json';
 import gitlab from '../proof/gitlab.json';
 import FaultLines from './FaultLines.jsx';
 
-// R15 proof view: every score next to the base rate and the naive baseline, for demo data and for real Apache Flink
-// history. Same table for both (engine/proof.js gives both the same shape), so nothing is presented differently.
+// R15 proof view: a code rule on real commits, GitLab.com's incidents, and this project's own replay next to the base
+// rate and the naive baseline. The Apache Flink study (docs/apache-result.md) is published there, not shown here.
 
 const n = (x) => x.toLocaleString('en-US');
 
@@ -43,34 +42,36 @@ export function ProofTable({ p, caption }) {
   );
 }
 
-/** The Apache Flink result: pre-registered, published although it was a no-go. */
-export function ApacheProof() {
-  const checks = Object.entries(flink.perCheck).filter(([, c]) => c.fired > 0);
+const DOC = 'https://github.com/te-tee/Flashback/blob/main/docs';
+
+/** A lesson about code, replayed over real commits (docs/code-rule-method.md, docs/code-rule-result.md). */
+export function CodeProof() {
+  const r = codeRule;
   return (
-    <section className="proof" aria-label="Apache Flink result">
-      <p className="proof-label small">
-        <span className="chip">Real data</span> Offline snapshot of public Apache Jira, {flink.snapshot}. Keys, dates, components and links only: no text,
-        no people. Not affiliated with the Apache Software Foundation.
+    <section className="proof" aria-label="Replay on real code">
+      <p className="proof-claim">
+        One lesson, written as a rule about code, replayed over {n(r.commits)} real commits: {Math.round((r.right / r.stops) * 100)}% of its stops were right.
       </p>
-      <p className="proof-claim">{apacheClaim(flink)}</p>
-      <p className="small">
-        That’s why Flashback quotes what your team wrote down instead of scoring areas: in a big project almost every area broke recently, so
-        “this area broke before” flags nearly everything.
-      </p>
-      <ProofTable p={flink} caption={`${n(flink.ships)} changes fixed in 2023–24; ${flink.causing} later linked as the cause of a regression (base rate ${pctText(flink.baseRate)}).`} />
-      <p className="small proof-scope">
-        <strong>Scope:</strong> lessons and guards can’t run on Apache: it has no postmortems. Only the history checks ran (
-        {checks.map(([id, c], i) => (
-          <span key={id}>{i ? ', ' : ''}{CHECK_META[id]?.name ?? id}: fired on {n(c.fired)}, {c.causing} caused one</span>
-        ))}
-        ). Small n: {flink.causing} regressions, so recall says little; the flag rate and the lift are the robust part.
-      </p>
+      <p className="proof-rule"><code>Every outgoing request needs a timeout. — guard: code "requests.get(" needs "timeout"</code></p>
+      <ul className="proof-tiles">
+        <li><strong>{r.right} of {r.stops}</strong> stops were right: that line really had no timeout</li>
+        <li><strong>{r.addedWithoutTimeout - r.slipped} of {r.addedWithoutTimeout}</strong> calls added without a timeout were caught</li>
+        <li><strong>{r.wrong}</strong> wrong stops in {n(r.commits)} commits, so the check can stay on</li>
+      </ul>
+      <table className="proof-table">
+        <caption className="small muted">Every commit to the Python code of four public projects, through the check that runs on a pull request.</caption>
+        <thead><tr><th scope="col">Project</th><th scope="col">Commits</th><th scope="col">Stops</th><th scope="col">Right</th></tr></thead>
+        <tbody>
+          {r.projects.map((p) => (
+            <tr key={p.name}><th scope="row">{p.name}</th><td>{n(p.commits)}</td><td>{p.stops}</td><td>{p.right}</td></tr>
+          ))}
+        </tbody>
+      </table>
       <p className="small muted">
-        Serious regressions only: {flink.seriousOnly.flashback.caught} of {flink.seriousOnly.causing}, {timesText(flink.seriousOnly.flashback.lift)} the base rate (n = {flink.seriousOnly.causing}).{' '}
-        Rules, data, metrics and the go/no-go bar were committed before any data was fetched:{' '}
-        <button className="link small" onClick={() => router.open(flink.prereg.url)}>pre-registration ({flink.prereg.commit})</button>
+        One rule on four projects, which don’t use Flashback and are not affiliated with it. The method was written before the run:{' '}
+        <button className="link small" onClick={() => router.open(`${DOC}/code-rule-method.md`)}>method</button>
         {' · '}
-        <button className="link small" onClick={() => router.open(flink.result.url)}>full result</button>
+        <button className="link small" onClick={() => router.open(`${DOC}/code-rule-result.md`)}>full result</button>
       </p>
     </section>
   );
@@ -111,15 +112,18 @@ export function GitLabProof() {
         {gitlab.q1.servicesWithReview.n} services ever had a review: the reviews are concentrated where incidents keep happening. Flashback’s job is to put
         that review in front of the next change, and to block a change that breaks a lesson written as a check.
       </p>
-      <ProofTable
+      <details className="proof-more">
+        <summary>Can it predict which change breaks? No, and we published that too.</summary>
+        <ProofTable
         p={{ ships: q2.ships, causing: q2.causing, baseRate: q2.baseRate, flashback: q2.flashback, baseline: q2.baseline }}
         caption={`Can a lessons-based rule predict which of ${q2.ships} changes broke? ${q2.causing} were followed by a change-caused incident in their service within 7 days (base rate ${pctText(q2.baseRate)}).`}
       />
       <p className="small proof-scope">
         <strong>Prediction: no-go by the pre-registered bar.</strong> {timesText(q2.flashback.lift)} the base rate but {q2.liftOverBaseline}× the naive baseline, short of the 1.5×
         bar, and a simple “busy service” count does as well. So Flashback doesn’t claim to predict which change breaks. It claims what this data supports: the lesson
-        was usually already written down.
-      </p>
+        was often already written down.
+        </p>
+      </details>
       <p className="small muted">
         Written down before the data was fetched:{' '}
         <button className="link small" onClick={() => router.open(gitlab.prereg.url)}>pre-registration ({gitlab.prereg.commit})</button>

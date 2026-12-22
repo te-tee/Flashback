@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { session } from './session.js';
 import { checkOut } from '../../src/engine/toolResult.js';
 import { receiptStamp } from '../src/receipts.js';
+import { prDiff } from './PullRequest.jsx';
 
 // The sandbox's Rovo chat and Claude Code terminal. Both call the same resolvers the Rovo actions and MCP tools call;
 // the sentences are a template over the tool output (on a site, Rovo or Claude writes them from that same output).
@@ -63,7 +64,7 @@ function answerAccuracy() {
   const e = rp.evaluation;
   return [
     `Replayed as of each release day, Flashback warned before **${rp.caught} of ${rp.total}** incidents that a release caused (recall ${e.recall.pct}%). ${e.precision.causedIncident} of ${e.precision.flagged} flagged releases went on to cause one (precision ${e.precision.pct}%).`,
-    'On real public data (Apache Flink, GitLab.com), history alone did no better than simple baselines at predicting which change breaks, and Flashback says so. What it does reliably: put the written lesson in front of the next change, and block a change that breaks one.',
+    'Flashback doesn’t predict which change breaks; on real public data, history alone did no better than simple baselines. What it does: put the written lesson in front of the next change, and block a change that breaks one.',
   ];
 }
 
@@ -101,37 +102,44 @@ export function Rovo({ step }) {
 // minimal and safe: escape everything, then only **bold**
 const md = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
+// The agent's two tries at the same change: what it wrote first, and what it wrote after reading the lessons.
+const TRIES = [
+  { say: 'Seat hold set to 3 minutes. Expired holds now go straight back on sale. Pushing.', diff: prDiff({ hold: 3, checked: false }) },
+  { say: 'Two lessons from INC-19 apply here. I set the hold to 5 minutes and check the order is unpaid before releasing the seat.', diff: prDiff({ hold: 5, checked: true }) },
+];
+
 export function Agent({ step }) {
-  const [value, setValue] = useState('3');
-  const [runs, setRuns] = useState([]);
-  const run = () => {
-    const snippet = `+seat_hold_minutes = ${value}`;
-    const r = session.resolvers().ciCheck({ issueKey: 'TIX-61', diff: snippet });
-    const b = r.brokenLessons[0];
-    setRuns((x) => [...x, { value, pass: r.pass, line: b ? `Blocked: seat_hold_minutes = ${value} breaks the lesson from ${b.lessonFrom} (needs ${b.rule.replace('seat_hold_minutes ', '')}).` : `Passes: no written lesson broken. ${r.headline}.` }]);
-  };
+  const [tries, setTries] = useState(0);
+  const runs = TRIES.slice(0, tries).map((t) => ({ ...t, r: session.resolvers().ciCheck({ issueKey: 'TIX-61', diff: t.diff }) }));
   return (
     <div className="asst">
       {step}
       <h1 className="sb-h1">Claude Code: check before you push</h1>
-      <p className="small muted">A coding agent calls Flashback’s <code>check-diff</code> tool over MCP with the values it is about to ship. The same check runs as a git pre-push hook.</p>
+      <p className="small muted">A coding agent has never seen your postmortems. Flashback’s <code>check-diff</code> tool hands it the lesson before the code leaves the laptop.</p>
       <div className="term" role="log" aria-live="polite">
-        <p><span className="term-p">$</span> git push origin TIX-61-shorten-seat-hold</p>
-        <p className="term-dim">pre-push: asking Flashback about TIX-61…</p>
-        {runs.map((r, i) => (
+        {tries === 0 && <p className="term-dim">Task: ship TIX-61, “Shorten seat hold from 10 to 3 minutes”</p>}
+        {runs.map(({ say, r }, i) => (
           <React.Fragment key={i}>
-            <p className="term-dim">  check-diff  issueKey: TIX-61  snippet: "+seat_hold_minutes = {r.value}"</p>
-            <p className={r.pass ? 'term-ok' : 'term-bad'}>  → {r.line}</p>
-            <p className={r.pass ? 'term-ok' : 'term-bad'}>{r.pass ? 'Pushed.' : 'error: failed to push: Flashback said Blocked'}</p>
+            <p>● {say}</p>
+            <p><span className="term-p">$</span> git push origin TIX-61-shorten-seat-hold</p>
+            {r.brokenLessons.map((b) => (
+              <React.Fragment key={b.rule}>
+                <p className="term-bad">  ✕ {b.path}:{b.line} breaks the lesson from {b.lessonFrom}: needs {b.rule}</p>
+                <p className="term-dim">    “{b.lesson}”</p>
+              </React.Fragment>
+            ))}
+            <p className={r.pass ? 'term-ok' : 'term-bad'}>{r.pass ? '  ✓ No lesson broken. Pushed.' : 'error: push stopped by Flashback'}</p>
           </React.Fragment>
         ))}
       </div>
-      <div className="pr-edit">
-        <label className="small" htmlFor="ag-value">The agent sets</label>
-        <code>seat_hold_minutes =</code>
-        <input id="ag-value" type="number" min="0" max="120" value={value} onChange={(e) => setValue(e.target.value)} />
-        <button className="btn btn-primary" onClick={run}>Run the pre-push check</button>
-      </div>
+      <p className="sb-actions">
+        {tries < TRIES.length ? (
+          <button className="btn btn-primary" onClick={() => setTries(tries + 1)}>{tries === 0 ? 'Let the agent push' : 'Let it fix the code'}</button>
+        ) : (
+          <button className="btn btn-subtle" onClick={() => setTries(0)}>Run it again</button>
+        )}
+      </p>
+      <p className="small muted">The agent’s words are scripted for the sandbox; the check is Flashback’s real one. It also runs as a git pre-push hook.</p>
     </div>
   );
 }

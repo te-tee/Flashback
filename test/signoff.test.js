@@ -45,7 +45,7 @@ test('the track record counts outcomes per area and warns when most accepted ris
   assert.deepEqual([t.accepted, t.bit, t.nearby, t.held, t.watching], [4, 1, 1, 1, 1]);
   assert.equal(t.sentence, 'In booking, 4 risks were accepted before: 1 bit back, 1 had an incident nearby, 1 held up, 1 still in the 30-day window.');
   assert.equal(t.warn, true);
-  assert.equal(t.plans, '1 signed plan tested by a real incident: 1 did not');
+  assert.equal(t.plans, '1 signed plan tested by a real incident: 1 did not work');
   assert.equal(riskOutcome({ outcome: null }), 'not-shipped');
 });
 
