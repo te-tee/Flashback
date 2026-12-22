@@ -56,7 +56,7 @@ to me and I will).
 ## 3. Record the video
 
 Follow `docs/DEMO_SCRIPT.md`. Under 5 minutes, YouTube, **public**, captions corrected. Put the link in the README and
-`docs/DEVPOST.md`.
+`docs/DEVPOST.md`. Done: https://youtu.be/FF1Ag87xvQg (3:20).
 
 ## 4. Optional: Marketplace bonus
 
