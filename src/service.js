@@ -22,6 +22,7 @@ import { receiptView } from './engine/receipt.js';
 import { postedReceipts } from './receipt.js';
 import { acceptedOf, badgesOf, offeredFixes, suspects, usualLag } from './engine/suspects.js';
 import { premortemPlan } from './engine/premortem.js';
+import { expectedReport } from './engine/expected.js';
 import { rulesHash } from './engine/proof.js';
 
 // Service layer: the single entry point used by the issue panel, Release Radar, workflow validator,
@@ -33,11 +34,14 @@ export function assertIssueKey(key) {
   return key.trim().toUpperCase();
 }
 
+/** When an incident started and, once it's over, ended. */
+const whenOf = (i) => ({ occurredAt: i?.occurredAt ?? null, resolvedAt: i?.resolved ? i.resolvedAt ?? null : null });
+
 /** Compact view of the context for the blast map and explanations (no raw bodies). */
 function mapData(ctx) {
   return {
     area: ctx.area,
-    incidents: ctx.incidents.map(({ key, summary, serious, resolved, occurredAt, synthetic, status }) => ({ key, summary, serious, resolved, occurredAt, synthetic, status })),
+    incidents: ctx.incidents.map(({ key, summary, serious, resolved, occurredAt, resolvedAt, synthetic, status }) => ({ key, summary, serious, resolved, occurredAt, resolvedAt, synthetic, status })),
     pages: ctx.pages.map(({ id, title, url, kind, lastReviewedAt, incidentKey }) => ({ id, title, url, kind, lastReviewedAt, incidentKey })),
     people: [ctx.area?.lead, ctx.issue.assignee].filter(Boolean),
     related: ctx.related ?? [],
@@ -160,7 +164,7 @@ export async function runCheck(issueKey, { cache, snippet, nested = false } = {}
       suspects: history.length || causingChangeKeys(ctx.issue.links).length ? null : await incidentSuspects(ctx).catch((e) => (console.warn('suspects failed', e.message), null)),
       riskBefore: await riskBeforeIncident(ctx).catch((e) => (console.warn('accepted risk lookup failed', e.message), [])),
       lessons: incidentLessons(ctx), // M12: write the lessons once it's resolved
-      issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: ctx.incidents.find((i) => i.key === ctx.issue.key)?.occurredAt ?? null },
+      issue: { key: ctx.issue.key, summary: ctx.issue.summary, status: ctx.issue.status, ...whenOf(ctx.incidents.find((i) => i.key === ctx.issue.key)), area: ctx.area?.name ?? null },
       verdict: 'ready',
       findings: [],
       searched: ctx.searched,
@@ -244,8 +248,10 @@ export async function acknowledgeFinding(issueKey, findingId, reason, accountId,
   const checkedPlan = typeof plan === 'string' && plan.trim() ? premortemPlan(plan) : null;
   if (checkedPlan?.error) throw userError(checkedPlan.error);
   const pm = checkedPlan && typeof planFor === 'string' && ISSUE_KEY_RE.test(planFor) ? { planFor, plan: checkedPlan.text, ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.trim().slice(0, 1000) } : {}) } : {};
+  // R53: the report they are signing for, written here from the app's own reading and never from what the browser sent
+  const expected = pm.planFor ? expectedReport({ finding, incidents: r._ctx?.incidents ?? [], area: r._ctx?.area?.name ?? null, changeKey: issueKey }) : null;
   const user = await me(accountId);
-  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...pm, ...(via ? { via } : {}) });
+  await addAck(issueKey, findingId, { by: user.accountId, byName: user.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...pm, ...(expected?.incidentKey === pm.planFor ? { expected } : {}), ...(via ? { via } : {}) });
   return publicResult(await runCheck(issueKey));
 }
 

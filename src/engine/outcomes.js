@@ -117,8 +117,11 @@ export function pastReceipt(rows = [], { exclude = null } = {}) {
     .sort((a, b) => rank(a) - rank(b) || (a.releasedAt < b.releasedAt ? 1 : -1))[0];
   if (!best) return null;
   const { ack } = best;
+  const others = rows.filter((r) => r.changeKey !== exclude);
   return {
     kind: 'ack',
+    // R53: the area's track record, shown to the next person about to accept a risk here
+    tally: { accepted: others.length, bit: others.filter((r) => r.followedBy.some((i) => i.causedByThisChange)).length },
     issueKey: best.changeKey,
     issueSummary: best.summary,
     findingId: ack.findingId,

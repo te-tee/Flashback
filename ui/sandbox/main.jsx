@@ -6,6 +6,7 @@ import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
 import { MorePlaces, STEPS, Tour } from './tour.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
+import { AirflowStory, GitLabStory } from '../src/components/TrueStories.jsx';
 import { A11yCheck, A11yProgress } from './A11yCheck.jsx';
 import Dashboard from './Dashboard.jsx';
 import { session } from './session.js';
@@ -109,87 +110,86 @@ function Bite({ tourOpen }) {
         {!shipped && (
           <>
             <li><strong>TIX-61 gets its two fixes.</strong> <span className="muted">The seat hold goes back to 5 minutes, and the booking owner is added as a reviewer.</span></li>
-            <li><strong>One risk is accepted, with a signed plan.</strong> <span className="muted">There is no time for the load test INC-17 asks for, so the plan reads: “Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.”</span></li>
+            <li><strong>One risk is accepted, and its report is signed and sealed.</strong> <span className="muted">There is no time for the load test INC-17 asks for, so the plan reads: “Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.”</span></li>
             <li><strong>TIX-61 ships.</strong> <span className="muted">The release, the verdict and the decision go into its signed record.</span></li>
           </>
         )}
         <li><strong>The on-sale goes wrong.</strong> <span className="muted">A new booking incident opens.</span></li>
         <li><strong>Flashback suggests the change behind it.</strong> <span className="muted">You confirm it with one click.</span></li>
-        <li><strong>The accepted risk comes back.</strong> <span className="muted">Who signed it, their plan, and one question: did the plan work?</span></li>
+        <li><strong>The seal opens.</strong> <span className="muted">What the signer expected, next to what happened, and one question: did the plan work?</span></li>
       </ol>
       {!tourOpen && <p className="sb-bite-go">{STEPS.find((st) => st.href === '#/bite').action()}</p>}
     </section>
   );
 }
 
-/** R40: the first screen a judge sees. The problem, the proof, who it's for and the way in, before any Jira chrome. */
+/** R40: the first screen a judge sees: what it does, two true stories, the three scenes, and the evidence. */
 function Welcome({ onStart }) {
   return (
     <section className="sb-welcome" aria-labelledby="sb-welcome-h">
       <div className="sb-hero">
         <div className="sb-hero-text">
           <p className="sb-welcome-k">Codegeist 2026 · Apps for Software Teams · built on Atlassian Forge</p>
-          <h1 id="sb-welcome-h" className="sb-welcome-h">Your team already wrote down why the last outage happened. Flashback makes the next change read it.</h1>
+          <h1 id="sb-welcome-h" className="sb-welcome-h">Before you accept a risk, read the incident report you’d be writing.</h1>
           <p className="sb-welcome-sub">
-            It blocks a change that breaks a lesson, in Jira and on the exact line of the pull request. And when someone accepts
-            a risk that comes back, the incident shows who decided, and whether their plan worked.
+            Flashback checks every change against what your team already learned, and blocks one that breaks a lesson. If you accept
+            the risk that’s left, you sign that report and it’s sealed. If it ever happens, the seal opens on the incident.
           </p>
           <p className="sb-welcome-go">
-            <a className="btn btn-primary btn-lg" href="#/browse/TIX-61" onClick={onStart}>Start the 3-minute tour →</a>
-            <a className="btn btn-subtle btn-lg" href="#/radar">Explore on my own</a>
+            <a className="btn btn-primary btn-lg" href="#/browse/TIX-61" onClick={onStart}>See it in three scenes →</a>
+            <a className="btn btn-subtle btn-lg" href="#/pr">Type your own code</a>
           </p>
           <p className="small muted sb-welcome-note">The app’s real engine and screens, on a fictional ticketing company. Nothing leaves your browser.</p>
         </div>
+        <ol className="sb-scenes" aria-label="The three scenes">
+          {STEPS.map((st, n) => (
+            <li key={st.label}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong><span className="muted">{st.line}</span></span></li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <p className="sb-band-h">It happens to good teams</p>
+        <div className="stories"><GitLabStory /><AirflowStory /></div>
+        <p className="small muted sb-band-note">Neither project uses Flashback or is affiliated with it. The first shows the problem, not something we claim to have stopped.</p>
+      </div>
+      <div className="sb-proof">
         <div className="sb-hero-viz">
           <FaultLines compact onExplore={() => { window.location.hash = '#/radar/gitlab'; }} />
-          <p className="small muted sb-hero-cap">Real data: every incident a change caused on GitLab.com in 2023 and 2024. Blue means that team had already written an incident review.</p>
+          <p className="small muted sb-hero-cap">Every incident a change caused on GitLab.com in 2023 and 2024. Blue means that team had already written an incident review.</p>
+        </div>
+        <div className="sb-proof-text">
+          <p className="sb-band-h">What we measured</p>
+          <dl className="sb-facts">
+            <div><dt>92%</dt><dd>of its stops were right when one lesson, written as a rule about code, was replayed over <strong>65,719 real commits</strong>.</dd></div>
+            <div><dt>49.6%</dt><dd>of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>. Incidents with other causes: 48.0%, because reviews pile up where things keep breaking.</dd></div>
+            <div><dt>6 places</dt><dd><strong>run the same rules</strong>: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code. A pipeline stops only for a broken lesson.</dd></div>
+          </dl>
         </div>
       </div>
-      <div className="sb-welcome-stats">
-        <div className="sb-stat">
-          <p className="sb-stat-n">49.6%</p>
-          <p className="sb-stat-t">of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>. Incidents with other causes: 48.0%, because reviews pile up where things keep breaking.</p>
-        </div>
-        <div className="sb-stat">
-          <p className="sb-stat-n">92%</p>
-          <p className="sb-stat-t">of its stops were right when one lesson, written as a rule about code, was replayed over <strong>65,719 real commits</strong>.</p>
-        </div>
-        <div className="sb-stat">
-          <p className="sb-stat-n">6 places</p>
-          <p className="sb-stat-t"><strong>run the same rules</strong>: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code. A pipeline stops only for a broken lesson.</p>
-        </div>
-      </div>
-      <ol className="sb-welcome-steps" aria-label="What the tour shows">
-        {STEPS.map((st, n) => (
-          <li key={st.label}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{st.line}</span></span></li>
-        ))}
-      </ol>
     </section>
   );
 }
 
-// The tour's own screens first, then where else the same answer shows up, then the rest.
+// The story, then one thing to try, then everything else behind "More".
 const NAV = [
-  { group: 'Start', items: [
-    { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
-  ] },
   { group: 'The story', items: [
+    { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
     { href: '#/browse/TIX-61', label: 'TIX-61 The change', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
-    { href: '#/pr', label: 'Pull request #42', icon: '⑂', is: (r) => r.view === 'pr' },
     { href: '#/bite', label: 'Friday’s incident', icon: '▲', is: (r) => r.view === 'bite' || (!!r.key && r.key === session.bite()?.key) },
-    { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
   ] },
-  { group: 'Same answer, elsewhere', items: [
-    { href: '#/rovo', label: 'Ask Rovo', icon: '✦', is: (r) => r.view === 'rovo' },
+  { group: 'Try it yourself', items: [
+    { href: '#/pr', label: 'Type your own code', icon: '⑂', is: (r) => r.view === 'pr' },
+    { href: '#/radar', label: 'Release sign-off', icon: '◎', is: (r) => r.view === 'radar' },
+  ] },
+  { group: 'More', fold: true, items: [
     { href: '#/agent', label: 'Claude Code pre-push', icon: '›_', is: (r) => r.view === 'agent' },
+    { href: '#/rovo', label: 'Ask Rovo', icon: '✦', is: (r) => r.view === 'rovo' },
     { href: '#/browse/CHG-12', label: 'CHG-12 Change request', icon: '⇄', is: (r) => r.key === 'CHG-12' },
     { href: '#/dashboard', label: 'Dashboard gadget', icon: '▦', is: (r) => r.view === 'dashboard' },
-  ] },
-  { group: 'More to look at', items: [
+    { href: '#/browse/INC-21', label: 'INC-21 Write a lesson', icon: '▲', is: (r) => r.key === 'INC-21' },
+    { href: '#/browse/INC-19', label: 'INC-19 Its lessons', icon: '▲', is: (r) => r.key === 'INC-19' },
     { href: '#/browse/TIX-63', label: 'TIX-63 Already live', icon: '◆', is: (r) => r.key === 'TIX-63' },
     { href: '#/browse/TIX-62', label: 'TIX-62 Nothing to flag', icon: '◆', is: (r) => r.key === 'TIX-62' },
-    { href: '#/browse/INC-19', label: 'INC-19 Its lessons', icon: '▲', is: (r) => r.key === 'INC-19' },
-    { href: '#/browse/INC-21', label: 'INC-21 No lessons yet', icon: '▲', is: (r) => r.key === 'INC-21' },
     { href: '#/a11y', label: 'Check accessibility', icon: '✓', is: (r) => r.view === 'a11y' },
   ] },
 ];
@@ -197,17 +197,25 @@ const NAV = [
 function Sidebar({ route }) {
   return (
     <nav className="sb-side" aria-label="Sandbox navigation">
-      {NAV.map((g) => (
-        <div key={g.group} className="sb-side-group">
-          <p className="sb-side-h">{g.group}</p>
-          {g.items.filter((it) => !it.href.startsWith('#/browse/') || session.has(it.href.split('/').pop())).map((it) => (
-            <a key={it.href} href={it.href} aria-current={it.is(route) ? 'page' : undefined}>
-              <span className="sb-side-ico" aria-hidden="true">{it.icon}</span>
-              {it.label}
-            </a>
-          ))}
-        </div>
-      ))}
+      {NAV.map((g) => {
+        const links = g.items.filter((it) => !it.href.startsWith('#/browse/') || session.has(it.href.split('/').pop())).map((it) => (
+          <a key={it.href} href={it.href} aria-current={it.is(route) ? 'page' : undefined}>
+            <span className="sb-side-ico" aria-hidden="true">{it.icon}</span>
+            {it.label}
+          </a>
+        ));
+        return g.fold ? (
+          <details key={g.group} className="sb-side-group sb-side-more" open={g.items.some((it) => it.is(route)) || undefined}>
+            <summary className="sb-side-h">{g.group}</summary>
+            {links}
+          </details>
+        ) : (
+          <div key={g.group} className="sb-side-group">
+            <p className="sb-side-h">{g.group}</p>
+            {links}
+          </div>
+        );
+      })}
       <p className="sb-side-foot small">The app’s real engine and screens, on a fictional company. Nothing leaves your browser.</p>
     </nav>
   );
@@ -241,7 +249,7 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', finish: 'Tour complete', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility', dashboard: 'Dashboard gadget' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It came back', finish: 'What else it does', pr: 'Type your own code', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility', dashboard: 'Dashboard gadget' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);

@@ -1,6 +1,7 @@
 import React, { forwardRef, useState } from 'react';
 import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
+import { ReportToSign } from './SealedReport.jsx';
 import { PREMORTEM_PLAN_MAX, premortemPlan, premortemReason, premortemText } from '../../../src/engine/premortem.js';
 
 // the engine's match words, where a plainer one reads better on the card
@@ -25,7 +26,7 @@ function Evidence({ e }) {
 /** R7 spike: a pre-mortem instead of a justification. One prompt (the finding above already shows the incident and the
  *  lesson) and one question: what is the plan if it happens again. The last plan signed for this incident is offered as
  *  a quote with "Use this plan", never pre-filled: a signed record always starts from the signer's own choice. */
-function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
+function PremortemForm({ f, p, expected, tally, busy, locked, onAck, onCancel }) {
   const last = f.lastPlan ?? null;
   const [plan, setPlan] = useState('');
   const checked = premortemPlan(plan);
@@ -39,10 +40,14 @@ function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
         onAck(f, premortemReason({ incidentKey: p.incidentKey, text: checked.text }), { premortem: premortemText(p), planFor: p.incidentKey, plan: checked.text });
       }}
     >
-      <div className="premortem">
-        <p className="premortem-k">Pre-mortem</p>
-        <p className="premortem-if">{p.prompt}</p>
-      </div>
+      {expected ? (
+        <ReportToSign x={expected} plan={plan} tally={tally} area={p.area ?? 'this area'} />
+      ) : (
+        <div className="premortem">
+          <p className="premortem-k">Pre-mortem</p>
+          <p className="premortem-if">{p.prompt}</p>
+        </div>
+      )}
       <label className="premortem-label" htmlFor={id}>What's the plan? How would you notice, and what would you do?</label>
       {last && plan !== last.text && (
         <div className="premortem-reuse small">
@@ -52,7 +57,7 @@ function PremortemForm({ f, p, busy, locked, onAck, onCancel }) {
         </div>
       )}
       <textarea id={id} aria-describedby={`${id}-h`} value={plan} onChange={(e) => setPlan(e.target.value)} rows={2} maxLength={PREMORTEM_PLAN_MAX} autoFocus placeholder="e.g. Queue-lag alert fires → switch confirmations to the backup sender" />
-      <span id={`${id}-h`} className={`small${checked.error ? ' muted' : ''}`}>{checked.error ?? 'Signed with your name and kept in the ledger. The team sees this plan next to the outcome.'}</span>
+      <span id={`${id}-h`} className={`small${checked.error ? ' muted' : ''}`}>{checked.error ?? expected ? 'Signed with your name and sealed on this change. It opens if an incident is linked to it.' : 'Signed with your name and kept in the ledger. The team sees this plan next to the outcome.'}</span>
       <div className="actions">
         <button className="btn btn-primary" type="submit" disabled={locked || !!checked.error}>{busy ? 'Saving…' : 'Sign and accept risk'}</button>
         <button className="btn btn-subtle" type="button" onClick={onCancel}>Cancel</button>
@@ -93,7 +98,7 @@ function BuiltInForm({ f, busy, locked, onBuiltIn, onCancel }) {
   );
 }
 
-const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem, confirmed = null, readOnly = false }, ref) {
+const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onHover, busy, locked = busy, onFix, onAck, onBuiltIn, premortem, expected = null, tally = null, confirmed = null, readOnly = false }, ref) {
   const [acking, setAcking] = useState(false);
   const [building, setBuilding] = useState(false);
   const [reason, setReason] = useState('');
@@ -154,7 +159,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       ) : building ? (
         <BuiltInForm f={f} busy={busy} locked={locked} onBuiltIn={onBuiltIn} onCancel={() => setBuilding(false)} />
       ) : acking && premortem ? (
-        <PremortemForm f={f} p={premortem} busy={busy} locked={locked} onAck={onAck} onCancel={() => setAcking(false)} />
+        <PremortemForm f={f} p={premortem} expected={expected} tally={tally} busy={busy} locked={locked} onAck={onAck} onCancel={() => setAcking(false)} />
       ) : acking ? (
         <form
           className="ack-form"

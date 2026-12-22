@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { PLAN_RESULTS } from '../../../src/engine/planReview.js';
+import { OpenedReport } from './SealedReport.jsx';
 import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
 import { laterText } from '../receipts.js';
@@ -72,7 +73,11 @@ function PlanReview({ h, p, incident, onReview, busy }) {
       <p className="decision-who">
         <strong>{p.byName ?? 'Someone'}</strong> accepted “{p.title}”{p.planFor ? ` and signed a plan in case ${p.planFor} happened again:` : ' with this plan:'}
       </p>
-      <blockquote className="decision-plan">“{p.plan}”</blockquote>
+      {p.expected && incident?.key ? (
+        <OpenedReport p={p} incident={incident} causeKey={h.key} review={r ? { label: PLAN_RESULTS[r.result].short, note: r.note } : null} />
+      ) : (
+        <blockquote className="decision-plan">“{p.plan}”</blockquote>
+      )}
       {r ? (
         <p className={`plan-result plan-${PLAN_RESULTS[r.result].tone}`} role="status">
           <strong>{PLAN_RESULTS[r.result].label}</strong>

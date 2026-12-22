@@ -1,0 +1,20 @@
+{
+  "note": "Two public records of projects that don't use Flashback and aren't affiliated with it. Checked by test/stories.test.js against the snapshots in data/.",
+  "gitlab": {
+    "date": "2022-06-20",
+    "first": { "iid": 7284, "from": "16:53", "to": "18:56", "minutes": 123, "url": "https://gitlab.com/gitlab-com/gl-infra/production/-/issues/7284" },
+    "gapMinutes": 61,
+    "second": { "iid": 7286, "from": "19:57", "to": "21:10", "minutes": 73, "url": "https://gitlab.com/gitlab-com/gl-infra/production/-/issues/7286", "quote": "This is a recurrence" }
+  },
+  "airflow": {
+    "path": "airflow/providers/fab/auth_manager/security_manager/override.py",
+    "line": 346,
+    "code": "resp = requests.get(jwks_url)",
+    "fixedCode": "resp = requests.get(jwks_url, timeout=30)",
+    "added": { "date": "2024-03-20", "commit": "7776e9154d6f", "url": "https://github.com/apache/airflow/commit/7776e9154d6f3577100b534b08f4131321360a0f" },
+    "fixed": { "date": "2026-03-09", "commit": "a15deac82c7d", "url": "https://github.com/apache/airflow/commit/a15deac82c7dd31714c9416725caf6cc13e4232d", "quote": "to prevent indefinite hangs" },
+    "days": 719,
+    "lesson": "Every outgoing request needs a timeout.",
+    "guard": "code \"requests.get(\" needs \"timeout\""
+  }
+}

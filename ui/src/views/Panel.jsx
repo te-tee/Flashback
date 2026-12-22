@@ -13,8 +13,10 @@ import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
 import Suspects from '../components/Suspects.jsx';
 import ChangeRequest from '../components/ChangeRequest.jsx';
+import { SealedReport } from '../components/SealedReport.jsx';
 import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
+import { expectedReport } from '../../../src/engine/expected.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
 import { foldAway, leavesOpenList, reducedMotion, rollIn, sleep, traceTarget, traceVerdict } from '../motion.js';
 import { foldFindings } from '../../../src/engine/panel.js';
@@ -213,13 +215,15 @@ export default function Panel({ context }) {
     });
   // R7 → live in R14: accepting a risk on a finding with incident history asks for a signed plan, not a justification.
   const premortemFor = (f) => premortem(f, result?.map?.incidents ?? [], result?.map?.area?.name ?? null);
+  // R53: the report they would be signing for; the app writes its own copy into the record when they sign
+  const expectedFor = (f) => expectedReport({ finding: f, incidents: result?.map?.incidents ?? [], area: result?.map?.area?.name ?? null, changeKey: result?.issue?.key ?? null });
   const onAck = (f, reason, extra = {}) =>
     act(f.id, async () => {
       const before = result?.verdict;
       const r = await call('acknowledgeFinding', { findingId: f.id, reason, ...extra });
       await settle(f.id, r, '✓ Risk accepted and signed');
       setResult(r);
-      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. Saved as a signed decision record; it's now under Accepted risks.${verdictMoved(before, r.verdict)}` });
+      say({ tone: 'success', text: `✓ Risk accepted: “${f.title}”. ${extra.planFor ? 'Signed and sealed' : 'Signed'} with your name; it's now under Accepted risks.${verdictMoved(before, r.verdict)}` });
     });
   const onBuiltIn = (f, changeKey, items) =>
     act(f.id, async () => {
@@ -423,6 +427,8 @@ export default function Panel({ context }) {
             onAck={onAck}
             onBuiltIn={onBuiltIn}
             premortem={premortemFor(f)}
+            expected={expectedFor(f)}
+            tally={result.pastReceipt?.tally ?? null}
             readOnly={done} // R20: shipped is shipped; the record is read-only, the outcome lives in the ledger
           />
         )])}
@@ -459,6 +465,7 @@ export default function Panel({ context }) {
                 <div className="muted small">
                   Decision record · <span className="mention">@{f.acknowledged.byName ?? 'unknown'}</span> · {fmtDate(f.acknowledged.at)}: “{f.acknowledged.reason}”
                 </div>
+                <SealedReport ack={f.acknowledged} changeKey={result.issue.key} />
               </div>
             </div>
           ))}
@@ -492,7 +499,7 @@ export default function Panel({ context }) {
         <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules version <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>
         {radarPath(context, result.issue.key) && (
           <button className="link small foot-radar" onClick={() => router.navigate(radarPath(context, result.issue.key))}>
-            Replay this project’s incident history in Release Radar →
+            Can this release go? Open the sign-off in Release Radar →
           </button>
         )}
       </footer>

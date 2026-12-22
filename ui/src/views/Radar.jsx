@@ -13,12 +13,12 @@ import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
 import { loopGaps } from '../../../src/engine/glance.js';
 
-// Release Radar (project page). One noun per tab, the three a release manager needs first: warned before it broke → what
-// happened to accepted risks → can this release go. Then the detail: how lessons travelled, today's changes, accuracy.
+// Release Radar (project page). One noun per tab, and it opens on the question a release manager came with: can this
+// release go? Then what happened to accepted risks, the history behind it, and the detail.
 const TABS = [
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'outcomes', label: 'Outcomes' },
   { id: 'signoff', label: 'Sign-off' },
+  { id: 'outcomes', label: 'Outcomes' },
+  { id: 'timeline', label: 'Timeline' },
   { id: 'loop', label: 'Loop' },
   { id: 'changes', label: 'Open changes' },
   { id: 'accuracy', label: 'Accuracy' },
@@ -331,7 +331,7 @@ function Outcomes({ state, onRetry }) {
 }
 
 export default function Radar({ initial = {} }) {
-  const [tab, setTab] = useState(TABS.some((t) => t.id === initial.tab) ? initial.tab : 'timeline');
+  const [tab, setTab] = useState(TABS.some((t) => t.id === initial.tab) ? initial.tab : 'signoff');
   const tabRefs = useRef({});
   // All three load in parallel on open, so switching tabs is instant.
   const [changes, reloadChanges] = useResolver('radarChanges', true);
@@ -344,7 +344,11 @@ export default function Radar({ initial = {} }) {
   useEffect(() => {
     Promise.resolve()
       .then(() => view.createHistory()) // the judge sandbox's bridge has no history: stays at "now"
-      .then((h) => setInitialAt(atFromPath(h?.location?.pathname)))
+      .then((h) => {
+        const at = atFromPath(h?.location?.pathname);
+        setInitialAt(at);
+        if (at) setTab('timeline');
+      })
       .catch(() => {});
   }, []);
 

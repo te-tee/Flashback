@@ -30,8 +30,10 @@ these first, because only a real site shows them:
 - The change request "Friday stadium on-sale" in INC: the panel lists the four linked TIX changes.
 - Link "Tickets showed the wrong start time for Tokyo shows" as caused by "Show event start times in the venue time
   zone": the receipt comment appears.
-- After you accept a risk on the hero and release it, create a booking incident: the panel suggests the hero, and once
-  you link it, **Did this plan work?** appears on the decision.
+- **New today:** on the hero's INC-17 item press **Accept risk…**: the incident report you'd be writing appears. Sign it
+  with a plan; **Sealed report** shows under Accepted risks.
+- Release the hero, then create a booking incident: the panel suggests the hero. Link it, and **the sealed report opens**
+  next to what happened, with **Did this plan work?** under it.
 - **Dashboard gadget:** Dashboards → create one → Add gadget → **Flashback release sign-off** → Configure → TIX. It
   should say Hold, like the Sign-off tab.
 - The Rovo agent: "Can TIX-… ship?" with the hero's key.
@@ -65,5 +67,5 @@ yours to read and accept.
 ## 5. Submit on Devpost
 
 Copy from `docs/DEVPOST.md`, fill in the video and installation links, choose **Apps for Software Teams**, tick **Best
-Agents** and **Best app with Atlassian MCP**, and add the GitHub link. Read the rules and terms on the form before you
+Agents** and **Best app with Atlassian MCP** (and **Teamwork Graph**, once you have seen the pull request row on the live panel), and add the GitHub link. Read the rules and terms on the form before you
 agree to them, then submit before the deadline.

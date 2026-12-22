@@ -112,6 +112,43 @@ export function changeValues(text) {
 const compare = (a, op, b) => (op === '>=' ? a >= b : op === '<=' ? a <= b : op === '=' ? a === b : a !== b);
 
 const COMMENT = /^\s*(#|\/\/|\/\*|\*|--\s|<!--)/;
+// how a comment starts at the end of a line of code, by file type; an unknown type is read as either # or //
+const HASH = /\.(py|pyi|rb|sh|bash|zsh|ya?ml|toml|tf|hcl|cfg|conf|ini|properties|env|pl|r|jl|ex|exs|cr|nix|mk|cmake)$|(^|\/)(Dockerfile|Makefile|Gemfile|Rakefile)$/i;
+const SLASH = /\.(m?[jt]sx?|cjs|java|kts?|go|c|cc|cpp|cxx|h|hpp|cs|rs|swift|scala|dart|groovy|gradle|s[ac]ss|less|proto|vue|svelte|jsonc)$/i;
+const DASH = /\.(sql|lua|hs|elm)$/i;
+const markersFor = (path) => (HASH.test(path ?? '') ? ['#'] : SLASH.test(path ?? '') ? ['//', '/*'] : DASH.test(path ?? '') ? ['--'] : /\.php$/i.test(path ?? '') ? ['#', '//', '/*'] : ['#', '//', '/*']);
+
+/**
+ * A line of code without the comments in it, so `release_seat(x)  # TODO is_unpaid` doesn't pass for a check that isn't
+ * there. Text inside quotes is left alone ("http://…" is not a comment), and a # or // only starts one after a space.
+ */
+export function withoutComments(text, path = null) {
+  const marks = markersFor(path);
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      out += c;
+      if (c === '\\') out += text[++i] ?? '';
+      else if (c === quote) quote = null;
+      continue;
+    }
+    const m = marks.find((x) => text.startsWith(x, i));
+    if (m === '/*') {
+      const end = text.indexOf('*/', i + 2);
+      if (end < 0) break;
+      out += ' ';
+      i = end + 1;
+      continue;
+    }
+    // "a#b" is not a comment in a shell or YAML; "x);// y" is one in JavaScript, and "http://" outside quotes is not
+    if (m && (/^$|[\s;)}\]]$/.test(out) || (m === '#' && /\.pyi?$/i.test(path ?? '')))) break;
+    if (c === '"' || c === "'" || c === '`') quote = c;
+    out += c;
+  }
+  return out;
+}
 const PROSE = /\.(md|mdx|txt|rst|adoc)$/i;
 const squash = (s) => String(s).toLowerCase().replace(/\s+/g, ' ');
 const startsWord = (s, t) => {
@@ -122,13 +159,14 @@ const inPath = (path, want) => !want || (path != null && `/${path}`.includes(`/$
 
 /**
  * A code guard against the hunks of a diff. Without a diff (the Jira issue alone) there is no code to check: it doesn't
- * apply. "Beside it" means the same hunk: what a reviewer sees together. Comments and documentation never count.
+ * apply. "Beside it" means the same hunk: what a reviewer sees together. Comments (whole lines and the end of a line)
+ * and documentation never count.
  */
 function evalCode(g, code) {
   let applies = false;
   for (const h of code ?? []) {
     if ((h.path && PROSE.test(h.path)) || !inPath(h.path, g.path)) continue;
-    const lines = h.lines.filter((l) => !COMMENT.test(l.text)).map((l) => ({ ...l, s: squash(l.text) }));
+    const lines = h.lines.filter((l) => !COMMENT.test(l.text)).map((l) => ({ ...l, s: squash(withoutComments(l.text, h.path)) }));
     const has = (l, t) => l.s.includes(squash(t)); // the safeguard: any form of it counts ("timeout" in "read_timeout")
     const uses = (l, t) => startsWord(l.s, squash(t)); // the risky code: "requests.get(" is not "pull_requests.get("
     if (g.never) {
