@@ -82,6 +82,8 @@ flowchart LR
 - **Does a lesson written as a rule stop the right code?** One lesson, "every outgoing HTTP request needs a timeout",
   replayed over **65,719 real commits** in Airflow, Zulip, Certbot and conda: **199 of 217 stops were right (92%)**
   ([method](docs/code-rule-method.md), written before the run; [result](docs/code-rule-result.md), with what it got wrong).
+- **How long does such a line wait without it?** The teams later fixed 26 of those lines themselves. The middle one had
+  waited **374 days**.
 - **Had the team already written it down?** For **49.6%** of GitLab.com's change-caused incidents, yes
   ([pre-registration](docs/prereg-2.md), [result](docs/gitlab-result.md)).
 - **What didn't work, published too:** a lessons rule doesn't predict *which* change breaks (GitLab.com, short of the
@@ -211,7 +213,8 @@ Issue keys depend on how often the demo was loaded, so the steps name each issue
 brackets.
 
 1. Open _"Shorten seat hold from 10 to 3 minutes…"_ (TIX-61): **Blocked**, quoting the lesson from _"Same seat sold to
-   two fans"_ (INC-19). Press **Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**: Ship with care.
+   two fans"_ (INC-19). Press **Set seat_hold_minutes to 5**, then **Add … as reviewer**: Ship with care.
+   (On your own site the button carries your name, since you own the demo area; in the sandbox it is Robin Ito.)
 2. On the card for _"Seat map showed sold seats as free"_ (INC-17) press **Accept risk…**: read the report you'd be
    writing, add your plan and sign. It's now sealed under **Accepted risks**.
 3. Link _"Tickets showed the wrong start time for Tokyo shows"_ (INC-20) as caused by _"Show event start times in the

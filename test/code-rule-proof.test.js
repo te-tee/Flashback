@@ -16,6 +16,14 @@ test('code rule replay: the totals add up from the projects and from the list of
   assert.equal(stops.filter((s) => s.fixed).length, firstRun.total.fixedLater);
 });
 
+test('code rule replay: how long the lines that were fixed later had waited', () => {
+  const waits = stops.filter((s) => s.fixed).map((s) => (Date.parse(s.fixed) - Date.parse(s.date)) / 864e5).sort((a, b) => a - b);
+  assert.equal(waits.length, 26);
+  assert.equal(Math.floor((waits[12] + waits[13]) / 2), 374);
+  assert.equal(waits.filter((d) => d > 365).length, 14);
+  for (const doc of ['README.md', 'JUDGES.md', 'FACTS.md', 'docs/DEVPOST.md', 'docs/code-rule-result.md', 'ui/sandbox/main.jsx']) assert.ok(read(doc).includes('374 days'), doc);
+});
+
 test('code rule replay: the app and the docs show the first run, not the better second one', () => {
   const t = firstRun.total;
   const ui = JSON.parse(read('ui/src/proof/code-rule.json'));
