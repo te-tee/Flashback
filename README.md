@@ -19,9 +19,9 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 ![Flashback](docs/media/cover-light.png)
 
-**The loop in 20 seconds:** GitLab.com's real incidents, a change blocked by a lesson, the same lesson in the pipeline,
-the incident that tests an accepted risk, the plan graded, the release manager's sign-off, and every screen checked for
-accessibility.
+**The loop in 20 seconds:** GitLab.com's real incidents, a change blocked by a lesson, everything the check looked at,
+the same lessons in the pipeline, the incident that tests an accepted risk, how each accepted risk turned out, and the
+release manager's sign-off.
 
 ![The Flashback loop](docs/media/story.gif)
 
@@ -30,12 +30,12 @@ accessibility.
 
 | | |
 |---|---|
-| ![Welcome](docs/media/screens/01-welcome.png) Fault lines: GitLab.com's real incidents, replayed in 3D | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past rewound under the verdict |
+| ![Welcome](docs/media/screens/01-welcome.png) Fault lines: GitLab.com's real incidents, replayed in 3D | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past under the verdict |
 | ![Pull request](docs/media/screens/03-pr-check.png) Two lessons fail the pull request, one on a setting, one on the code | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
 | ![It bites](docs/media/screens/07-it-bites.png) The incident suggests its likely cause | ![Bit back](docs/media/screens/08-decision-bit-back.png) The decision that let it ship, and its plan |
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
-| ![Real code](docs/media/screens/17-real-code.png) A lesson about code, replayed over 65,719 real commits | |
+| ![Real code](docs/media/screens/17-real-code.png) A lesson about code, replayed over 65,719 real commits | ![Map](docs/media/screens/18-map.png) One press on Map: everything the check looked at |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
 | ![Already in production](docs/media/screens/14-already-in-production.png) Still blocked, already in production: the panel says so | ![Dashboard gadget](docs/media/screens/15-dashboard-gadget.png) The release sign-off as a dashboard gadget, with the fewest steps to Go |
 | ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | ![Bitbucket](docs/media/screens/16-bitbucket-pr-live.jpg) Live: a real Bitbucket pull request, failed by the lesson on line 4 |
@@ -79,7 +79,7 @@ _"Same seat sold to two fans: 312 duplicate tickets at the gate"_ the team wrote
 | Stale runbook | Review | The area's runbook is older than 180 days, or older than its last incident |
 | No rollback plan | Review | Neither the description nor the subtasks mention a rollback |
 
-\* Becomes a blocker when the area also has incident history. Every finding says how it matched ("exact guard", "same
+\* Becomes a blocker when the area also has incident history. Every finding says how it matched ("the lesson's own rule", "same
 component", "component lead") and links its evidence.
 
 ### 2. Makes accepting a risk a decision, with a name and a plan
@@ -158,9 +158,10 @@ Flashback still blocks but that is **already in production** gets one red line: 
 change. Not in production yet: there is still time. Nothing linked: the row stays out.
 
 ### 11. Shows a change's past at a glance, and checks its own install
-Under the verdict, a **memory strip** rewinds the area's history: every incident, the postmortem written after it, the
-runbook review and the risk accepted last time, with one line such as _"booking: 4 incidents in 208 days, 2 postmortems
-written"_. On the admin page, **Check this install** runs the ten checks a judge would make by hand (demo loaded, the
+Under the verdict, a **memory strip** draws the area's history from left to right, oldest first: every incident, the
+postmortem written after it, the runbook review and the risk accepted last time, each named in the key below, with one
+line such as _"booking had 4 incidents in the last 7 months, the latest 9 days ago. The team wrote down what 2 of them
+taught."_ One press on **Map** shows the same area as a ripple: what broke, what we learned, who and what else. On the admin page, **Check this install** runs the ten checks a judge would make by hand (demo loaded, the
 verdict, Confluence lessons, signed records, JQL search, replay, sign-off, the change request, AI drafting, the CI gate),
 one call each, and says how to fix anything that fails. It runs on your site, so it lives only in the installed app.
 The sandbox instead has **Check accessibility**: axe-core on all 18 of its screens in light and dark, in your own
