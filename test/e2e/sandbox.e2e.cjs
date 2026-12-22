@@ -64,6 +64,10 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('fixing both turns the check green', /Flashback lesson check passed/.test(text()));
   await go('#/bite');
   check('bite step offers a fast-forward', text().includes('Fast-forward to Friday'));
+  // with the tour closed, the page itself still has the way on
+  click('Tour'); await sleep(200);
+  check('the bite page has its own fast-forward when the tour is closed', !w.document.querySelector('.sb-tasks') && !!w.document.querySelector('.sb-bite-go button'));
+  click('Tour'); await sleep(200);
   click('Fast-forward to Friday'); await sleep(2500);
   check('the bite follows the accepted load-test risk', /Seat map froze under Friday’s on-sale load/.test(w.document.querySelector('h1')?.textContent ?? ''), w.document.querySelector('h1')?.textContent);
   // R41: link the cause, then grade the signed plan from the incident
@@ -105,7 +109,7 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   check('Outcomes counts the tested plan', /1 signed plan tested by a real incident: 1 did not work/.test(text()));
   click('Sign-off'); await sleep(800);
   check('Sign-off holds the release and names the blocked change', /Hold/.test(text()) && /changes are blocked\. TIX-63: Depends on unfinished work|TIX-6\d: /.test(text()));
-  check('Sign-off names the fewest steps to Go', /Fewest steps to Go\. To reach Go: fix \d+ blockers? on TIX-6\d/.test(text()));
+  check('Sign-off names the fewest steps to Go, and never offers to move a change that is already live', /Fewest steps to Go\. To reach Go: roll back TIX-63 or fix forward, because it's already in production\./.test(text()) && !/TIX-63[^.]*move it to the next release/.test(text()));
   check('Sign-off offers Copy as Markdown', /Copy as Markdown/.test(text()));
   click('Publish to Confluence'); await sleep(500);
   check('publishing the sign-off previews the Confluence page', /Release sign-off: TIX, all open changes/.test(text()));

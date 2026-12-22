@@ -4,6 +4,7 @@
 // Pure (no Forge imports), unit-tested from test/signoff.test.js. Counts per change and per area, never per person.
 
 import { planReviewsOf, planTally } from './planReview.js';
+import { shipState } from './shipState.js';
 
 const DAY = 864e5;
 export const WATCH_DAYS = 30;
@@ -45,12 +46,19 @@ export function trackRecord(ledger = [], areas = [], now = Date.now()) {
   });
 }
 
+/** " TIX-63 is already in production." for blocked changes that are out already, or nothing. */
+function liveText(changes) {
+  const keys = changes.filter((c) => c.verdict === 'blocked' && c.live).map((c) => c.key);
+  return keys.length ? ` ${keys.join(', ')} ${keys.length === 1 ? 'is' : 'are'} already in production.` : '';
+}
+
 /**
  * The sign-off view.
  * @param p { projectKey, scope (e.g. "all open changes" or a fix version), results: runCheck results of the changes going
- *            out, ledger: the project's ledger entries with outcomes, now }
+ *            out, ledger: the project's ledger entries with outcomes, code: { [issueKey]: linked pull requests and
+ *            deployments } where known (R48), now }
  */
-export function signoffView({ projectKey, scope = null, results = [], ledger = [], now = Date.now() }) {
+export function signoffView({ projectKey, scope = null, results = [], ledger = [], code = {}, now = Date.now() }) {
   const changes = results
     .filter((r) => r && !r.incident)
     .map((r) => {
@@ -61,6 +69,7 @@ export function signoffView({ projectKey, scope = null, results = [], ledger = [
         summary: r.issue?.summary ?? null,
         area: r.map?.area?.name ?? null,
         verdict: r.verdict,
+        live: shipState(code[r.issueKey], { verdict: r.verdict, now })?.stage === 'in-production', // too late to move out of the release
         blockers: blockers.map((f) => f.title),
         toReview: open.length - blockers.length,
         accepted: (r.acceptedRisks ?? []).map((f) => ({
@@ -87,7 +96,7 @@ export function signoffView({ projectKey, scope = null, results = [], ledger = [
   // `reason`: the sentence after the decision word, for screens that show the word on its own
   const reason =
     decision === 'hold'
-      ? `${counts.blocked} of ${n(counts.changes, 'change')} ${counts.blocked === 1 ? 'is' : 'are'} blocked. ${first.key}: ${first.blockers[0] ?? 'a blocker is open'}.`
+      ? `${counts.blocked} of ${n(counts.changes, 'change')} ${counts.blocked === 1 ? 'is' : 'are'} blocked. ${first.key}: ${first.blockers[0] ?? 'a blocker is open'}.${liveText(changes)}`
       : decision === 'go-with-risks'
         ? [
             risks.length ? `${n(risks.length, 'accepted risk')}, ${unplanned ? `${unplanned} without a signed plan` : 'each with a named owner and a signed plan'}` : 'Ship with care',
@@ -116,7 +125,7 @@ export function signoffStorage(view, { byName, at }) {
   const panel = view.decision === 'hold' ? 'error' : view.decision === 'go-with-risks' ? 'warning' : 'success';
   const status = (v) => `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${v === 'blocked' ? 'Red' : v === 'care' ? 'Yellow' : 'Green'}</ac:parameter><ac:parameter ac:name="title">${esc(VERDICT_WORD[v] ?? v)}</ac:parameter></ac:structured-macro>`;
   const rows = view.changes
-    .map((c) => `<tr><td>${esc(c.key)}</td><td>${esc(c.summary)}</td><td>${status(c.verdict)}</td><td>${c.blockers.length ? esc(c.blockers.join('; ')) : c.toReview ? `${c.toReview} to review` : 'Nothing open'}</td></tr>`)
+    .map((c) => `<tr><td>${esc(c.key)}</td><td>${esc(c.summary)}</td><td>${status(c.verdict)}</td><td>${c.blockers.length ? esc(c.blockers.join('; ')) + (c.live ? '. Already in production: roll back, or fix forward' : '') : c.toReview ? `${c.toReview} to review` : 'Nothing open'}</td></tr>`)
     .join('');
   const risks = view.risks.length
     ? `<ul>${view.risks.map((r) => `<li><strong>${esc(r.key)}</strong>: ${esc(r.byName)} accepted “${esc(r.title)}”${r.at ? ` on ${esc(String(r.at).slice(0, 10))}` : ''}. ${r.plan ? `Signed plan: <em>${esc(r.plan)}</em>` : r.reason ? `Reason: <em>${esc(r.reason)}</em>` : ''}${r.tampered ? ' (changed outside Flashback)' : ''}</li>`).join('')}</ul>`

@@ -222,6 +222,7 @@ body { background: var(--surface); }
 .sb-bite-lead { margin: 0 0 12px; }
 .sb-bite-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.45; }
 .sb-bite-steps strong { display: block; }
+.sb-bite-go { margin: 20px 0 0; }
 
 .sb-tour { scroll-margin-top: 64px; }
 .sb-tour-back { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--brand); color: var(--ds-text-inverse, #fff); border-radius: 999px; box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f); }

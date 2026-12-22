@@ -23,8 +23,8 @@ learned the hard way, and records who accepted which risk.
 > _"What do we already know that says this could break, and who accepted that risk?"_
 
 ### The idea in 30 seconds
-Most outages are caused by changes: new code, new config, a new setting. The knowledge that would have prevented
-them usually already exists: an incident in the same area, a lesson in a postmortem, a runbook nobody updated, an
+Most outages are caused by changes: new code, new config, a new setting. The knowledge that could have helped
+often exists already: an incident in the same area, a lesson in a postmortem, a runbook nobody updated, an
 owner who wasn't told. That knowledge is spread across Jira, Jira Service Management (JSM) and Confluence, and
 nobody has time to search it before every release.
 

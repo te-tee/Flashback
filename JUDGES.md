@@ -44,7 +44,7 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 
 | Criterion | Where to look |
 |---|---|
-| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, a dashboard gadget, admin page, Confluence byline, pull requests and deployments from the Teamwork Graph, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 306 tests; `npm run e2e`: 44 end-to-end checks of the judge's story plus axe on every screen. Every number is checked by a test: [FACTS.md](FACTS.md). |
+| Technical implementation | One Forge app on Jira, JSM and Confluence: issue panel and side-panel lozenge, a searchable verdict property, workflow validator, Release Radar, a dashboard gadget, admin page, Confluence byline, pull requests and deployments from the Teamwork Graph, a Rovo agent with ten actions and three skills, an MCP server, and a CI gate web trigger for Bitbucket and GitHub ([manifest.yml](manifest.yml)). One pure engine ([src/engine](src/engine)) behind every surface and the sandbox. Decision records are HMAC-signed and chained. `npm test`: 307 tests; `npm run e2e`: 45 end-to-end checks of the judge's story plus axe on every screen. Every number is checked by a test: [FACTS.md](FACTS.md). |
 | Design | Atlassian Design System tokens in light and dark; no automated accessibility issues (axe 4.14, WCAG 2.2 A and AA plus best practice) on 18 screens in either theme, checked in the judge's own browser. The panel leads with one reason and one button. Motion respects reduced-motion settings. |
 | Potential impact | Most outages start with a change (37% binary, 31% configuration in Google's postmortem analysis). The release manager gets one signed page per release; the developer gets the lesson in Jira and on the exact line of the pull request. |
 | Innovation | Replay as of each day, so accuracy can't peek ahead. Accepted risks become signed decision records with outcomes; each covers only the evidence its owner saw and lapses when that grows, and the incident that tests a plan grades it. Lessons written as rules, about a setting or the code itself, travel from a postmortem to the line that breaks them. |
@@ -59,5 +59,7 @@ fictional ticketing company, with an in-memory Jira, Jira Service Management and
 | A lesson about code, replayed over 65,719 real commits in four open-source projects | **199 of 217 stops right (92%)**; 225 of 243 bad calls caught | [code-rule-result.md](docs/code-rule-result.md), [method](docs/code-rule-method.md); `test/code-rule-proof.test.js` |
 | Demo replay | Warned before 4 of 5 incidents a release caused | `test/proof-parity.test.js` |
 
-Flashback doesn't claim to predict which change breaks. It claims what the data supports: the lesson was usually already
-written down.
+Flashback doesn't claim to predict which change breaks. It claims what the data supports: about half of these
+incidents hit a service that already had an incident review. That isn't special to changes (incidents with other causes:
+48.0%), and a review of the same service isn't always the same lesson. Flashback's job is to put it in front of the next
+change.

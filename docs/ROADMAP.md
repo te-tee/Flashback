@@ -123,14 +123,14 @@ Storyboard, one idea per scene:
 
 | Time | Scene | On screen | Line |
 |---|---|---|---|
-| 0:00 | Problem | Cover, then one sourced number | "Most outages start with a change. The warning is usually already written down, in last quarter's postmortem." |
+| 0:00 | Problem | Cover, then one sourced number | "Most outages start with a change. About half the time, the same service already had an incident review." |
 | 0:15 | Who | Jira issue TIX-61 | "This is for the engineering manager who signs off Friday's release." |
 | 0:25 | Blocked | Panel: Blocked, lesson quoted | "Flashback found the lesson from the double-sold seats and blocked the change." |
 | 0:50 | Fix and accept | One-click fix; accept a review item with a plan | "Fixes are one click. Anything else needs a reason and a name." |
 | 1:20 | It bites | Simulated on-sale incident, suggested cause, the receipt | "Days later, the risk that was signed for came back. The incident already knows who accepted it, and why." |
 | 1:50 | Learn | Write the lesson with a guard, dry run | "The team writes the lesson once. The dry run shows it would have flagged 2 of 8 past changes, one of which caused an incident." |
 | 2:15 | Proof | Timeline Play, arcs light up | "Before you trust it, it replays your own history: 4 of 5 incidents had a warning first." |
-| 2:40 | Everywhere | Rovo answer, then Claude Code `check-diff` stops a push | "Same verdict in Rovo and in your coding agent." |
+| 2:40 | Everywhere | Rovo answer, then Claude Code `check-diff` stops a push | "Same rules in Rovo and in your coding agent." |
 | 3:05 | Close | Tagline, real-data result, what's next | "Flashback remembers every risk you accepted, and tells you when it bites." |
 
 - [ ] Under 3:30, uploaded public to YouTube **(Phyo)**; captions corrected for Forge, Rovo, Jira, Flashback.

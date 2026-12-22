@@ -112,7 +112,7 @@ Confluence for the change board** and open the page.
 On screen: the sandbox's **Start here**, Fault lines playing up to 191 of 385.
 
 > We checked on real data. On GitLab's public tracker, about half the incidents caused by a change hit a service whose
-> team had already written an incident review. The lesson was there. Nobody had put it in front of the next change.
+> team had already written an incident review. The knowledge was there. Nobody had put it in front of the next change.
 
 ### 9. The same answer everywhere, and close (3:50–4:15)
 
@@ -120,7 +120,7 @@ On screen: Claude Code tries to push the hero's code and is stopped with both le
 "Can this week's TIX release go out?" End on the tagline.
 
 > Coding agents write more of our code every month, and they have never read your postmortems. With Flashback they get
-> the lesson before they push. The same answer in Rovo, in the pipeline and in Jira, all running on Atlassian. Rules
+> the lesson before they push. The same rules in Rovo, in the pipeline and in Jira, all running on Atlassian. Rules
 > decide, AI explains. Flashback remembers every risk you accepted, and tells you when it bites.
 
 If it runs long, cut scene 6 first, then scene 8. Keep scenes 1 and 5 whole: they are what no other app does.

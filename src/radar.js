@@ -13,6 +13,7 @@ import { acceptedOutcomes, releaseDateOf } from './engine/eval.js';
 import { builtInOutcome, lagRange } from './engine/outcomes.js';
 import { NOT_STALE_JQL } from './engine/labels.js';
 import { fitResult } from './engine/flashback.js';
+import { linkedCode } from './devGraph.js';
 import { shipPoint, replayRows, assembleReplay } from './engine/replayModel.js';
 
 // Release Radar (project page): every open change by risk, the project's ledger, and Hindsight replay.
@@ -221,9 +222,10 @@ export async function pageTextAt(pageIds, at) {
 /**
  * R34 Release sign-off: the changes going out (all open changes, or one unreleased fix version), each with its verdict,
  * every accepted risk with its owner and signed plan, and how risks accepted in those areas turned out before.
- * Read as the user, like the rest of the Radar.
+ * Read as the user, like the rest of the Radar. For blocked changes the Teamwork Graph says whether they are already in
+ * production (R48): those can't move to the next release. Without a cloudId or graph access nothing is marked live.
  */
-export async function radarSignoff(projectKey, { version = null } = {}) {
+export async function radarSignoff(projectKey, { version = null, cloudId = null } = {}) {
   const v = typeof version === 'string' && version.trim() ? version.trim().slice(0, 100) : null;
   const jql = `project = ${jqlQuote(projectKey)} AND statusCategory != Done${v ? ` AND fixVersion = ${jqlQuote(v)}` : ''} AND issuetype not in subTaskIssueTypes() AND ${NOT_STALE_JQL} ORDER BY updated DESC`;
   const [issues, ledger, versions] = await Promise.all([
@@ -236,14 +238,17 @@ export async function radarSignoff(projectKey, { version = null } = {}) {
   ]);
   const cache = new Map();
   const results = (await Promise.all(issues.map((i) => runCheck(i.key, { cache }).catch(() => null)))).filter(Boolean);
-  const view = signoffView({ projectKey, scope: v ? `fix version ${v}` : 'all open changes', results, ledger });
+  const idOf = new Map(issues.map((i) => [i.key, i.id]));
+  const blocked = cloudId ? results.filter((r) => r.verdict === 'blocked' && !r.incident).map((r) => r.issueKey) : [];
+  const code = Object.fromEntries(await Promise.all(blocked.map(async (k) => [k, await linkedCode(cloudId, idOf.get(k))])));
+  const view = signoffView({ projectKey, scope: v ? `fix version ${v}` : 'all open changes', results, ledger, code });
   const spaceKey = results.flatMap((r) => r._ctx?.pages ?? []).find((p) => p.spaceKey)?.spaceKey ?? (await getConfig()).demo?.spaceKey ?? null;
   return { ...view, versions, version: v, spaceKey };
 }
 
 /** R34: publish the sign-off as a Confluence page for the change board, as the user, in the areas' space. */
-export async function publishSignoff(projectKey, { version = null } = {}, accountId) {
-  const view = await radarSignoff(projectKey, { version });
+export async function publishSignoff(projectKey, { version = null, cloudId = null } = {}, accountId) {
+  const view = await radarSignoff(projectKey, { version, cloudId });
   if (!view.spaceKey) throw Object.assign(new Error('No Confluence space found for these areas: add a runbook or postmortem labelled with the area first.'), { user: true });
   const space = (await confluence.get(route`/wiki/api/v2/spaces?keys=${view.spaceKey}`)).results?.[0];
   if (!space) throw Object.assign(new Error(`You can't see the Confluence space ${view.spaceKey}, so the sign-off can't be published there.`), { user: true });

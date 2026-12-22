@@ -1,27 +1,39 @@
 /**
  * R49 The fewest steps from Hold to Go for a release sign-off, and the sign-off as Markdown for a chat or a PR.
  * Pure on signoffView(). A blocked change has two ways out of this release: fix its blockers, or move it to the next
- * release. Flashback lists both and says which is fewer; it never decides for the team.
+ * release. One that is already in production can't be moved: roll it back, or fix forward. Flashback lists the ways and
+ * says which is fewer; it never decides for the team.
  */
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const listOf = (keys) => (keys.length > 2 ? `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}` : keys.join(' and '));
+
+/** What one blocked change needs, after "TIX-61: ". */
+export function stepText(st) {
+  const fix = `${st.fix === 1 ? 'this blocker' : `these ${st.fix} blockers`} (${st.blockers.join('; ') || 'a blocker is open'})`;
+  return st.live ? `already in production, so roll it back, or fix forward ${fix}.` : `fix ${fix}, or move it to the next release.`;
+}
 
 /**
- * @returns {{ steps: Array<{key, summary, blockers: string[], fix: number}>, fixAll: number, total: number, sentence: string } | null}
+ * @returns {{ steps: Array<{key, summary, blockers: string[], fix: number, live: boolean}>, fixAll: number, total: number, sentence: string } | null}
  *   null when the release can already go
  */
 export function pathToGo(view) {
   if (!view || view.decision !== 'hold') return null;
   const blocked = (view.changes ?? []).filter((c) => c.verdict === 'blocked');
   const steps = blocked
-    .map((c) => ({ key: c.key, summary: c.summary, blockers: c.blockers ?? [], fix: Math.max((c.blockers ?? []).length, 1) }))
+    .map((c) => ({ key: c.key, summary: c.summary, blockers: c.blockers ?? [], fix: Math.max((c.blockers ?? []).length, 1), live: !!c.live }))
     .sort((a, b) => a.fix - b.fix || String(a.key).localeCompare(String(b.key), undefined, { numeric: true }));
   const fixAll = steps.reduce((s, x) => s + x.fix, 0);
-  const keys = steps.map((s) => s.key);
-  const list = keys.length > 2 ? `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}` : keys.join(' and ');
-  const fixPart = `fix ${plural(fixAll, 'blocker')} on ${list}`;
-  const movePart = `move ${keys.length === 1 ? keys[0] : `those ${keys.length} changes`} to the next release`;
-  const sentence = `To reach Go: ${fixPart}, or ${movePart}. Everything else is ready to sign.`;
+  const waiting = steps.filter((s) => !s.live);
+  const live = steps.filter((s) => s.live).map((s) => s.key);
+  const parts = [];
+  if (waiting.length) {
+    const keys = waiting.map((s) => s.key);
+    parts.push(`fix ${plural(waiting.reduce((s, x) => s + x.fix, 0), 'blocker')} on ${listOf(keys)}, or move ${keys.length === 1 ? keys[0] : `those ${keys.length} changes`} to the next release`);
+  }
+  if (live.length) parts.push(`roll back ${listOf(live)} or fix forward, because ${live.length === 1 ? "it's" : "they're"} already in production`);
+  const sentence = `To reach Go: ${parts.join('; and ')}. Everything else is ready to sign.`;
   return { steps, fixAll, total: view.counts?.changes ?? 0, sentence };
 }
 

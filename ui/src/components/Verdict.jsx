@@ -39,13 +39,13 @@ export function shippedCopy(result) {
   return must ? `${head}. ${must} blocker${must > 1 ? 's' : ''} still open` : head;
 }
 
-/** One plain-English sentence summarising the verdict. */
-export function verdictCopy(result) {
+/** One plain-English sentence summarising the verdict. `live`: its code is already in production (R48). */
+export function verdictCopy(result, live = false) {
   const open = result.findings.filter((f) => !f.acknowledged);
   const must = open.filter((f) => f.level === 'must').length;
   const should = open.length - must;
   const accepted = result.findings.length - open.length;
-  if (result.verdict === 'blocked') return `${must} blocker${must > 1 ? 's' : ''} before this can ship${should ? `, ${should} to review` : ''}`;
+  if (result.verdict === 'blocked') return `${must} blocker${must > 1 ? 's' : ''} ${live ? 'open, and this is already in production' : 'before this can ship'}${should ? `, ${should} to review` : ''}`;
   if (result.verdict === 'care') return `${should} thing${should > 1 ? 's' : ''} the team already knows about this area`;
   return accepted ? `Ready, with ${accepted} accepted risk${accepted > 1 ? 's' : ''} on record` : 'Ready to ship';
 }

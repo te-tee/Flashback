@@ -1,4 +1,4 @@
-// R30 CI gate: the same verdict in Bitbucket Pipelines and GitHub Actions. Pure: no Forge imports, unit-tested in
+// R30 CI gate: the same lesson rules in Bitbucket Pipelines and GitHub Actions. Pure: no Forge imports, unit-tested in
 // test/ci.test.js. The pipeline sends the diff it is about to merge; Flashback answers with what the diff breaks.
 //
 // What fails a build: only a written lesson the diff itself breaks (a guard such as seat_hold_minutes >= 5 against an
