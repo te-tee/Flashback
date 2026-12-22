@@ -66,6 +66,6 @@ yours to read and accept.
 
 ## 5. Submit on Devpost
 
-Copy from `docs/DEVPOST.md`, fill in the video and installation links, choose **Apps for Software Teams**, tick **Best
-Agents** and **Best app with Atlassian MCP** (and **Teamwork Graph**, once you have seen the pull request row on the live panel), and add the GitHub link. Read the rules and terms on the form before you
-agree to them, then submit before the deadline.
+Copy from `docs/DEVPOST.md`: the story, the seven pictures and the form answers. Add the video link, choose **Apps for
+Software Teams** and the bonus prize **Best app with Atlassian MCP** (the form takes one). Read the rules and terms on the
+form before you agree to them, then submit before the deadline.

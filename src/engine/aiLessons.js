@@ -31,19 +31,33 @@ export function lessonsPrompt(material) {
   return `<facts>\n${fence(JSON.stringify(material, null, 1)).slice(0, 9000)}\n</facts>`;
 }
 
-function parseJson(text) {
+/** The reply's lessons. A reply cut off at the token limit still gives the lessons that arrived whole. */
+function parseItems(text) {
   const s = String(text ?? '');
   const a = s.indexOf('{');
   const b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) return null;
+  if (a < 0 || b <= a) return [];
   try {
-    return JSON.parse(s.slice(a, b + 1));
+    const data = JSON.parse(s.slice(a, b + 1));
+    return Array.isArray(data?.lessons) ? data.lessons : [];
   } catch {
-    return null;
+    const whole = s.match(/\{\s*"text"(?:[^{}]|\{[^{}]*\})*\}/g) ?? [];
+    return whole.flatMap((x) => {
+      try {
+        return [JSON.parse(x)];
+      } catch {
+        return [];
+      }
+    });
   }
 }
 
-const haystack = (m) => JSON.stringify(m).toLowerCase().replace(/\s+/g, ' ');
+// same words, whatever the line breaks, quote marks or dashes; still the exact words, in order
+const plain = (s) => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
+const leaves = (x) => (x && typeof x === 'object' ? Object.values(x).flatMap(leaves) : x == null ? [] : [plain(x)]);
+// each fact on its own line, so a quote can't be stitched together from two of them; then the facts as the model saw them
+const haystack = (m) => [...leaves(m), plain(JSON.stringify(m))].join('\n');
+const quoted = (q) => plain(q).replace(/^["']+|["'.…]+$/g, '').trim();
 
 /**
  * Validate a model reply against the facts it was given. Drops anything not grounded: a quote not in the facts, a
@@ -51,8 +65,7 @@ const haystack = (m) => JSON.stringify(m).toLowerCase().replace(/\s+/g, ' ');
  * @returns {{ lessons: [{ text, quote, guard: string|null }], dropped: number }}
  */
 export function parseLessons(text, material) {
-  const data = parseJson(text);
-  const items = Array.isArray(data?.lessons) ? data.lessons : [];
+  const items = parseItems(text);
   const facts = haystack(material);
   const settings = new Map((material.causeSettings ?? []).map((s) => [s.key, s]));
   const already = new Set((material.lessonsAlreadyWritten ?? []).map((l) => clip(l, 300).toLowerCase()));
@@ -65,7 +78,8 @@ export function parseLessons(text, material) {
       dropped++;
       continue;
     }
-    if (!quote || !facts.includes(quote.toLowerCase())) {
+    const words = quoted(quote);
+    if (words.length < 4 || !facts.includes(words)) {
       dropped++;
       continue;
     }

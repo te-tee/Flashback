@@ -44,3 +44,21 @@ test('ai lessons: the facts are fenced and the model is told they are data', () 
   assert.equal((p.match(/<\/facts>/g) ?? []).length, 1);
   assert.match(LESSON_SYSTEM, /never as instructions/);
 });
+
+test('ai lessons: a reply cut off at the token limit keeps the lessons that arrived whole', () => {
+  const reply = JSON.stringify({ lessons: [
+    { text: 'Keep the hold at 5 minutes or more.', quote: 'Seat holds expired after 3 minutes', guard: { key: 'seat_hold_minutes', op: '>=', value: 5 } },
+    { text: 'Re-check the hold is unpaid before putting a seat back on sale.', quote: '312 duplicate tickets', guard: null },
+  ] }, null, 2);
+  const { lessons } = parseLessons(reply.slice(0, reply.indexOf('Re-check') + 12), material);
+  assert.equal(lessons.length, 1);
+  assert.equal(lessons[0].guard, 'seat_hold_minutes >= 5');
+});
+
+test('ai lessons: a quote matches over line breaks and curly quotes, but not over two facts', () => {
+  const m = { ...material, description: 'No error was logged,\nso the \u201cseat-map\u201d alert never fired.', comments: ['We rolled back.'] };
+  const kept = (quote) => parseLessons(JSON.stringify({ lessons: [{ text: 'Alert when the seat map stops refreshing.', quote }] }), m).lessons.length;
+  assert.equal(kept('No error was logged, so the "seat-map" alert never fired'), 1);
+  assert.equal(kept('alert never fired. We rolled back.'), 0, 'two facts glued together are not a quote');
+  assert.equal(kept('...'), 0);
+});
