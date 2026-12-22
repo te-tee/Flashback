@@ -56,7 +56,7 @@ export function planTally(reviews = []) {
   for (const r of reviews) if (n[r?.result] !== undefined) n[r.result] += 1;
   const tested = n.worked + n.partly + n.failed;
   if (!tested) return { tested, ...n, text: null };
-  const parts = [n.worked && `${n.worked} worked`, n.partly && `${n.partly} partly`, n.failed && `${n.failed} did not`].filter(Boolean);
+  const parts = [n.worked && `${n.worked} worked`, n.partly && `${n.partly} partly`, n.failed && `${n.failed} did not work`].filter(Boolean);
   return { tested, ...n, text: `${tested} signed plan${tested === 1 ? '' : 's'} tested by a real incident: ${parts.join(', ')}` };
 }
 

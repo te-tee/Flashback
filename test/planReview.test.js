@@ -42,6 +42,6 @@ test('the tally grades plans, never people, and says nothing when nothing was te
   assert.equal(planTally([]).text, null);
   const t = planTally([{ result: 'worked' }, { result: 'failed' }, { result: 'failed' }]);
   assert.equal(t.tested, 3);
-  assert.equal(t.text, '3 signed plans tested by a real incident: 1 worked, 2 did not');
+  assert.equal(t.text, '3 signed plans tested by a real incident: 1 worked, 2 did not work');
   assert.ok(Object.values(PLAN_RESULTS).every((r) => !/\b(you|he|she|they)\b/i.test(r.label)));
 });

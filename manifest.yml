@@ -161,8 +161,8 @@ modules:
       function: rovo-check-diff
       actionVerb: GET
       description: >
-        Checks a Jira change together with the config change or diff about to ship: "key = N" lines in it count as part
-        of the change. Returns the verdict and any lesson guard the values break, with the matched line.
+        Checks a Jira change together with the diff about to ship: "key = N" lines and the code itself count as part of
+        the change. Returns the verdict and any lesson guard the diff breaks, with the file and line.
       inputs:
         issueKey:
           title: Issue key
@@ -269,8 +269,8 @@ modules:
       function: rovo-save-lessons
       actionVerb: UPDATE
       description: >
-        Saves the user-approved lessons of a resolved incident to its lessons page under their name. A lesson may end
-        with " — guard: key >= N" so later changes are checked. Only call after the user approved the final text.
+        Saves the lessons of a resolved incident under the user's name. A lesson may end with " — guard: key >= N" or
+        ' — guard: code "text" needs "other text"' to be checked later. Only call after the user approved the final text.
       inputs:
         incidentKey:
           title: Incident key
