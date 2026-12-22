@@ -302,11 +302,12 @@ export function Scrubber({ timeline, IssueLink, openChanges = [], initialAt = nu
           onPointerDown={onDown}
         />
         <div className="fb-legend small muted" aria-hidden="true">
-          <span><i className="lg-tick lg-tick-blocked" />Release (taller = riskier)</span>
+          <span>Release: <i className="lg-tick lg-tick-ready" />ready <i className="lg-tick lg-tick-care" />with care{ships.some((x) => x.verdict === 'blocked') && <> <i className="lg-tick lg-tick-blocked" />blocked</>}</span>
           <span><i className="lg-inc" />Incident</span>
-          <span><i className="lg-ring" />Flashback would have flagged it</span>
-          <span><i className="lg-arc lg-arc-warned" />Warned before</span>
-          {recordsByShip.size > 0 && <span><i className="lg-rec" />Decision record (red: bit back)</span>}
+          {incidents.some((i) => i.caught === null) && <span><svg className="lg-inc-open" viewBox="-7.5 -8 15 14"><path d="M0,-7 L7,5 L-7,5 Z" /></svg>Incident, no release linked</span>}
+          <span><i className="lg-ring" /><i className="lg-arc lg-arc-warned" />Flagged before it broke</span>
+          {incidents.some((i) => i.causedBy && i.caught === false) && <span><i className="lg-arc lg-arc-missed" />Not flagged</span>}
+          {recordsByShip.size > 0 && <span>Risk accepted: <LegendRec kind="nearby" />incident nearby <LegendRec kind="bit" />bit back</span>}
         </div>
       </div>
 
@@ -341,6 +342,12 @@ function RollNum({ n, roll }) {
  * A decision record under its release: neutral until the outcome is known at the cursor (a bite only shows once the
  * incident has happened), then red for bit back, amber for an incident nearby, green for held up.
  */
+const LegendRec = ({ kind }) => (
+  <svg className={`lg-rec fb-rec-${kind}`} viewBox="-6 -6 12 12">
+    <rect x="-5" y="-5" width="10" height="10" rx="2" />
+    {kind === 'bit' && <path d="M-2.5,-2.5 L2.5,2.5 M2.5,-2.5 L-2.5,2.5" />}
+  </svg>
+);
 function RecordMark({ r, shipMs, t }) {
   const k = r.stamp.kind;
   const incMs = r.stamp.incident ? shipMs + r.stamp.incident.daysAfter * DAY : null;

@@ -156,6 +156,7 @@ export async function runCheck(issueKey, { cache, snippet, nested = false } = {}
       issueKey,
       incident: true,
       history,
+      causes: causingChangeKeys(ctx.issue.links),
       suspects: history.length || causingChangeKeys(ctx.issue.links).length ? null : await incidentSuspects(ctx).catch((e) => (console.warn('suspects failed', e.message), null)),
       riskBefore: await riskBeforeIncident(ctx).catch((e) => (console.warn('accepted risk lookup failed', e.message), [])),
       lessons: incidentLessons(ctx), // M12: write the lessons once it's resolved

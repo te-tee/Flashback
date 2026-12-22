@@ -177,7 +177,7 @@ export function linkedCodeOf(world, key) {
   const issue = world.issues.get(key);
   const pr = (n, status, title) => ({ id: `PR-${n}`, title: `[demo] ${title}`, status, url: null });
   const dep = (env, type, h) => ({ name: `[demo] ${env} deploy`, state: 'successful', environment: env, environmentType: type, at: ago(h), url: null });
-  if (id === 'hero') return { available: true, pullRequests: [pr(412, 'open', 'Seat hold: 10 to 3 minutes')], deployments: [dep('Staging', 'staging', 3)] };
+  if (id === 'hero') return { available: true, pullRequests: [pr(42, 'open', 'Seat hold: 10 to 3 minutes')], deployments: [dep('Staging', 'staging', 3)] };
   if (id === 'blocked-dep') return { available: true, pullRequests: [pr(398, 'merged', 'Gate number on mobile tickets')], deployments: [dep('Staging', 'staging', 26), dep('Production', 'production', 2)] };
   if (id === 'contrast') return { available: true, pullRequests: [pr(405, 'merged', 'Buy tickets → Get tickets')], deployments: [dep('Production', 'production', 20)] };
   if (issue?.done && key.startsWith('TIX-')) return { available: true, pullRequests: [pr(300 + (Number(key.split('-')[1]) || 0), 'merged', issue.summary)], deployments: [dep('Production', 'production', 24 * 3)] };
@@ -377,7 +377,7 @@ export function runCheck(world, key, { snippet, nested = false } = {}) {
     const self = ctx.incidents.find((x) => x.key === key);
     const changes = [...world.issues.values()].filter((x) => x.area === ctx.area?.name && x.done && !x.labels.includes('incident') && world.ledgers.has(x.key)).map((x) => ({ ...changeOf(world, x.key), areaIncidents: [self] }));
     const linked = history.length || causingChangeKeys(ctx.issue.links).length;
-    return { issueKey: key, incident: true, history, suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
+    return { issueKey: key, incident: true, history, causes: causingChangeKeys(ctx.issue.links), suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
   }
   // R35 (as service.runCheck): a JSM change request answers for the work behind it, one level deep
   if (!nested && !snippet && isChangeRequest(ctx.issue)) {

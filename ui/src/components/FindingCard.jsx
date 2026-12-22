@@ -3,6 +3,8 @@ import { router } from '@forge/bridge';
 import { fmtDate } from '../format.js';
 import { PREMORTEM_PLAN_MAX, premortemPlan, premortemReason, premortemText } from '../../../src/engine/premortem.js';
 
+// the engine's match words, where a plainer one reads better on the card
+const MATCH = { 'exact guard': 'the lesson’s own rule' };
 const LEVEL = { must: 'Blocker', should: 'Review' };
 
 function Evidence({ e }) {
@@ -136,7 +138,7 @@ const FindingCard = forwardRef(function FindingCard({ finding: f, mark = '', onH
       {f.evidence?.length > 0 && (
         <div className="evidence">
           {/* R17: how this finding matched the change, in the same words Rovo/MCP get */}
-          {f.matchedBy && <span className="matched-by small muted">Matched by {f.matchedBy}</span>}
+          {f.matchedBy && <span className="matched-by small muted">Matched by {MATCH[f.matchedBy] ?? f.matchedBy}</span>}
           {f.evidence.map((e) => (
             <Evidence key={`${e.type}-${e.key}`} e={e} />
           ))}

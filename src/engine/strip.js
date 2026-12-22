@@ -1,6 +1,6 @@
 // R44 Memory strip: the area's history on one line at the top of the panel, so a change shows at a glance what it is
-// walking into: past incidents (serious ones taller), the postmortems and runbooks the team wrote, and the last risk
-// someone accepted here, against today. The panel animates a short rewind across it ("flashing back").
+// walking into: past incidents, the postmortems and runbooks the team wrote, and the last risk someone accepted here,
+// against today. The panel plays it once from the oldest mark on the left to today on the right.
 // Pure (no Forge imports): ui/src/components/MemoryStrip.jsx draws it, test/strip.test.js pins it.
 
 const DAY = 864e5;
@@ -53,12 +53,57 @@ export function memoryStrip({ incidents = [], pages = [], receipt = null, now = 
   };
 }
 
-/** One sentence for the strip: what the area has been through, in plain words. */
+/** Nudge x positions apart so no two sit closer than `gap`, staying inside 0..width and keeping their order. */
+function spread(xs, gap, width) {
+  const out = [...xs];
+  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + gap);
+  for (let i = out.length - 1, max = width; i >= 0; i--, max -= gap) out[i] = Math.min(out[i], max);
+  return out.map((x) => Math.max(0, Math.round(x)));
+}
+
+/**
+ * Where each mark is drawn on a strip `width` px wide. Two lanes: what broke above the line, what the team wrote or
+ * decided below it. Marks never cover each other, and an incident's label moves up a row (0 → 1) when its neighbour's
+ * is in the way; a label that fits in neither row is left out (row null; the mark still names itself on hover).
+ */
+export function layoutStrip(marks, width, { icon = 17, label = 46 } = {}) {
+  const lane = (up) => {
+    const list = marks.filter((m) => (m.kind === 'incident') === up);
+    const xs = spread(list.map((m) => m.x * width), icon, width);
+    const last = [-Infinity, -Infinity];
+    return list.map((m, i) => {
+      const row = up ? [0, 1].find((r) => xs[i] - last[r] >= label) ?? null : null;
+      if (row !== null) last[row] = xs[i];
+      return { ...m, px: xs[i], row };
+    });
+  };
+  const broke = lane(true);
+  const at = new Map(broke.map((m) => [m.key, m.px]));
+  // a postmortem is tied to the incident it was written for
+  const wrote = lane(false).map((m) => ({ ...m, from: m.kind === 'lesson' && at.has(m.key) ? at.get(m.key) : null }));
+  return { broke, wrote };
+}
+
+const span = (days) => (days >= 60 ? `${Math.round(days / 30)} months` : `${days} days`);
+
+/** Two short sentences for the strip: what broke here, and what the team wrote about it. */
 export function stripLine(s, area) {
   if (!s || s.empty) return null;
   const { incidents, lessons } = s.counts;
-  const inc = `${incidents} incident${incidents === 1 ? '' : 's'}`;
-  const les = lessons ? `, ${lessons} postmortem${lessons === 1 ? '' : 's'} written` : ', no postmortem written';
-  const last = s.sinceLast == null ? '' : s.sinceLast < 1 ? '; the last one today' : `; the last one ${s.sinceLast} day${s.sinceLast === 1 ? '' : 's'} ago`;
-  return incidents ? `${area}: ${inc} in ${s.days} days${les}${last}.` : `${area}: no incident in ${s.days} days${les}.`;
+  const last = s.sinceLast < 1 ? 'today' : `${s.sinceLast} day${s.sinceLast === 1 ? '' : 's'} ago`;
+  const broke = !incidents
+    ? `${area} had no incident in the last ${span(s.days)}.`
+    : incidents === 1
+      ? `${area} had 1 incident in the last ${span(s.days)}, ${last}.`
+      : `${area} had ${incidents} incidents in the last ${span(s.days)}, the latest ${last}.`;
+  const keys = new Set(s.marks.filter((m) => m.kind === 'incident').map((m) => m.key));
+  const covered = new Set(s.marks.filter((m) => m.kind === 'lesson' && keys.has(m.key)).map((m) => m.key)).size;
+  const wrote = covered
+    ? covered === incidents
+      ? incidents === 1 ? 'The team wrote down what it taught.' : 'The team wrote down what each one taught.'
+      : `The team wrote down what ${covered === 1 ? 'one' : covered} of them taught.`
+    : lessons
+      ? `${lessons} postmortem${lessons === 1 ? '' : 's'} on file.`
+      : 'No postmortem written yet.';
+  return `${broke} ${wrote}`;
 }

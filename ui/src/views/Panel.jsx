@@ -281,7 +281,12 @@ export default function Panel({ context }) {
         {result.suspects && <Suspects data={result.suspects} busy={busy} onLink={onLink} />}
         {result.history?.length ? (
           <IncidentHistory items={result.history} radarPathFor={(key) => radarPath(context, key)} incident={result.issue} fresh={freshLink} onReviewPlan={onReviewPlan} busy={busy} />
-        ) : result.suspects ? null : (
+        ) : result.suspects ? null : result.causes?.length ? (
+          <div className="empty">
+            <div className="empty-title">Caused by {result.causes.join(', ')}</div>
+            <p className="muted">{result.causes.length === 1 ? 'It' : 'They'} shipped without a Flashback record, so there is no decision to show. What this incident taught is below, and every later change is checked against it.</p>
+          </div>
+        ) : (
           <div className="empty">
             <div className="empty-title">No Flashback record for the cause yet</div>
             <p className="muted">Link this incident to the change that caused it ("is caused by"). When linked, Flashback posts the change's decision record here as an internal comment: who accepted which risk, and why.</p>
@@ -366,17 +371,19 @@ export default function Panel({ context }) {
           {rovoOn && !done && askPrompt(result) && (
             <button className="btn btn-subtle btn-ask" onClick={() => onAsk(askPrompt(result))}>Ask Flashback why</button>
           )}
-          <button className="link small" onClick={() => setShowMap((v) => !v)}>{showMap ? 'Hide map' : 'Show map'}</button>
         </div>
       </header>
 
-      <MemoryStrip map={result.map} receipt={result.pastReceipt} />
-
-      <ShipState lead code={code} verdict={result.verdict} blockers={blockers} />
-
-      <IncidentHistory items={result.history} />
-
-      {showMap && (
+      {/* one picture at a time: the area over time, or everything this check looked at */}
+      <section className="area-view" aria-label={`What Flashback knows about ${result.map.area.name}`}>
+        <div className="area-view-head">
+          <h3 className="area-view-title">{showMap ? 'What this check looked at' : `What ${result.map.area.name} has been through`}</h3>
+          <span className="seg" role="group" aria-label="Picture">
+            <button aria-pressed={!showMap} onClick={() => { setShowMap(false); setSelected(null); setHoverNode(null); setFilter('all'); }}>Timeline</button>
+            <button aria-pressed={showMap} onClick={() => setShowMap(true)}>Map</button>
+          </span>
+        </div>
+        {showMap ? (
         <BlastMap
           result={result}
           filter={filter}
@@ -387,7 +394,14 @@ export default function Panel({ context }) {
           lit={lit}
           onHoverNode={setHoverNode}
         />
-      )}
+        ) : (
+          <MemoryStrip map={result.map} receipt={result.pastReceipt} />
+        )}
+      </section>
+
+      <ShipState lead code={code} verdict={result.verdict} blockers={blockers} />
+
+      <IncidentHistory items={result.history} />
 
       {notice && !notice.at && <Notice n={notice} />}
 
@@ -414,7 +428,7 @@ export default function Panel({ context }) {
         {placedAt === open.length && placed}
         {fold.folded.length > 0 && (
           <button className="btn btn-subtle fold-more" onClick={() => setShowAll(true)}>
-            {fold.folded.length} more thing{fold.folded.length > 1 ? 's' : ''} the team knows about {result.map.area.name}
+            <span aria-hidden="true">▾</span> Show {fold.folded.length} more thing{fold.folded.length > 1 ? 's' : ''} the team knows about {result.map.area.name}
           </button>
         )}
         {hidden > 0 && (
@@ -474,7 +488,7 @@ export default function Panel({ context }) {
             {result.verdict === 'blocked' && <span className="small st-text-must">Fix or resolve the blockers first.</span>}
           </>
         )}
-        <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>
+        <span className="muted small foot-note">Every fix and accepted risk is recorded with a name and a reason.{result.rules ? <> Rules version <code title="Fingerprint of the check levels and settings that decided this verdict">{result.rules}</code>.</> : null}</span>
         {radarPath(context, result.issue.key) && (
           <button className="link small foot-radar" onClick={() => router.navigate(radarPath(context, result.issue.key))}>
             Replay this project’s incident history in Release Radar →

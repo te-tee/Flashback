@@ -13,13 +13,13 @@ import { FamilyTree } from '../components/FamilyTree.jsx';
 import { receipts } from '../receipts.js';
 import { loopGaps } from '../../../src/engine/glance.js';
 
-// Release Radar (project page). One noun per tab, in story order (R13): warned before it broke → each incident taught a
-// lesson that caught the next change → what happened to accepted risks → today → how accurate it is.
+// Release Radar (project page). One noun per tab, the three a release manager needs first: warned before it broke → what
+// happened to accepted risks → can this release go. Then the detail: how lessons travelled, today's changes, accuracy.
 const TABS = [
   { id: 'timeline', label: 'Timeline' },
-  { id: 'loop', label: 'Loop' },
   { id: 'outcomes', label: 'Outcomes' },
   { id: 'signoff', label: 'Sign-off' },
+  { id: 'loop', label: 'Loop' },
   { id: 'changes', label: 'Open changes' },
   { id: 'accuracy', label: 'Accuracy' },
 ];

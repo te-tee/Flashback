@@ -89,3 +89,53 @@ export function layoutLabels(nodes, { charW = 6, lineH = 12 } = {}) {
   }
   return out;
 }
+
+/**
+ * Each ring's name, written on the ring at the emptiest spot: clear of every node, node label, link and other ring name.
+ * A ring with no clear spot gets none (the key under the map names the rings then).
+ * @returns [{ id, text, x, y }] with text anchored in the middle
+ */
+export function layoutRingLabels(nodes, labels, { rings, center, width, charW = 6, lineH = 12 }) {
+  const taken = [];
+  for (const n of nodes) {
+    if (n.kind === 'center') continue;
+    taken.push({ x0: n.x - 13, x1: n.x + 13, y0: n.y - 13, y1: n.y + 13 });
+    const l = labels.get(n.id);
+    if (l) {
+      const w = String(n.label ?? '').length * charW * 1.08;
+      const x0 = n.x + l.x - (l.anchor === 'middle' ? w / 2 : l.anchor === 'end' ? w : 0);
+      taken.push({ x0, x1: x0 + w, y0: n.y + l.y - lineH, y1: n.y + l.y + 3 });
+    }
+  }
+  if (center) taken.push({ x0: center.x - center.rx, x1: center.x + center.rx, y0: center.y - center.ry, y1: center.y + center.ry });
+  // the links, as a chain of small boxes
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  for (const n of nodes) {
+    const from = byId.get(n.parent) ?? center;
+    if (n.kind === 'center' || !from) continue;
+    for (let t = 0.1; t < 1; t += 0.1) taken.push({ x0: from.x + (n.x - from.x) * t - 2, x1: from.x + (n.x - from.x) * t + 2, y0: from.y + (n.y - from.y) * t - 2, y1: from.y + (n.y - from.y) * t + 2 });
+  }
+  // the walk-through button sits in the top left corner
+  taken.push({ x0: 0, x1: width * 0.26, y0: 0, y1: 52 });
+  const gap = (a, b) => Math.max(Math.max(a.x0 - b.x1, b.x0 - a.x1), Math.max(a.y0 - b.y1, b.y0 - a.y1));
+  const out = [];
+  for (const r of rings) {
+    const w = r.text.length * charW;
+    let best = null;
+    for (let d = 0; d < 360; d += 6) {
+      const a = (d * Math.PI) / 180;
+      const x = center.x + Math.cos(a) * r.rx;
+      const y = center.y + Math.sin(a) * r.ry;
+      const box = { x0: x - w / 2 - 3, x1: x + w / 2 + 3, y0: y - lineH / 2, y1: y + lineH / 2 };
+      if (box.x0 < 0 || box.x1 > width) continue;
+      const room = Math.min(40, ...taken.map((b) => gap(box, b)));
+      // where the ring runs flat the name reads as part of it, so prefer the top and bottom a little
+      const score = room + Math.abs(Math.sin(a)) * 8;
+      if (room > 3 && (!best || score > best.score)) best = { x, y, box, score };
+    }
+    if (!best) continue;
+    taken.push(best.box);
+    out.push({ id: r.id, text: r.text, x: Math.round(best.x), y: Math.round(best.y + lineH * 0.32) });
+  }
+  return out;
+}

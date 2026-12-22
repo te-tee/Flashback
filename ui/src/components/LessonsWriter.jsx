@@ -127,7 +127,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
           {error && <div className="notice error" role="alert">{error}</div>}
           <div className="actions">
             <button className="btn btn-primary" onClick={() => setStage('confirm')} disabled={!items.length}>Review</button>
-            <button className="btn" onClick={() => { setStage('idle'); setError(null); }}>Cancel</button>
+            <button className="btn btn-subtle" onClick={() => { setStage('idle'); setError(null); }}>Cancel</button>
           </div>
         </div>
       ) : (
@@ -143,7 +143,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
           <DryRun dry={dry} />
           <div className="actions">
             <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save lessons'}</button>
-            <button className="btn" onClick={() => setStage('edit')} disabled={busy}>Back to editing</button>
+            <button className="btn btn-subtle" onClick={() => setStage('edit')} disabled={busy}>Back to editing</button>
           </div>
         </div>
       )}

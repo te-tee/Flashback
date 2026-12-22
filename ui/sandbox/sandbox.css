@@ -144,7 +144,6 @@ body { background: var(--surface); }
 .sb-tour-steps a[aria-current=step] .sb-step-n { background: var(--brand); color: var(--ds-text-inverse, #fff); }
 .sb-step-label { white-space: nowrap; }
 .sb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sb-bite .sb-step { max-width: 640px; margin: 40px auto; padding: 20px 22px; }
 @media (max-width: 600px) { .sb-step-label { display: none; } }
 
 /* ---- R30 pull request (Bitbucket-style, generic) ---- */
@@ -219,10 +218,36 @@ body { background: var(--surface); }
 .btn-lg { padding: 10px 18px; font-size: 15px; border-radius: 6px; }
 .sb-main a.btn-subtle { color: var(--text); }
 
-.sb-bite-plan { max-width: 640px; margin: -20px auto 40px; padding: 0 22px; }
-.sb-bite-k { text-transform: uppercase; letter-spacing: .04em; font-weight: 600; color: var(--muted, #626f86); margin: 0 0 8px; }
+.sb-bite { max-width: 680px; margin-top: 12px; }
+.sb-bite-lead { margin: 0 0 12px; }
 .sb-bite-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.45; }
 .sb-bite-steps strong { display: block; }
+
+.sb-tour { scroll-margin-top: 64px; }
+.sb-tour-back { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--brand); color: var(--ds-text-inverse, #fff); border-radius: 999px; box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f); }
+
+.pr-add .pr-ln, .pr-del .pr-ln { color: var(--text); }
+.sb-main .sb-finale .sb-step-todo a { color: var(--text); font-weight: 600; }
+.sb-more { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sb-more a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--raised); text-decoration: none; }
+.sb-more a:hover { background: var(--neutral-bg); }
+.sb-more strong { display: block; margin-bottom: 4px; }
+.sb-more span { color: var(--subtle); }
+
+/* ---- the tour's tasks: what to press, ticked off as it happens; the next button is outlined on the page ---- */
+.sb-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sb-tasks li { display: flex; align-items: flex-start; gap: 8px; color: var(--subtle); }
+.sb-tasks b { font-weight: 650; }
+.sb-tasks li.is-now { color: var(--text); }
+.sb-task-n { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--raised); color: var(--subtle); }
+.sb-tasks li.is-now .sb-task-n { background: var(--brand); border-color: var(--brand); color: var(--ds-text-inverse, #fff); }
+.sb-tasks li.is-done .sb-task-n { background: var(--ok-bold); border-color: var(--ok-bold); color: var(--ds-text-inverse, #fff); }
+.sb-task-go { margin-left: 8px; font-weight: 600; }
+.sb-tour.is-docked .sb-tasks { flex: 0 0 100%; flex-direction: row; flex-wrap: wrap; gap: 6px 20px; }
+[data-tour='next'] { outline: 3px solid var(--brand); outline-offset: 3px; animation: sb-here 1100ms ease-out; }
+.seg [data-tour='next'], .tabs [data-tour='next'] { outline-offset: -3px; border-radius: 4px; }
+@keyframes sb-here { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 55%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+@media (prefers-reduced-motion: reduce) { [data-tour='next'] { animation: none; } }
 
 .rovo-actions { margin: 16px 0; padding: 10px 14px; border: 1px solid var(--border, #dcdfe4); border-radius: 8px; }
 .rovo-actions summary { cursor: pointer; font-weight: 600; }

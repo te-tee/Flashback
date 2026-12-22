@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@forge/bridge';
-import { CENTER, findingsForNode, layoutLabels, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
+import { CENTER, findingsForNode, layoutLabels, layoutRingLabels, matchesFilter, nodeStatus, sealId, tourSteps } from '../mapLinks.js';
 import { hiddenText } from '../../../src/engine/evidence.js';
 
 // The blast map (R3 ripple map): rings around the change, read from the inside out.
@@ -22,6 +22,7 @@ const CY = 176;
 const ELLIPSE = 1.72; // horizontal stretch: rings are ellipses so the map fits a wide panel
 // R3 ripple map: each ring means something, read from the inside out.
 const R = { center: 56, broke: 82, learned: 124, who: 158 };
+const RING_NAME = { broke: 'What broke', learned: 'What we learned', who: 'Who and what else' };
 const RING_OF = { broke: 2, learned: 3, who: 4 };
 const MIN_GAP = 0.42; // radians between neighbours on a ring
 
@@ -134,8 +135,13 @@ function Shape({ node }) {
     );
   if (kind === 'person') return <circle r="9" />;
   if (kind === 'incident') return <path d="M0,-10 L10,8 L-10,8 Z" />;
-  if (kind === 'change') return <rect x="-8" y="-8" width="16" height="16" rx="3" />;
-  return <rect x="-7" y="-9" width="14" height="18" rx="2" />;
+  if (kind === 'change') return <path d="M0,-10 L10,0 L0,10 L-10,0 Z" />;
+  return (
+    <>
+      <rect x="-7" y="-9" width="14" height="18" rx="2" />
+      <path d="M-3.5,-3.5 h7 M-3.5,1 h7" className="page-ink" />
+    </>
+  );
 }
 
 export default function BlastMap({ result, filter, onFilter, counts, selected, onSelect, lit, onHoverNode, compact = false }) {
@@ -157,11 +163,39 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
   // the compact (timeline) map draws labels at 13px in the same viewBox, so its boxes are wider
   const labelAt = useMemo(() => layoutLabels(nodes, { charW: labelPx * 0.56, lineH: labelPx * 1.12 }), [nodes, labelPx]);
   const refs = useRef({});
+  // each ring says what it holds, on the ring itself, wherever nothing else is drawn
+  const ringAt = useMemo(() => (compact ? [] : layoutRingLabels(nodes, labelAt, {
+    rings: Object.entries(RING_NAME).map(([id, text]) => ({ id, text, ry: R[id], rx: R[id] * ELLIPSE })),
+    center: { x: CX, y: CY, rx: R.center * ELLIPSE * 0.62, ry: R.center * 0.62 },
+    width: W,
+    charW: labelPx * 0.54,
+    lineH: labelPx * 1.12,
+  })), [nodes, labelAt, labelPx, compact]);
+
+  // The ripple: waves roll out from the change and light what they reach, ring by ring. Once when the map opens, and
+  // again when the change itself is selected or the walk-through starts. Never on its own, never in a loop.
+  const [wave, setWave] = useState(0);
+  // A node that was just fixed or accepted sends its own small ripple, so the action and the map belong together.
+  const prev = useRef({});
+  const [changed, setChanged] = useState(() => new Set());
+  useEffect(() => {
+    const was = prev.current;
+    const ids = nodes.filter((n) => ['must', 'should'].includes(was[n.id]) && was[n.id] !== n.status).map((n) => n.id);
+    prev.current = Object.fromEntries(nodes.map((n) => [n.id, n.status]));
+    if (compact || !ids.length) return undefined;
+    setChanged(new Set(ids));
+    const t = setTimeout(() => setChanged(new Set()), 1400);
+    return () => clearTimeout(t);
+  }, [nodes, compact]);
 
   // Guided tour: { steps, i, playing }. With reduced motion it never auto-advances; Next moves on.
   const steps = useMemo(() => tourSteps(nodes), [nodes]);
   const [tour, setTour] = useState(null);
-  const startTour = () => steps.length && setTour({ steps, i: 0, playing: !reducedMotion() });
+  const startTour = () => {
+    if (!steps.length) return;
+    setWave((w) => w + 1);
+    setTour({ steps, i: 0, playing: !reducedMotion() });
+  };
   const stopTour = () => setTour(null);
   const nextStep = () => setTour((t) => (t && t.i + 1 < t.steps.length ? { ...t, i: t.i + 1 } : t && { ...t, playing: false }));
   useEffect(() => {
@@ -223,6 +257,7 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
     onClick: (e) => {
       e.stopPropagation();
       stopTour();
+      if (n.id === CENTER) setWave((w) => w + 1);
       onSelect(selected === n.id ? null : n.id);
     },
     onKeyDown: (e) => onKey(e, i),
@@ -243,15 +278,15 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
     <figure className={`map${compact ? ' map-compact' : ''}`} aria-label={`Blast map: ${nodes.length} connected items, ${flagged} flagged`} onKeyDown={(e) => e.key === 'Escape' && clear()}>
       <div className="map-stage">
         {!compact && steps.length > 0 && (
-          <div className="tour" role="group" aria-label="Guided tour of flagged items">
+          <div className="tour" role="group" aria-label="Walk through the flagged items">
             {/* One main button that changes label (never unmounts), so keyboard focus stays put through the tour. */}
             <button className="tour-btn tour-main" onClick={onTourMain} aria-pressed={tour && !reduced && !atEnd ? tour.playing : undefined}>
-              {!tour ? '▶ Play tour' : atEnd ? '↺ Replay' : reduced ? 'Next →' : tour.playing ? '❚❚ Pause' : '▶ Play'}
+              {!tour ? '▶ Walk me through' : atEnd ? '↺ Replay' : reduced ? 'Next →' : tour.playing ? '❚❚ Pause' : '▶ Play'}
             </button>
             {tour && !atEnd && !reduced && (
               <button className="tour-btn" onClick={() => setTour((t) => ({ ...t, playing: false, i: t.i + 1 }))}>Next →</button>
             )}
-            {tour && <button className="tour-btn tour-stop" onClick={clear} aria-label="End tour (Esc)">×</button>}
+            {tour && <button className="tour-btn tour-stop" onClick={clear} aria-label="End the walk-through (Esc)">×</button>}
             {tour && <span className="tour-step" aria-live="polite">Step {tour.i + 1} of {tour.steps.length}</span>}
           </div>
         )}
@@ -259,6 +294,11 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           {['broke', 'learned', 'who'].map((k, i) => (
             <ellipse key={k} cx={CX} cy={CY} rx={R[k] * ELLIPSE} ry={R[k]} className={`ring ring-${i + 1}`} />
           ))}
+          {!compact && (
+            <g key={`wave-${wave}`} aria-hidden="true">
+              {[1, 2, 3].map((i) => <ellipse key={i} cx={CX} cy={CY} rx={R.who * ELLIPSE} ry={R.who} className={`wave wave-${i}`} />)}
+            </g>
+          )}
           {nodes.slice(1).map((n) => {
             const from = byId.get(n.parent) ?? nodes[0];
             const lit = focusSet?.has(n.id);
@@ -271,10 +311,11 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
                 y1={from.y}
                 x2={n.x}
                 y2={n.y}
-                className={`spoke spoke-${n.status}${n.kind === 'seal' ? ' spoke-seal' : ''}${n.parent !== CENTER ? ' spoke-chain' : ''}${dim(n.id) ? ' dim' : ''}${lit ? ' lit' : ''}`}
+                className={`spoke spoke-${n.status}${compact ? '' : ` reach-${n.ring}`}${n.kind === 'seal' ? ' spoke-seal' : ''}${n.parent !== CENTER ? ' spoke-chain' : ''}${dim(n.id) ? ' dim' : ''}${lit ? ' lit' : ''}`}
               />
             );
           })}
+          {ringAt.map((l) => <text key={l.id} x={l.x} y={l.y} className="ring-label">{l.text}</text>)}
           <g className={`node node-area st-${nodes[0].status}${dim(CENTER) ? ' dim' : ''}${selected === CENTER ? ' selected' : ''}${tour && selected === CENTER ? ' touring' : ''}`} {...nodeProps(nodes[0], 0)}>
             <ellipse cx={CX} cy={CY} rx={R.center * ELLIPSE * 0.62} ry={R.center * 0.62} />
             <text x={CX} y={CY - 8} className="area-label">{short(map.area.name, 20)}</text>
@@ -284,7 +325,8 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
             // Position on the outer <g>, animation on the inner one: the CSS `pop` transform would otherwise
             // replace the SVG translate and stack every node at (0,0).
             <g key={n.id} data-node={n.id} transform={`translate(${n.x},${n.y})`} className={`node-pos${dim(n.id) ? ' dim' : ''}${n.later ? ' later' : ''}`}>
-              <g className={`node node-${n.kind} st-${n.status}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
+              {changed.has(n.id) && <circle r="10" className={`ripple ripple-${n.status}`} />}
+              <g className={`node node-${n.kind} st-${n.status}${compact ? '' : ` reach-${n.ring}`}${selected === n.id ? ' selected' : ''}${tour && selected === n.id ? ' touring' : ''}`} {...nodeProps(n, j + 1)}>
                 <circle r={hitR} className="hit" />
                 <Shape node={n} />
                 <text x={labelAt.get(n.id)?.x ?? 0} y={labelAt.get(n.id)?.y ?? (n.kind === 'seal' ? 26 : 24)} textAnchor={labelAt.get(n.id)?.anchor ?? 'middle'} className="node-label">{n.label}</text>
@@ -303,11 +345,11 @@ export default function BlastMap({ result, filter, onFilter, counts, selected, o
           {map.hidden > 0 && <span className="map-hidden" role="note">{hiddenText(map.hidden)}</span>}
           <span className="shapes" aria-label="Shape key">
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M0,-10 L10,8 L-10,8 Z" /></svg>Incident
-            <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-7" y="-9" width="14" height="18" rx="2" /></svg>Page
+            <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-7" y="-9" width="14" height="18" rx="2" /><path d="M-3.5,-3.5 h7 M-3.5,1.5 h7" /></svg>Page
             <svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" /></svg>Person
-            <svg viewBox="-11 -11 22 22" aria-hidden="true"><rect x="-8" y="-8" width="16" height="16" rx="3" /></svg>Change
-            <svg viewBox="-13 -13 26 26" aria-hidden="true" className="key-seal"><path d="M-8,-11 h11 l5,5 v17 h-16 Z" /></svg>Decision record
-            <span className="ring-key">Rings, inside out: what broke · what we learned · who</span>
+            <svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M0,-10 L10,0 L0,10 L-10,0 Z" /></svg>Change
+            <svg viewBox="-13 -13 26 26" aria-hidden="true" className="key-seal"><path d="M-8,-11 h11 l5,5 v17 h-16 Z" /><path d="M-4,1 l3,3 l6,-7" /></svg>Decision record
+            {ringAt.length < 3 && <span className="ring-key">Rings, inside out: what broke · what we learned · who else</span>}
           </span>
         </span>
         <span className="filters" role="group" aria-label="Filter map and findings">

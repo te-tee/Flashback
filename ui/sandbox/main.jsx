@@ -4,6 +4,7 @@ import Panel from '../src/views/Panel.jsx';
 import Radar from '../src/views/Radar.jsx';
 import PullRequest from './PullRequest.jsx';
 import { Rovo, Agent } from './Assistants.jsx';
+import { MorePlaces, STEPS, Tour } from './tour.jsx';
 import FaultLines from '../src/components/FaultLines.jsx';
 import { A11yCheck, A11yProgress } from './A11yCheck.jsx';
 import Dashboard from './Dashboard.jsx';
@@ -20,92 +21,6 @@ const REPO = 'https://github.com/te-tee/Flashback';
 // shaped like a Forge localId so the panel's "Release Radar" link resolves (session.go maps it to #/radar)
 const SANDBOX_LOCAL_ID = 'ari:cloud:ecosystem::extension/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/static/sandbox';
 
-/** Step 4's incident: the one that just bit, once its plan is reviewed; otherwise INC-21, which nobody wrote lessons for. */
-const lessonKey = () => (session.bite()?.linked && session.planReviewed() ? session.bite().key : 'INC-21');
-
-const STEPS = [
-  {
-    href: '#/browse/TIX-61',
-    label: 'The change',
-    sub: 'TIX-61',
-    is: (r) => r.view === 'issue' && r.key === 'TIX-61',
-    // the card follows the change: blocked → ship with care → released (the finale is the signed release, not "all green":
-    // review items are meant to be fixed or accepted by a person, not cleared for the demo)
-    todo: (p) =>
-      p.released
-        ? 'Released. The verdict, both fixes and your accepted risk are in TIX-61’s signed ledger: if this change ever causes an incident, the incident will show exactly who accepted what. Next: let it bite.'
-        : p.verdict === 'blocked'
-          ? 'TIX-61 sets the seat hold to 3 minutes. After INC-19 the team wrote that it must stay at 5 or more, so Flashback blocks it. Click “Set seat_hold_minutes to 5”, then “Add Robin Ito (demo) as reviewer”, and watch the verdict change.'
-          : p.accepted === 0 && p.verdict !== 'ready'
-            ? 'No blocker left: Ship with care. Friday’s on-sale won’t wait for a load test, so on “INC-17 already taught us something about booking” click “Accept risk…” and write your plan. It becomes a signed decision record with your name.'
-            : 'Now press “Mark as released…” at the bottom of the panel. Flashback records the verdict and every decision in the ledger.',
-    done: (p) => p.released,
-  },
-  {
-    // R30: the same lesson in the code review. The pipeline runs the real CI gate engine on the diff.
-    href: '#/pr',
-    label: 'Pull request',
-    sub: 'the lesson in Bitbucket',
-    is: (r) => r.view === 'pr',
-    todo: () =>
-      session.prFixed()
-        ? 'Green. Two lessons travelled from a postmortem in Confluence to the exact lines of a pull request, and nobody had to remember them. Next: ship it and see what happens on Friday.'
-        : 'The ticket can say 5 while the code still says 3. And the code puts seats back on sale without checking they are unpaid, the bug that caused INC-19. Fix both and push.',
-    done: () => session.prFixed(),
-  },
-  {
-    // R14 the bite scene: the on-sale after you shipped goes wrong (simulated); the incident suggests its likely causes
-    href: '#/bite',
-    label: 'It bites',
-    sub: 'Friday’s on-sale',
-    is: (r) => r.view === 'bite' || (r.view === 'issue' && r.key === session.bite()?.key && !session.planReviewed()),
-    todo: () =>
-      !session.bite()
-        ? session.progress('TIX-61').released
-          ? 'You shipped TIX-61 with a risk accepted. Fast-forward to Friday’s stadium on-sale. This is a simulation, labelled as one: Flashback never predicts incidents.'
-          : 'TIX-61 isn’t shipped yet. Go back and ship it yourself, or fast-forward: Flashback applies both fixes, accepts the INC-17 load-test lesson with a plan, and releases it, exactly as a teammate would.'
-        : session.bite().linked
-        ? session.planReviewed()
-          ? 'That’s the loop on a decision: the risk you accepted, the plan you signed, and now whether the plan held up. The Outcomes tab shows both, so the next person accepting this kind of risk sees how such plans turned out.'
-          : 'That’s the record arriving when it matters: who accepted which risk and the plan they signed. Now answer the one question Flashback asks: did the plan work? It grades the plan, never the person.'
-        : 'Friday’s stadium on-sale went wrong (simulated). Flashback suggests the changes that most likely caused it, ranked only by component and timing, never by who accepted what. Link TIX-61 as the cause.',
-    done: () => !!session.bite()?.linked && session.planReviewed(),
-    // the step's own button, instead of "Next", while the incident doesn't exist yet
-    action: () =>
-      session.bite() ? null : session.progress('TIX-61').released ? (
-        <button className="btn btn-primary sb-next" onClick={() => (window.location.hash = `#/browse/${session.simulate()}`)}>Simulate Friday’s on-sale →</button>
-      ) : (
-        <span className="sb-actions">
-          <button className="btn btn-primary sb-next" onClick={() => { session.fastForward('TIX-61'); window.location.hash = `#/browse/${session.simulate()}`; }}>Fast-forward to Friday’s on-sale →</button>
-          <a className="btn btn-subtle sb-next" href="#/browse/TIX-61">Ship it myself</a>
-        </span>
-      ),
-  },
-  {
-    // R41: after the bite, the lesson is written on the incident that just happened, and the AI draft reads the plan review
-    get href() {
-      return `#/browse/${lessonKey()}`;
-    },
-    label: 'Write a lesson',
-    get sub() {
-      return lessonKey();
-    },
-    is: (r) => r.view === 'issue' && r.key === lessonKey() && (r.key !== session.bite()?.key || session.planReviewed()),
-    todo: () =>
-      lessonKey() === 'INC-21'
-        ? 'INC-21 was resolved last week, but nobody wrote down what it taught. Click “Write the lessons”, type one (or click “Try an example”), review the dry run and save. Every later change in booking is now checked against it.'
-        : `Now write what ${lessonKey()} taught. Press “Draft from the facts with AI”: the draft rests on the incident’s own facts, including your note on why the plan failed. Edit it, review and save. Every later change in booking is checked against it.`,
-    done: () => session.progress('TIX-61').freshLesson,
-  },
-  {
-    href: '#/radar',
-    label: 'Release Radar',
-    sub: 'replay the history',
-    is: (r) => r.view === 'radar',
-    todo: 'Press Play to replay the project’s history: a blue arc is a warning that came before the incident. Then open Outcomes to see how every accepted risk turned out, and Sign-off for the one page a release manager signs.',
-  },
-];
-
 function parse(hash) {
   const m = hash.match(/^#\/browse\/([A-Z][A-Z0-9]*-\d+)$/);
   if (m && session.has(m[1])) return { view: 'issue', key: m[1] };
@@ -116,6 +31,7 @@ function parse(hash) {
   if (hash === '#/dashboard') return { view: 'dashboard' };
   if (hash === '#/pr') return { view: 'pr' };
   if (hash === '#/rovo') return { view: 'rovo' };
+  if (hash === '#/finish') return { view: 'finish' };
   if (hash === '#/agent') return { view: 'agent' };
   if (hash === '#/bite') return session.bite() ? { view: 'issue', key: session.bite().key } : { view: 'bite' };
   if (hash === '' || hash === '#' || hash === '#/' || hash === '#/welcome') return { view: 'welcome' };
@@ -182,111 +98,26 @@ function Issue({ k, route, tour }) {
   );
 }
 
-function StepCard({ route }) {
-  const i = STEPS.findIndex((st) => st.is(route));
-  if (i < 0) {
-    return (
-      <div className="sb-step">
-        <p className="sb-step-k small">Exploring</p>
-        <p className="sb-step-todo">Every issue key is a link. When you are done looking around, pick up the tour again.</p>
-        <a className="btn btn-primary sb-next" href={STEPS[0].href}>Back to step 1: {STEPS[0].sub} →</a>
-      </div>
-    );
-  }
-  const next = STEPS[i + 1];
-  const p = route.view === 'issue' ? session.progress(route.key) : null;
-  const todo = typeof STEPS[i].todo === 'function' ? STEPS[i].todo(p) : STEPS[i].todo;
-  const done = STEPS[i].done?.(p);
-  // after the last step: once a lesson is saved, the tour ends on TIX-61 with what to do next
-  if (route.key === 'TIX-61' && p?.freshLesson) return <Finale />;
+/** R14: before the incident exists, what jumping ahead to Friday will do. */
+function Bite() {
+  const shipped = session.progress('TIX-61').released;
   return (
-    <div className={`sb-step${done ? ' is-done' : ''}`}>
-      <p className="sb-step-k small">Step {i + 1} of {STEPS.length} · {STEPS[i].label}{done ? ' · done ✓' : ''}</p>
-      <p className="sb-step-todo">{todo}</p>
-      {STEPS[i].action?.() ?? (next ? (
-        <a className={`btn ${done ? 'btn-primary' : 'btn-subtle'} sb-next`} href={next.href}>Next: {next.label} →</a>
-      ) : session.progress('TIX-61').freshLesson ? (
-        <a className="btn btn-primary sb-next" href={STEPS[0].href}>Back to TIX-61 to see your lesson →</a>
-      ) : null)}
-    </div>
-  );
-}
-
-/** R14: before the incident exists: just the step card (it holds the one button). */
-function Bite({ route }) {
-  return (
-    <section className="sb-bite" aria-label="It bites">
-      <StepCard route={route} />
-      <div className="sb-bite-plan">
-        <p className="small sb-bite-k">What a fast-forward does, in the same calls a teammate’s clicks make</p>
-        <ol className="sb-bite-steps">
-          <li><strong>Fixes both findings on TIX-61.</strong> <span className="muted">The seat hold goes back to 5 minutes, and the booking owner is added as a reviewer.</span></li>
-          <li><strong>Accepts one risk, with a signed plan.</strong> <span className="muted">The INC-17 lesson asks for a load test. There is no time before Friday, so the plan reads: “Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.”</span></li>
-          <li><strong>Releases TIX-61.</strong> <span className="muted">The release, the verdict and the decision are signed into the change’s ledger.</span></li>
-          <li><strong>Friday’s on-sale.</strong> <span className="muted">The seat map freezes. A new booking incident opens, and Flashback asks whether TIX-61 caused it, then whether the plan worked.</span></li>
-        </ol>
-      </div>
+    <section className="sb-bite" aria-labelledby="sb-bite-h">
+      <h1 id="sb-bite-h" className="sb-h1">Friday, the stadium on-sale</h1>
+      <p className="sb-bite-lead muted">{shipped ? 'You shipped TIX-61. This is what comes next.' : 'What happens when you jump ahead'}</p>
+      <ol className="sb-bite-steps">
+        {!shipped && (
+          <>
+            <li><strong>TIX-61 gets its two fixes.</strong> <span className="muted">The seat hold goes back to 5 minutes, and the booking owner is added as a reviewer.</span></li>
+            <li><strong>One risk is accepted, with a signed plan.</strong> <span className="muted">There is no time for the load test INC-17 asks for, so the plan reads: “Seat-map error rate alert fires, so switch the on-sale to the queue-only page and roll back the seat hold.”</span></li>
+            <li><strong>TIX-61 ships.</strong> <span className="muted">The release, the verdict and the decision go into its signed record.</span></li>
+          </>
+        )}
+        <li><strong>The on-sale goes wrong.</strong> <span className="muted">A new booking incident opens.</span></li>
+        <li><strong>Flashback suggests the change behind it.</strong> <span className="muted">You confirm it with one click.</span></li>
+        <li><strong>The accepted risk comes back.</strong> <span className="muted">Who signed it, their plan, and one question: did the plan work?</span></li>
+      </ol>
     </section>
-  );
-}
-
-/** End of the tour: the loop closed. Say what the judge just saw and where to go next. */
-function Finale() {
-  return (
-    <div className="sb-step is-done sb-finale">
-      <p className="sb-step-k small">Tour complete ✓</p>
-      <p className="sb-step-todo">
-        Your lesson is now on TIX-61, marked <strong>New lesson</strong>. That’s the loop: a change ships, an incident happens, the team writes the lesson once,
-        and every later change in that area is checked against it.
-      </p>
-      <p className="sb-finale-links">
-        <a className="btn btn-primary" href={REPO}>Source on GitHub</a>
-        <a className="btn btn-subtle" href="#/radar">Explore Release Radar</a>
-        <button className="btn btn-subtle" onClick={() => { session.reset(); window.location.hash = '#/browse/TIX-61'; }}>Start over</button>
-      </p>
-    </div>
-  );
-}
-
-function Steps({ route }) {
-  return (
-    <ol className="sb-tour-steps" aria-label="Tour steps">
-      {STEPS.map((st, n) => {
-        const p = st.href.startsWith('#/browse/') ? session.progress(st.href.split('/').pop()) : null;
-        const done = st.done?.(p);
-        return (
-          <li key={st.href}>
-            <a href={st.href} aria-current={st.is(route) ? 'step' : undefined} className={done ? 'is-done' : undefined} title={`${st.label}: ${st.sub}`}>
-              <span className="sb-step-n" aria-hidden="true">{done ? '✓' : n + 1}</span>
-              <span className="sb-step-label">{st.label}</span>
-            </a>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/**
- * The tour sits beside the work, never on top of it: in the issue's own column on an issue (the panel's buttons stay
- * free to click), and as a bar above the page everywhere else. Hiding it leaves a small "Show the tour" button in place.
- */
-function Tour({ route, open, setOpen, docked }) {
-  if (!open) {
-    return (
-      <div className={`sb-tour-closed${docked ? ' is-docked' : ''}`}>
-        <button className="btn btn-subtle" onClick={() => setOpen(true)}>Show the guided tour</button>
-      </div>
-    );
-  }
-  return (
-    <aside className={`sb-tour${docked ? ' is-docked' : ''}`} aria-label="Guided tour">
-      <div className="sb-tour-head">
-        <Steps route={route} />
-        <button className="sb-tour-x" aria-label="Hide the tour" title="Hide the tour" onClick={() => setOpen(false)}>×</button>
-      </div>
-      <StepCard route={route} />
-    </aside>
   );
 }
 
@@ -329,44 +160,36 @@ function Welcome({ onStart }) {
       </div>
       <ol className="sb-welcome-steps" aria-label="What the tour shows">
         {STEPS.map((st, n) => (
-          <li key={st.label}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{WELCOME_LINES[n]}</span></span></li>
+          <li key={st.label}><span className="sb-step-n" aria-hidden="true">{n + 1}</span><span><strong>{st.label}</strong> <span className="muted">{st.line}</span></span></li>
         ))}
       </ol>
     </section>
   );
 }
 
-const WELCOME_LINES = [
-  'A change before Friday’s on-sale breaks a lesson from an incident. Fix it in one click, accept a risk with a plan.',
-  'Two lessons fail the build, each on the exact line of code that breaks it.',
-  'Friday’s on-sale goes wrong. The incident already knows who accepted what.',
-  'Write the lesson once, or let AI draft it from the facts. Every later change is checked against it.',
-  'Replay the project’s history: which incidents had a warning first, and how every accepted risk turned out.',
-];
-
+// The tour's own screens first, then where else the same answer shows up, then the rest.
 const NAV = [
-  { group: 'Flashback', items: [
+  { group: 'Start', items: [
     { href: '#/welcome', label: 'Start here', icon: '★', is: (r) => r.view === 'welcome' },
-    { href: '#/a11y', label: 'Check accessibility', icon: '✓', is: (r) => r.view === 'a11y' },
   ] },
-  { group: 'Stagedoor Ticketing', items: [
-    { href: '#/browse/TIX-61', label: 'TIX-61 Shorten seat hold', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
-    { href: '#/browse/TIX-63', label: 'TIX-63 Gate number', icon: '◆', is: (r) => r.key === 'TIX-63' },
-    { href: '#/browse/TIX-62', label: 'TIX-62 Button text', icon: '◆', is: (r) => r.key === 'TIX-62' },
-    { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
-    { href: '#/dashboard', label: 'Dashboard gadget', icon: '▦', is: (r) => r.view === 'dashboard' },
-  ] },
-  { group: 'Stagedoor Service Desk', items: [
-    { href: '#/browse/CHG-12', label: 'CHG-12 Change request', icon: '⇄', is: (r) => r.key === 'CHG-12' },
-  ] },
-  { group: 'Stagedoor Incidents', items: [
-    { href: '#/browse/INC-21', label: 'INC-21 Emails delayed', icon: '▲', is: (r) => r.key === 'INC-21' },
-    { href: '#/browse/INC-19', label: 'INC-19 Same seat sold twice', icon: '▲', is: (r) => r.key === 'INC-19' },
-  ] },
-  { group: 'Code and agents', items: [
+  { group: 'The story', items: [
+    { href: '#/browse/TIX-61', label: 'TIX-61 The change', icon: '◆', is: (r) => r.key === 'TIX-61' && r.view === 'issue' },
     { href: '#/pr', label: 'Pull request #42', icon: '⑂', is: (r) => r.view === 'pr' },
+    { href: '#/bite', label: 'Friday’s incident', icon: '▲', is: (r) => r.view === 'bite' || (!!r.key && r.key === session.bite()?.key) },
+    { href: '#/radar', label: 'Release Radar', icon: '◎', is: (r) => r.view === 'radar' },
+  ] },
+  { group: 'Same answer, elsewhere', items: [
     { href: '#/rovo', label: 'Ask Rovo', icon: '✦', is: (r) => r.view === 'rovo' },
     { href: '#/agent', label: 'Claude Code pre-push', icon: '›_', is: (r) => r.view === 'agent' },
+    { href: '#/browse/CHG-12', label: 'CHG-12 Change request', icon: '⇄', is: (r) => r.key === 'CHG-12' },
+    { href: '#/dashboard', label: 'Dashboard gadget', icon: '▦', is: (r) => r.view === 'dashboard' },
+  ] },
+  { group: 'More to look at', items: [
+    { href: '#/browse/TIX-63', label: 'TIX-63 Already live', icon: '◆', is: (r) => r.key === 'TIX-63' },
+    { href: '#/browse/TIX-62', label: 'TIX-62 Nothing to flag', icon: '◆', is: (r) => r.key === 'TIX-62' },
+    { href: '#/browse/INC-19', label: 'INC-19 Its lessons', icon: '▲', is: (r) => r.key === 'INC-19' },
+    { href: '#/browse/INC-21', label: 'INC-21 No lessons yet', icon: '▲', is: (r) => r.key === 'INC-21' },
+    { href: '#/a11y', label: 'Check accessibility', icon: '✓', is: (r) => r.view === 'a11y' },
   ] },
 ];
 
@@ -417,14 +240,14 @@ function Shell() {
   useEffect(() => session.onReset(() => setGen((g) => g + 1)), []);
   useEffect(() => session.onChange(() => rerender((n) => n + 1)), []);
   useEffect(() => {
-    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility', dashboard: 'Dashboard gadget' };
+    const titles = { welcome: 'Start here', radar: 'Release Radar', bite: 'It bites', finish: 'Tour complete', pr: 'Pull request #42', rovo: 'Ask Rovo', agent: 'Claude Code', a11y: 'Check accessibility', dashboard: 'Dashboard gadget' };
     document.title = `${titles[route.view] ?? route.key} · Flashback sandbox`;
     window.scrollTo(0, 0);
   }, [route]);
   const tour = <Tour route={route} open={tourOpen} setOpen={setTourOpen} docked={route.view !== 'issue'} />;
   const view =
     route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
-    route.view === 'bite' ? <Bite route={route} /> :
+    route.view === 'bite' ? <Bite /> :
     route.view === 'a11y' ? (
       <section aria-label="Sandbox checks" className="sb-admin">
         <h1 className="sb-h1">Check accessibility</h1>
@@ -434,6 +257,7 @@ function Shell() {
     ) :
     route.view === 'radar' ? <section aria-label="Release Radar" className="sb-radar"><Radar key={route.initial?.data ?? 'radar'} initial={route.initial ?? { data: 'code' }} context={{ extension: { type: 'jira:projectPage', project: { key: 'TIX' } } }} /></section> :
     route.view === 'dashboard' ? <Dashboard /> :
+    route.view === 'finish' ? <MorePlaces /> :
     route.view === 'pr' ? <PullRequest /> :
     route.view === 'rovo' ? <Rovo /> :
     route.view === 'agent' ? <Agent /> :
@@ -442,7 +266,7 @@ function Shell() {
     <>
       <A11yProgress />
       <header className="sb-top">
-        <a className="sb-brand" href="#/browse/TIX-61">
+        <a className="sb-brand" href="#/welcome">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 5v5l3.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           Flashback <span className="sb-chip">Sandbox</span>
         </a>
@@ -463,7 +287,7 @@ function Shell() {
               Stagedoor is a fictional ticketing company; all data is synthetic.
             </p>
           )}
-          {!['issue', 'bite', 'welcome'].includes(route.view) && tour}
+          {!['issue', 'welcome'].includes(route.view) && tour}
           {view}
         </main>
       </div>
