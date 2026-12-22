@@ -7,7 +7,7 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 
 | Fact | Value | Checked by |
 |---|---|---|
-| Unit tests (`npm test`) | 323 tests | `test/facts.test.js` counts every `test(` in `test/` |
+| Unit tests (`npm test`) | 326 tests | `test/facts.test.js` counts every `test(` in `test/` |
 | Sandbox story (`npm run e2e`) | 57 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
 | Accessibility | 18 screens, light and dark: 36 screen checks, axe 4.14 (WCAG 2.2 A and AA plus best practice) | `ui/sandbox/a11yScreens.js`, run by `npm run e2e` and by the sandbox's own Check accessibility page |
 | Rovo | 10 actions, 3 Rovo skills, one MCP server | `manifest.yml`, counted by `test/facts.test.js` |
@@ -40,7 +40,8 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 | CI gate on GitHub Actions | | Script and output-format tests (`test/ci.test.js`), offline run against `scripts/ci-mock-server.mjs` |
 | Lessons about code | In the sandbox's pull request and Claude Code screens, and over 65,719 real commits | Live: engine, CI and sandbox tests; not yet run on a real pull request |
 | Check this install | On the live site: every required check passed; the two optional ones (AI drafting, CI gate) said how to turn them on | |
-| The incident report you sign, sealed and opened | In the sandbox, start to finish. On the production site: read, signed, sealed and released (22 December 2026) | Opening the seal on a live incident: engine, signing and sandbox tests |
+| The incident report you sign, sealed and opened | In the sandbox, and on the production site, start to finish: read, signed, sealed, released, opened on a new incident and the plan graded (22 December 2026) | |
+| Lessons drafted by Claude (Forge LLMs) | On the production site, build 3.3.0 (22 December 2026): three lessons drafted from an incident's facts, reviewed and saved to Confluence | |
 | Accepted risks that lapse when the evidence grows | In the sandbox | Live: engine and sandbox tests |
 | Pull requests and deployments from the Teamwork Graph | | Engine, parser and sandbox tests. Needs a Bitbucket or GitHub repository connected to the Jira site, with deployments |
 | Dashboard gadget | In the sandbox | Live: not yet checked on the latest build |
