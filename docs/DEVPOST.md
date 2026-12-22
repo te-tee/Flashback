@@ -9,9 +9,9 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
   the same ten tools, plus a SKILL.md for Claude Code). Add Best Marketplace published app only if the listing was
   submitted (review ticket link).
 - **Cover image:** `docs/media/cover-light.png`. Gallery, from `docs/media/screens/` in this order: 01 Fault lines
-  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 14 still blocked but already in production, 03 pull request with the lesson on the line, 08 the
+  (GitLab.com in 3D), 02 panel Blocked with the memory strip, 14 still blocked but already in production, 03 pull request with two lessons on the lines that break them, 08 the
   decision that let it ship (Bit back, plan to grade), 09 Outcomes, 06 release sign-off, 15 the dashboard gadget, 04 JSM change request,
-  11 Accuracy (GitLab.com, a service selected), 16 a real Bitbucket pull request failed on line 4, Check this install on your site (take it after installing), 13 the
+  17 a lesson replayed over 65,719 real commits, 11 Accuracy (GitLab.com), 16 a real Bitbucket pull request failed on line 4, Check this install on your site (take it after installing), 13 the
   sandbox's accessibility check, 10 Rovo, 12 dark mode.
 - **Video:** TO FILL (public YouTube link, under 5 minutes)
 - **Installation link:** TO FILL (developer console → Distribution)
@@ -40,8 +40,8 @@ says this could break, and who accepted that risk?*
 - **Lessons drafted from the facts, then checked.** Claude through Forge LLMs drafts an incident's lessons from its
   own facts and proposes a guard where the causing change set a value. Each line must quote the facts and each guard
   must have stopped the cause, or it is dropped before anyone sees it. A person edits and approves.
-- **Lessons that check themselves.** A postmortem lesson can end with a guard (`seat_hold_minutes >= 5`). A dry run
-  shows which past changes it would have flagged. After that, any change that sets a lower value is Blocked, with the
+- **Lessons that check themselves.** A postmortem lesson can end with a rule about a setting (`seat_hold_minutes >= 5`)
+  or about the code itself (`code "release_seat(" needs "is_unpaid"`). For settings, a dry run shows which past changes it would have flagged. After that, any change that sets a lower value is Blocked, with the
   lesson quoted and a one-click fix.
 - **The same lesson in the pull request.** A CI gate for Bitbucket Pipelines and GitHub Actions fails the build when
   the diff breaks a lesson, with a Code Insights report and an annotation on the exact line. History alone never fails a
@@ -70,8 +70,8 @@ says this could break, and who accepted that risk?*
   On each change, a memory strip under the verdict rewinds the area's own past: incidents, the postmortems written after
   them, the risk accepted last time.
 - **It proves itself first.** Release Radar replays the project as of each day: 4 of 5 incidents in the demo had a
-  warning first, and the miss is explained. Accuracy shows every score beside chance and a naive baseline, on the demo
-  and on two real public datasets.
+  warning first, and the miss is explained. And one lesson about code, replayed over
+  65,719 real commits in four open-source projects, was right in 92% of its stops.
 - **Same answer everywhere.** A Rovo agent and an MCP server share ten actions with the panel, so Rovo, Claude Code
   (`check-diff` before a push) and the CI gate give the same verdict. Rules decide; the AI explains.
 - **It checks its own install.** One button on the admin page runs the ten checks a judge would make by hand, one
@@ -94,10 +94,10 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 295 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
-scorecard and proof, ledger integrity, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
-Forge build and the reproducibility of both real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
-so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (36 end-to-end checks, from
+We test with Node's test runner: 304 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+scorecard and proof, ledger integrity, rules about code, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
+Forge build and the published numbers of the real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
+so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (39 end-to-end checks, from
 the blocked change to the published sign-off) in a headless DOM on every run, then runs axe-core
 on all 18 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
 colour contrast included. Fault lines is drawn on a plain 2D canvas with its own projection, so it works where WebGL
@@ -117,10 +117,9 @@ doesn't, and falls back to a table where no canvas can be drawn.
 
 ## Challenges we ran into
 
-- **Being honest about prediction.** We pre-registered two real-data studies before fetching any data. Apache Flink
-  said "this area broke recently" is noise at scale. GitLab.com said the lesson was usually already written down, but a
-  lessons rule missed the bar for predicting which change breaks (1.497× the naive baseline against a 1.5× bar). We
-  published both and changed the product: history informs, only a broken lesson blocks a build.
+- **Not pretending to predict.** We pre-registered two real-data studies. The lesson was often already written down, but
+  history didn't predict which change breaks well enough to clear our own bar. We published both and changed the product:
+  history informs, only a broken lesson blocks a build. Then we tested that part on 65,719 real commits.
 - **Replay without hindsight.** Rebuilding what the team knew on each day meant versioned pages, incidents resolved
   later and lessons written after the fact, all filtered by date.
 - **Getting lessons into CI without leaving Atlassian.** A Bitbucket-installed Forge app can't read the Jira site's
@@ -133,7 +132,7 @@ doesn't, and falls back to a table where no canvas can be drawn.
 - One engine, every surface (panel, change request, sign-off, validator, Radar, Rovo, MCP, CI gate), one verdict.
 - A risk accepted in Jira, an incident three days later, and the plan graded from the incident: the loop closes.
 - A lesson written once in a postmortem that blocks the exact line in a pull request months later.
-- Two pre-registered real-data studies, published whatever they found, and a product that changed because of them.
+- A plain-text rule that reads real code: 92% of its stops right over 65,719 commits, with 18 wrong stops in all.
 
 ## What we learned
 
@@ -165,7 +164,7 @@ Forge, Forge LLMs, Claude, Jira, Jira Service Management, Confluence, Rovo, MCP,
    with care. Accept the "Seat map showed sold seats as free" (INC-17) review item with a plan, then **Mark as
    released…**.
 4. **Release Radar** (project sidebar): Outcomes, Sign-off (Hold while the hero is blocked; Publish to Confluence),
-   Timeline (press Play), Accuracy (switch to GitLab.com and Apache Flink). The change request "Friday stadium on-sale"
+   Timeline (press Play), Accuracy (real code, then GitLab.com incidents). The change request "Friday stadium on-sale"
    in INC shows the same verdicts on a JSM change request.
 5. Open "Order confirmation emails delayed 40 minutes during on-sale" (INC-21): Write the lessons, try an example with
    a guard, read the dry run, save.

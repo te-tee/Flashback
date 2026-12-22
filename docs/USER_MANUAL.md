@@ -412,6 +412,13 @@ If Flashback itself fails, the gate lets the transition through. It never locks 
    (summary, timeline, cause, the setting that changed) to Forge LLMs, which run on Atlassian, and keeps a drafted
    line only if it quotes those facts. A suggested guard such as `— guard: seat_hold_minutes >= 5` is kept only if it
    would have stopped the setting that caused this incident. You can also click **Draft with Flashback in Rovo**.
+   End a line with a rule to have it checked on every later change:
+   - a setting: `— guard: seat_hold_minutes >= 5`
+   - code in a pull request: `— guard: code "release_seat(" needs "is_unpaid"`. The build fails when a change adds the
+     first text without the second beside it (in the same block of the diff), or removes the second. `code never "SELECT *"`
+     forbids a text. Add `in payments/` to limit it to a folder. The match is plain text: capitals and spacing don't
+     matter, comments and documentation don't count.
+   - the change itself: `— guard: needs label pci-reviewed`
 5. Review and **save**. The lessons go to a Confluence page under your name and are recorded in the ledger.
 6. Open the hero change again: a new **Lessons learned** finding quotes what you just wrote.
 

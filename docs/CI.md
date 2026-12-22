@@ -21,7 +21,7 @@ lesson sits under line 4: *High: Breaks the lesson from INC-82: needs seat_hold_
 
 | Mode | Fails the build when | Use it when |
 |---|---|---|
-| `lessons` (default) | The diff sets a value that a written lesson's guard forbids, e.g. `seat_hold_minutes: 3` against `guard: seat_hold_minutes >= 5` | Always. It is exact: a lesson either holds on that line or it doesn't |
+| `lessons` (default) | The diff breaks a written lesson's guard: a value, e.g. `seat_hold_minutes: 3` against `guard: seat_hold_minutes >= 5`, or code, e.g. `release_seat(` added without `is_unpaid` beside it against `guard: code "release_seat(" needs "is_unpaid"` | Always. It is exact: a lesson either holds on that line or it doesn't |
 | `strict` | Any blocker is open on the issue (also history ones, like the owner not watching) | A team that wants the release gate's rules in CI too |
 
 History alone ("this area broke recently") never fails a build in the default mode. Two pre-registered studies on real

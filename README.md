@@ -31,10 +31,11 @@ accessibility.
 | | |
 |---|---|
 | ![Welcome](docs/media/screens/01-welcome.png) Fault lines: GitLab.com's real incidents, replayed in 3D | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past rewound under the verdict |
-| ![Pull request](docs/media/screens/03-pr-check.png) The pipeline check on the exact line | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
+| ![Pull request](docs/media/screens/03-pr-check.png) Two lessons fail the pull request, one on a setting, one on the code | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
 | ![It bites](docs/media/screens/07-it-bites.png) The incident suggests its likely cause | ![Bit back](docs/media/screens/08-decision-bit-back.png) The decision that let it ship, and its plan |
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
+| ![Real code](docs/media/screens/17-real-code.png) A lesson about code, replayed over 65,719 real commits | |
 | ![Rovo](docs/media/screens/10-rovo-signoff.png) Rovo answers the release question | ![Dark](docs/media/screens/12-panel-dark.png) Dark mode |
 | ![Already in production](docs/media/screens/14-already-in-production.png) Still blocked, already in production: the panel says so | ![Dashboard gadget](docs/media/screens/15-dashboard-gadget.png) The release sign-off as a dashboard gadget, with the fewest steps to Go |
 | ![Check accessibility](docs/media/screens/13-check-accessibility.png) The sandbox checks its own accessibility | ![Bitbucket](docs/media/screens/16-bitbucket-pr-live.jpg) Live: a real Bitbucket pull request, failed by the lesson on line 4 |
@@ -98,11 +99,18 @@ nearby**, **Held up** or **Watching** ("until 7 Jan: booking broke 5 to 7 days a
 Write the lessons once, on the incident, or press **Draft from the facts with AI**: Claude on Forge LLMs drafts them
 from the incident's own facts and proposes a checkable rule where the causing change set a value. Every draft is checked
 before you see it (each line must quote the facts; a rule must be on a setting the cause set, and must have stopped it).
-End a lesson with `guard: key >= number` (also `needs label X`, `needs subtask /text/`), and a dry run shows which past
-changes it would have flagged. You approve; from then on:
+End a lesson with a rule, and Flashback checks it for you:
+
+| The lesson is about | Rule at the end of the line |
+|---|---|
+| a setting | `guard: seat_hold_minutes >= 5` |
+| code | `guard: code "release_seat(" needs "is_unpaid"` or `guard: code never "SELECT *"`, with `in path/` if it only applies there |
+| the change itself | `guard: needs label pci-reviewed`, `guard: needs subtask /load test/` |
+
+A dry run shows which past changes a rule would have flagged. You approve; from then on:
 
 - **Jira:** any change that sets a lower value is Blocked, with the lesson quoted and a one-click fix.
-- **Bitbucket Pipelines and GitHub Actions:** the [CI gate](docs/CI.md) fails the build when the diff breaks a lesson,
+- **Bitbucket Pipelines and GitHub Actions:** settings and code. The [CI gate](docs/CI.md) fails the build when the diff breaks a lesson,
   with the lesson on the exact line: a Code Insights report and annotation on Bitbucket, an inline error on GitHub.
   History alone never fails a build, because both real-data studies say it doesn't predict which change breaks.
 - **Coding agents:** `check-diff` over MCP lets Claude Code ask before it pushes, or as a git pre-push hook.
@@ -111,12 +119,12 @@ changes it would have flagged. You approve; from then on:
 **Release Radar → Timeline** replays your project: drag back to any day and the checks rebuild with only what the team
 knew then. On the demo data, 4 of 5 incidents caused by a release had a warning first; the miss was the first incident
 ever in that area, and Flashback says so. **Accuracy** puts every score next to chance and a naive baseline, for the
-demo, for GitLab.com and for Apache Flink.
+your own project, beside the replay over real commits and the GitLab.com study.
 
 ### 6. Grades the plan, not the person
 When an incident tests a signed plan, the incident panel asks the people handling it: **did this plan work?** Worked,
 partly or did not work, with a note, signed into the change's ledger. **Outcomes** counts tested plans ("1 signed plan
-tested by a real incident: 1 did not"), and **Draft from the facts with AI** turns a failed plan into a lesson for the
+tested by a real incident: 1 did not work"), and **Draft from the facts with AI** turns a failed plan into a lesson for the
 next pre-mortem in that area, such as _"a plan must say how it notices a failure that raises no error"_.
 
 ### 7. One page for the release manager
@@ -165,22 +173,28 @@ Many Codegeist entries in this track touch the same question. By kind of tool, n
 | Kind of tool | What it usually does | What Flashback does instead |
 |---|---|---|
 | Release-readiness score | Scores fields and statuses, or asks a model how risky a change sounds | Rules over the team's own incidents, lessons and runbooks decide; every finding links its evidence; AI only drafts lessons |
-| Incident search | Finds similar past incidents and postmortems by text | Quotes the lesson, checks it against the change (`seat_hold_minutes >= 5`), and blocks when it is broken, in Jira and in the pull request |
+| Incident search | Finds similar past incidents and postmortems by text | Quotes the lesson, checks it against the change (a setting, or the code itself), and blocks when it is broken, in Jira and in the pull request |
 | Sign-off tracker | Records who approved | Signs and chains each decision with its reason, plan and the evidence it saw; it lapses when that evidence grows, and shows how it turned out |
-| Pull-request gate | Checks the code alone | Checks the code against what the team learned from incidents, with the same verdict as the Jira panel |
+| Pull-request gate | Checks the code against general rules | Checks the code against what the team learned from incidents, with the same verdict as the Jira panel |
 | Anything before release | Stops at the release | Knows when the code is already in production, links incidents to the decisions that let them ship, and tests its own rules on real data, publishing the results that failed too |
 
 ## Proof on real data
 
-Every number in the app sits next to the base rate and a naive baseline (flag a change if its area had an incident in
-the last 90 days). Both real-data studies were pre-registered and are published whatever they found.
+**Does a lesson written as a rule work on real code?** We took one lesson, "every outgoing HTTP request needs a timeout",
+wrote it as a guard, and replayed it over **65,719 real commits** in Airflow, Zulip, Certbot and conda, through the same
+check that runs on a pull request. **199 of 217 stops were right (92%)**, and it caught 225 of the 243 calls added without
+a timeout. The [method](docs/code-rule-method.md) was written before the run; the [result](docs/code-rule-result.md) lists
+what it got wrong.
 
 | Data | Question | Result |
 |---|---|---|
+| **65,719 commits** in four open-source projects ([method](docs/code-rule-method.md), [result](docs/code-rule-result.md)) | Does a lesson about code stop the right line? | **Yes.** 199 of 217 stops were right (92%); 18 wrong stops in all |
 | **GitLab.com** production tracker, 2023–24 ([prereg](docs/prereg-2.md), [result](docs/gitlab-result.md)) | Was the warning already written down? | **Go.** 191 of 385 change-caused incidents (49.6%) hit a service with an earlier incident review |
 | GitLab.com, same data | Can a lessons rule predict which change breaks? | **No-go.** 1.91× the base rate, but 1.497× the naive baseline, short of the 1.5× bar |
-| **Apache Flink** Jira, 2023–24 ([prereg](docs/prereg.md), [result](docs/apache-result.md)) | Do history checks predict regressions? | **No-go.** 0.97× the base rate: "this area broke recently" is noise at scale |
 | Demo data (synthetic) | Replay of the last 5 incidents | 4 of 5 warned before; numbers pinned by `test/proof-parity.test.js` |
+
+An earlier pre-registered study asked whether area history alone predicts regressions in Apache Flink. It doesn't
+([result](docs/apache-result.md)), which is why Flashback quotes what a team wrote down instead of scoring areas.
 
 **What this means:** Flashback doesn't claim to predict which change will break. It puts the lesson your team already
 wrote in front of the next change, blocks a change that breaks a lesson written as a check, and keeps an honest record
@@ -188,7 +202,7 @@ of every risk someone chose to accept.
 
 ### The numbers in full
 
-Every score sits next to the **base rate** (what flagging at random would hit) and a **naive baseline** (flag a change
+On your own project, every score sits next to the **base rate** (what flagging at random would hit) and a **naive baseline** (flag a change
 if its area had an incident in the 90 days before). Same numbers in the app's Accuracy tab, the sandbox and here
 (pinned by `test/proof-parity.test.js`).
 
@@ -199,19 +213,6 @@ if its area had an incident in the 90 days before). Same numbers in the app's Ac
 | Flashback | 59% (10) | 4 of 5 | 40% | 1.36× |
 | Naive baseline | 53% (9) | 3 of 5 | 33% | 1.13× |
 | Chance | any | in proportion | 29% | 1.00× |
-
-**Real data, Apache Flink (offline snapshot 2026-12-12, names removed, not affiliated with the ASF):** The history half of Flashback on real Flink data: it flags 83% of 3,099 changes and does no better than chance (0.97× the base rate, 1.03× the naive baseline).
-
-| Rule | Flags | Caught | Precision | × base rate |
-|---|---|---|---|---|
-| Flashback (history checks only) | 83% (2,562) | 8 of 10 | 0.31% | 0.97× |
-| Naive baseline | 96% (2,979) | 9 of 10 | 0.30% | 0.94× |
-| Chance | any | in proportion | 0.32% | 1.00× |
-
-Scope: lessons and guards can't run on Apache (no postmortems), so only the history checks ran. Pre-registered in
-[`docs/prereg.md`](docs/prereg.md) at commit `9da8d07`, before any data was fetched; a **no-go** by its own bar and
-published anyway ([`docs/apache-result.md`](docs/apache-result.md)). Reading: "this area broke recently" is noise at
-scale, which is why Flashback quotes what the team wrote down instead of scoring areas.
 
 Every verdict and release entry carries a **rules hash** (8 hex chars of the check levels and settings that decided
 it), so a past verdict can be traced to the rules of its day.
@@ -248,7 +249,7 @@ src/seed/       step-wise demo seeder (each step fits the 25 s function limit)
 ui/             Custom UI (React + Vite): panel, map, Release Radar, admin, byline
 ui/sandbox/     judge sandbox: the same UI and engine on an in-memory world, plus pull request, Rovo and Claude Code views
 ci/             flashback-check.sh for Bitbucket Pipelines and GitHub Actions (POSIX sh and curl)
-scripts/        the two real-data studies (fetch and evaluate) and a local stand-in for the CI gate
+scripts/        the real-data studies (fetch and evaluate) and a local stand-in for the CI gate
 ```
 
 Key decisions:
@@ -276,7 +277,7 @@ change when loading finishes (**Demo loaded. Start with TIX-…**).
    request. Link _"Tickets showed the wrong start time for Tokyo shows"_ (INC-20) as caused by _"Show event start times
    in the venue time zone"_ (TIX-47): Flashback posts a receipt comment, and the risk accepted on TIX-47 **bit back**.
 4. **Release Radar → Timeline**: press **Play**. Blue arcs are warnings that came before incidents. **Accuracy**: switch
-   between demo, GitLab.com and Apache Flink.
+   between real code, GitLab.com's incidents and this project.
 5. Open _"Order confirmation emails delayed 40 minutes during on-sale"_ (INC-21): **Write the lessons**, try an example
    with a guard, read the dry run, save. The hero change now quotes it.
 6. Rovo chat → **Flashback**: "Can TIX-… ship?" with the hero's key, then "Who accepted risks in booking, and how did
