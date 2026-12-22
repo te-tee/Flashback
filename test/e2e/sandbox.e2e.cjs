@@ -35,6 +35,13 @@ const check = (name, ok, detail = '') => { results.push([name, !!ok]); console.l
 const go = async (h) => { w.location.hash = h; await sleep(600); };
 (async () => {
   await sleep(1500);
+  w.eval(fs.readFileSync(path.join(root, 'ui/node_modules/axe-core/axe.min.js'), 'utf8'));
+  const screens = await import(path.join(root, 'ui/sandbox/a11yScreens.js'));
+  const midway = []; // the two screens that only exist part-way through the story
+  const axeNow = async (name) => {
+    const r = await w.axe.run(w.document, { runOnly: screens.A11Y_TAGS, rules: { 'color-contrast': { enabled: false } } });
+    for (const v of r.violations) midway.push(`${name}: ${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`);
+  };
   // R40: the tour sits in the issue's own column, never on top of the panel
   check('tour sits beside the panel, not over it', !!w.document.querySelector('.sb-issue-main .sb-tour') && !w.document.querySelector('.sb-panel .sb-tour'));
   const t = text();
@@ -43,25 +50,44 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   const kinds = new Set([...w.document.querySelectorAll('.mstrip-mark .ms-pop > *:first-child')].map((g) => g.getAttribute('class')));
   const keyed = [...w.document.querySelectorAll('.mstrip-key svg > *')].map((g) => g.getAttribute('class'));
   check('every mark on the strip is named in its key', kinds.size >= 4 && [...kinds].every((k) => keyed.includes(k)), [...kinds].join(', '));
-  check('the tour outlines the next button', w.document.querySelector('[data-tour=next]')?.textContent === 'Map');
+  check('the tour outlines the next button', w.document.querySelector('[data-tour=next]')?.textContent === 'Set seat_hold_minutes to 5');
   click('Map'); await sleep(500);
   check('the map ripples out from the change, with a name on every ring', w.document.querySelectorAll('.map .wave').length === 3 && w.document.querySelectorAll('.ring-label').length === 3);
-  check('the tour ticks the task off and moves to the next one', w.document.querySelectorAll('.sb-tasks .is-done').length === 1 && w.document.querySelector('[data-tour=next]')?.textContent === 'Set seat_hold_minutes to 5');
   check('panel leads with the broken lesson', /breaks the lesson from INC-19/.test(t));
   check('counts under the lead', /2 blockers before this can ship, 3 to review/.test(t));
   check('review items past the third fold', /more things? the team knows/.test(t));
   click('Set seat_hold_minutes to 5'); await sleep(2500);
+  check('the tour ticks the task off and moves to the next one', w.document.querySelectorAll('.sb-tasks .is-done').length === 1 && w.document.querySelector('[data-tour=next]')?.textContent.startsWith('Add Robin Ito'));
   click('Add Robin Ito (demo) as reviewer'); await sleep(2500);
-  check('two fixes make it Ship with care', /Ship with care/.test(text()));
+  check('two fixes make it Ship with care, and the tour moves on to signing', /Ship with care/.test(text()) && /Step 2 of 3 · Signed/.test(text()));
+  // R53: the incident you're signing for
+  const typeIn = (el, v) => { Object.getOwnPropertyDescriptor(el.tagName === 'INPUT' ? w.HTMLInputElement.prototype : w.HTMLTextAreaElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  const card = [...w.document.querySelectorAll('.finding')].find((c) => c.querySelector('.finding-title')?.textContent.startsWith('INC-17'));
+  [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Accept risk…').click(); await sleep(300);
+  const report = () => w.document.querySelector('.report')?.textContent.replace(/\s+/g, ' ') ?? '';
+  check('accepting a risk first shows the incident report you would be writing, as an “if”', /If INC-17 happens again/.test(report()) && /Seat map showed sold seats as free after SDK upgrade, like INC-17/.test(report()) && /2 hours last time/.test(report()) && /It isn’t a prediction/.test(report()));
+  typeIn(w.document.querySelector('.ack-form textarea'), 'The seat-map alert fires, so we switch to the queue page and roll back.'); await sleep(100);
+  check('the plan is written into the report as it is typed', /switch to the queue page and roll back/.test(report()));
+  await axeNow('report to sign');
+  click('Sign and accept risk'); await sleep(2500);
+  check('the signed report is sealed on the change', /Sealed report\. Opens on the incident if TIX-61 causes one/.test(text()));
   await go('#/pr');
   let p = text(); check('pull request check fails on seat_hold_minutes: 3', /Flashback lesson check failed/.test(p));
   check('annotations quote both lessons, the setting and the code', /needs seat_hold_minutes ≥ 5/.test(p) && /needs "is_unpaid" with every "release_seat\("/.test(p));
-  const inp = w.document.querySelector('#pr-value'); 
-  const setter = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set; setter.call(inp, '6'); inp.dispatchEvent(new w.Event('input', { bubbles: true }));
-  await sleep(100); click('Push and re-run'); await sleep(300);
-  check('the code lesson still fails the build', /breaks 1 lesson from INC-19/.test(text()));
-  click('Add the unpaid check'); await sleep(300);
-  check('fixing both turns the check green', /Flashback lesson check passed/.test(text()));
+  // R54: every added line can be typed over, and the check answers at once
+  const line = (label) => w.document.querySelector(`.pr-line[aria-label="${label}"]`);
+  typeIn(line('config/booking.yml, line 3'), '  seat_hold_minutes: 6'); await sleep(200);
+  check('typing a longer hold clears that line, and the code lesson still fails the build', /breaks 1 lesson from INC-19/.test(text()));
+  typeIn(line('src/seat_holds.py, line 43'), '        release_seat(hold.seat)  # TODO: is_unpaid'); await sleep(200);
+  check('a comment that names the check doesn’t pass for the check', /breaks 1 lesson from INC-19/.test(text()));
+  typeIn(line('src/seat_holds.py, line 43'), '        if is_unpaid(hold.order_id): release_seat(hold.seat)'); await sleep(200);
+  check('writing the real check turns the build green', /Flashback lesson check passed/.test(text()));
+  const answer = () => w.document.querySelector('.own-answer').textContent;
+  check('a real line from Airflow is stopped by the lesson about timeouts', /Stopped on line 4/.test(answer()) && /719 days later/.test(answer()));
+  typeIn(w.document.querySelector('#own-code'), 'resp = requests.get(jwks_url, timeout=30)'); await sleep(200);
+  check('and passes with the fix the project made', /Passes/.test(answer()));
+  typeIn(w.document.querySelector('#own-lesson'), 'No prints in the pipeline. — guard: code never "print("'); typeIn(w.document.querySelector('#own-code'), 'x = 1\nprint(x)'); await sleep(200);
+  check('a visitor’s own lesson stops the visitor’s own code', /Stopped on line 2/.test(answer()));
   await go('#/bite');
   check('bite step offers a fast-forward', text().includes('Fast-forward to Friday'));
   // with the tour closed, the page itself still has the way on
@@ -73,11 +99,15 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   // R41: link the cause, then grade the signed plan from the incident
   click('Link as cause'); await sleep(2500);
   check('the incident shows the decision and its signed plan', /The decision that let it ship/.test(text()) && /signed a plan in case INC-17 happened again/.test(text()));
+  const opened = w.document.querySelector('.opened')?.textContent.replace(/\s+/g, ' ') ?? '';
+  check('the seal opens: expected next to what happened', /The sealed report, opened/.test(opened) && /Seat map showed sold seats as free after SDK upgrade, like INC-17Seat map froze/.test(opened) && /bookingbookingSame/.test(opened) && /TIX-61TIX-61Same/.test(opened) && /Still open/.test(opened));
+  await axeNow('opened report');
+  check('no accessibility issues on the report to sign and the opened report (axe)', midway.length === 0, midway.join(' | '));
   const note = w.document.querySelector('.plan-note');
-  setter.call(note, 'The seat-map alert only watches errors; the map froze without errors.'); note.dispatchEvent(new w.Event('input', { bubbles: true }));
+  typeIn(note, 'The seat-map alert only watches errors; the map froze without errors.');
   await sleep(100); click('Did not work'); await sleep(800);
   check('the plan review is recorded on the decision', /Plan did not work/.test(text()) && /reviewed by You \(sandbox\)/.test(text()));
-  check('the tour moves on to writing the lesson here', /Step 4 of 5 · Write a lesson/.test(text()));
+  check('the story ends here, and the lesson can be written on the incident', /Step 3 of 3 · It came back · done/.test(text()) && /write the lesson on this incident/.test(text()));
   click('Draft from the facts with AI'); await sleep(800);
   check('the AI draft learns from the failed plan', /pre-mortem plan for booking must say how it notices a failure that raises no error/.test(w.document.querySelector('textarea')?.value ?? ''));
   await go('#/browse/CHG-12'); await sleep(1500);
@@ -100,6 +130,7 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   await go('#/radar'); await sleep(2500); click('Loop'); await sleep(600);
   check('the Loop shows the lesson just saved for INC-21', !/No lessons \(write them[^“]*INC-21/.test(text()) && text().includes(`INC-21 “${firstLesson.slice(0, 30)}`), firstLesson);
   click('Timeline'); await sleep(800);
+  check('Release Radar opens on the sign-off', w.document.querySelector('[role=tab]').textContent === 'Sign-off');
   check('Release Radar timeline renders', /Your incident history, replayed/.test(text()));
   click('Accuracy'); await sleep(800);
   check('Accuracy opens on the replay over real commits', /replayed over 65,719 real commits: 92% of its stops were right/.test(text()));
@@ -122,13 +153,12 @@ const go = async (h) => { w.location.hash = h; await sleep(600); };
   await go('#/browse/TIX-63'); await sleep(1200);
   check('TIX-63 warns it is already in production while blocked', /Already in Production with 1 blocker/.test(text()));
   w.location.hash = ''; await sleep(600);
-  check('an empty address opens the welcome screen', /Flashback makes the next change read it/.test(text()) && /49.6%/.test(text()));
+  check('an empty address opens the welcome screen', /read the incident report you’d be writing/.test(text()) && /49.6%/.test(text()));
+  check('the start page tells two true stories, with their sources', /Reverted\. An hour later/.test(text()) && /719 days to fix one line/.test(text()) && w.document.querySelectorAll('.story-src a').length === 4);
   await sleep(400);
   check('Fault lines starts, or shows the same numbers where a canvas can’t be drawn', !!w.document.querySelector('.fl canvas') || /Woodhouse/.test(text()));
   // R46: every sandbox screen passes axe (WCAG 2.2 A/AA and best practice), the structural rules at least. jsdom draws
   // nothing, so colour contrast is checked in a real browser by the sandbox's own "Check accessibility" button.
-  w.eval(fs.readFileSync(path.join(root, 'ui/node_modules/axe-core/axe.min.js'), 'utf8'));
-  const screens = await import(path.join(root, 'ui/sandbox/a11yScreens.js'));
   const a11y = [];
   for (const sc of screens.A11Y_SCREENS) {
     w.location.hash = '#/x'; await sleep(50); await go(sc.hash); await sleep(700);

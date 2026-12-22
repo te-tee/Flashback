@@ -68,5 +68,5 @@ export function plansToReview(entries = []) {
   const reviews = planReviewsOf(entries);
   return entries
     .filter((e) => e?.kind === 'ack' && e.plan && e.integrity !== 'tampered')
-    .map((a) => ({ findingId: a.findingId, title: a.title, plan: a.plan, planFor: a.planFor ?? null, byName: a.byName ?? null, at: a.at ?? null, review: reviews.get(a.findingId) ?? null }));
+    .map((a) => ({ findingId: a.findingId, title: a.title, plan: a.plan, planFor: a.planFor ?? null, byName: a.byName ?? null, at: a.at ?? null, expected: a.expected ?? null, review: reviews.get(a.findingId) ?? null }));
 }

@@ -28,10 +28,15 @@ It shows that a plain-text rule, the kind a team can write at the end of a lesso
 stays quiet on the rest. It doesn't show that any of these calls caused an outage, and it is one rule on four Python
 projects, not every rule. The projects don't use Flashback and are not affiliated with it.
 
-## One correction, made after the run
+## Two corrections, made after the run
 
-The first run matched `requests.get(` inside `pull_requests.get(`. The rule now has to match from the start of a name.
-With that fix it makes 214 stops and 199 are right (93%), with the same calls caught. The headline and the app show the first run.
+1. The first run matched `requests.get(` inside `pull_requests.get(`. The rule now has to match from the start of a name.
+2. A comment at the end of a line could satisfy a rule: `release_seat(x)  # TODO is_unpaid` passed. Comments are now left
+   out of a line before it is checked.
+
+All 65,719 commits were replayed again after each one, at the same last commits. After the first the rule makes 214 stops
+and 199 are right (93%), with the same calls caught. After the second nothing moved: no line in these four projects had
+hidden behind a comment. The headline and the app show the first run.
 
 ## Run it again
 

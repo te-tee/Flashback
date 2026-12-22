@@ -11,7 +11,7 @@ export const A11Y_SCREENS = [
   { name: 'Pull request check', hash: '#/pr' },
   { name: 'Ask Rovo', hash: '#/rovo' },
   { name: 'Claude Code pre-push', hash: '#/agent' },
-  { name: 'Release Radar timeline', hash: '#/radar' },
+  { name: 'Release Radar timeline', hash: '#/radar', tab: 'Timeline' },
   { name: 'Release Radar loop', hash: '#/radar', tab: 'Loop' },
   { name: 'Release Radar accuracy', hash: '#/radar', tab: 'Accuracy' },
   { name: 'Release Radar outcomes', hash: '#/radar', tab: 'Outcomes' },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseGuard, parseLessonLine, lessonLine, guardText, guardDryRun, dryRunText, evalGuard } from '../src/engine/guards.js';
+import { parseGuard, parseLessonLine, lessonLine, guardText, guardDryRun, dryRunText, evalGuard, withoutComments } from '../src/engine/guards.js';
 import { codeHunks, withSnippet } from '../src/engine/diff.js';
 
 const diff = (path, ...body) => [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -10,3 +10,4 @@', ...body].join('\n');
@@ -65,4 +65,26 @@ test('diff: a lesson broken deep inside a big diff still counts', () => {
   const filler = Array.from({ length: 3000 }, (_, i) => `+  filler line ${i}`);
   const ctx = withSnippet({ issue: { description: '' } }, diff('src/big.py', ...filler, '+release_seat(x)'));
   assert.equal(evalGuard(parseGuard(RULE), { code: ctx.issue.code }).broken, true);
+});
+
+test('code guard: a comment that names the safeguard does not count as the safeguard', () => {
+  const g = parseGuard('code "release_seat(" needs "is_unpaid"');
+  const run = (path, line) => evalGuard(g, { code: [{ path, lines: [{ kind: 'add', line: 7, text: line }] }] }).broken;
+  assert.equal(run('src/holds.py', 'release_seat(x)  # TODO is_unpaid'), true);
+  assert.equal(run('src/holds.js', 'release_seat(x); // is_unpaid later'), true);
+  assert.equal(run('src/holds.js', 'release_seat(x); /* is_unpaid */'), true);
+  assert.equal(run('src/holds.sql', 'select release_seat(x) -- is_unpaid'), true);
+  assert.equal(run(null, 'release_seat(x)  # is_unpaid'), true);
+  assert.equal(run('src/holds.py', 'if is_unpaid(x): release_seat(x)  # safe'), false);
+  assert.equal(run('src/holds.js', '/* seat */ if (is_unpaid(x)) release_seat(x);'), false);
+  // the risky call inside a comment is not a call
+  assert.equal(run('src/holds.py', 'return None  # was release_seat(x)'), false);
+});
+
+test('withoutComments: quotes, addresses and values with # or // are code', () => {
+  assert.equal(withoutComments('get("http://x/#a")  # go', 'a.py'), 'get("http://x/#a")  ');
+  assert.equal(withoutComments("const u = 'https://x'; // y", 'a.ts'), "const u = 'https://x'; ");
+  assert.equal(withoutComments('image: repo#tag', 'a.yml'), 'image: repo#tag');
+  assert.equal(withoutComments('n = a // b', 'a.py'), 'n = a // b');
+  assert.equal(withoutComments('say("it\\"s # fine")', 'a.py'), 'say("it\\"s # fine")');
 });

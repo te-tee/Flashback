@@ -271,11 +271,15 @@ body { background: var(--surface); }
 .sb-gadget-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sb-gadget-head h2 { margin: 0; font-size: 14px; font-weight: 650; }
 
-/* phones: the menu is one row you can swipe, so the page itself starts on the first screen */
+/* phones: the menu wraps without icons, and More stays one tap away */
 @media (max-width: 860px) {
-  .sb-side { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 6px 8px; }
-  .sb-side-group { flex: none; display: flex; gap: 4px; }
+  .sb-side { gap: 2px 4px; padding: 6px 8px; overflow: visible; }
+  .sb-side-group { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; }
   .sb-side-h { display: none; }
+  .sb-side-ico { display: none; }
+  .sb-side-more { display: block; flex: 0 1 auto; }
+  .sb-side-more > summary { display: list-item; margin: 0; padding: 6px 8px; }
+  .sb-side-more a { display: inline-flex; }
 }
 @media (max-width: 600px) {
   .sb-top { padding: 8px 12px; gap: 6px; }
@@ -283,3 +287,42 @@ body { background: var(--surface); }
   .pr-annotation-row td { padding-left: 12px; }
   .pr-annotation { max-width: calc(100vw - 80px); box-sizing: border-box; }
 }
+
+/* R54 type your own code: added lines are inputs that look like code; below, any lesson against any code */
+.pr-line { width: calc(100% - 2ch); min-width: 260px; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed color-mix(in srgb, var(--ok) 45%, transparent); padding: 0; border-radius: 0; }
+.pr-line:hover { border-bottom-style: solid; }
+.pr-line:focus { outline: 2px solid var(--focus); outline-offset: 1px; border-bottom-color: transparent; background: var(--raised); }
+.pr-tries { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 10px 0; }
+.own { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); max-width: 860px; display: flex; flex-direction: column; gap: 8px; }
+.own p { margin: 0; }
+.own-h { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; }
+.own-lead { color: var(--subtle); }
+.own-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.own-pick [aria-pressed=true] { background: var(--ds-background-selected, #e9f2ff); color: var(--ds-text-selected, #0c66e4); }
+.own-label { font-weight: 600; font-size: 13px; margin-top: 4px; }
+.own textarea { width: 100%; font: 13px/21px var(--ds-font-family-code, ui-monospace, Menlo, monospace); color: var(--text); background: var(--ds-background-input, var(--raised)); border: 1px solid var(--ds-border-input, #8590a2); border-radius: 4px; padding: 8px 10px; resize: vertical; }
+.own-code { display: grid; grid-template-columns: 44px 1fr; }
+.own-code pre { margin: 0; padding: 9px 8px 9px 0; text-align: right; font: 13px/21px var(--ds-font-family-code, ui-monospace, Menlo, monospace); color: var(--subtlest); background: none; overflow: hidden; }
+.own-code pre .is-bad { background: var(--must-bold); color: #fff; font-weight: 700; padding: 0 4px; border-radius: 3px; }
+.own-code textarea { overflow-x: auto; white-space: pre; resize: none; }
+.own-answer { border-radius: 6px; padding: 10px 14px; border-left: 4px solid var(--subtlest); background: var(--neutral-bg); display: flex; flex-direction: column; gap: 4px; }
+.own-answer.is-fail { border-color: var(--must-bold); background: var(--must-bg); }
+.own-answer.is-pass { border-color: var(--ok-bold); background: var(--ok-bg); }
+@media (max-width: 600px) { .own-code { grid-template-columns: 30px 1fr; } .pr-line { min-width: 200px; } }
+
+/* The start page: what it does, the three scenes, two true stories, and the evidence */
+.sb-scenes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+.sb-scenes li { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--border); }
+.sb-scenes li:first-child { border-top: 0; }
+.sb-scenes .sb-step-n { background: var(--brand); color: var(--ds-text-inverse, #fff); }
+.sb-scenes li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 22px; }
+.sb-scenes strong { font-size: 17px; }
+.sb-band-h { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 700; }
+.sb-band-note { margin: 8px 0 0; }
+.sb-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 24px; align-items: center; }
+.sb-facts { margin: 0; }
+.sb-facts > div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.sb-facts > div:first-child { border-top: 0; }
+.sb-facts dt { font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand); }
+.sb-facts dd { margin: 0; }
+.sb-side-more > summary { cursor: pointer; padding: 2px 0; }

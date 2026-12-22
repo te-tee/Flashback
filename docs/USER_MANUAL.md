@@ -384,9 +384,14 @@ as a checklist item.
 ### 4.4 Accept a risk
 Use this when a review-level risk is real but acceptable.
 1. On the finding, click **Accept risk…**.
-2. Write why, in your own words (5 to 500 characters). Example: _"Walked through the runbook with on-call today."_
-3. Confirm. The finding moves to **Accepted risks**, a purple seal appears on the map, and the ledger records who,
-   when and why.
+2. If the finding comes from an old incident, you see **the incident report you'd be writing** if it happened again: what
+   broke, where, the change that caused it (yours), how long it lasted last time and the lesson you'd be skipping. Every
+   line is copied from the old incident, the lesson and this change. It isn't a prediction.
+3. Fill in the last line, **the plan**: how you would notice, and what you would do. Example: _"The seat-map error alert
+   fires, so we switch to the queue-only page and roll back."_ On a finding with no old incident, write why instead (5 to
+   500 characters). Example: _"Walked through the runbook with on-call today."_
+4. Sign. The finding moves to **Accepted risks**, a purple seal appears on the map, and the ledger records who, when and
+   why. The report is signed with it and stays **sealed** on the change; click it to read it.
 
 Blocker findings have no Accept button (unless an admin allowed it).
 
@@ -408,7 +413,9 @@ If Flashback itself fails, the gate lets the transition through. It never locks 
 ### 4.7 Look at an incident and write the lessons
 1. Open an incident linked to its cause with **"is caused by"**, for example **"Same seat sold to two fans"**.
 2. The panel shows the cause's story: when it was checked, what was fixed, who accepted which risk with what reason,
-   and the verdict it shipped with.
+   and the verdict it shipped with. If someone signed an incident report for that change, **the sealed report opens
+   here**: what they signed next to what happened, with **Same** on the lines that match word for word. Answer **Did this
+   plan work?**; it grades the plan, not the person.
 3. For an incident without lessons, for example **"Order confirmation emails delayed 40 minutes during on-sale"**,
    open **Lessons from this incident**.
 4. Write one lesson per line, or click **Draft from the facts with AI**. Flashback sends the incident's own facts
@@ -420,15 +427,18 @@ If Flashback itself fails, the gate lets the transition through. It never locks 
    - code in a pull request: `— guard: code "release_seat(" needs "is_unpaid"`. The build fails when a change adds the
      first text without the second beside it (in the same block of the diff), or removes the second. `code never "SELECT *"`
      forbids a text. Add `in payments/` to limit it to a folder. The match is plain text: capitals and spacing don't
-     matter, comments and documentation don't count.
+     matter; comments (also at the end of a line of code) and documentation don't count.
    - the change itself: `— guard: needs label pci-reviewed`
 5. Review and **save**. The lessons go to a Confluence page under your name and are recorded in the ledger.
 6. Open the hero change again: a new **Lessons learned** finding quotes what you just wrote.
 
 ### 4.8 Use Release Radar
-Open the project (TIX) and click **Release Radar** in the project sidebar, next to Board.
+Open the project (TIX) and click **Release Radar** in the project sidebar, next to Board. It opens on **Sign-off**.
 
-**Flashback tab (the timeline)**
+**Sign-off tab:** Go, Go with risks or Hold for everything going out, the fewest steps to Go, every accepted risk with its
+plan, and how earlier ones in those areas turned out. Publish it to Confluence or copy it as Markdown.
+
+**Timeline tab**
 1. The seismograph shows releases as ticks (colour = verdict at ship), incidents as quakes, and arcs from each
    incident back to its cause. A solid arc means Flashback warned before it.
 2. Drag the handle to any day, or use **←/→** to jump event by event (Shift for bigger steps).
@@ -437,15 +447,15 @@ Open the project (TIX) and click **Release Radar** in the project sidebar, next 
    fans", the change that caused it shows 🟡 with the seat-map lesson quoted and "7 days later".
 5. The mini map below rebuilds with only what was known on that day.
 
-**Learning loop tab**
+**Loop tab**
 1. Each row is an incident: the change that caused it → the lesson the team wrote → the later changes that lesson
    flagged.
 2. Arcs carry a chain into the next row when a flagged change later caused an incident itself.
 3. Click a card to open it.
 
-**Changes by risk tab:** every open change, worst verdict first, with the top reason. Click to open.
+**Open changes tab:** every open change, worst verdict first, with the top reason. Click to open.
 
-**Ledger tab**
+**Outcomes tab**
 1. **Risk receipts** come first: each accepted risk with who, why and when, stamped with how it turned out.
 2. Below is the project's full ledger of fixes, acceptances and releases.
 
@@ -532,8 +542,9 @@ yourself to the project's Administrators role so the next reset can delete.
 
 ### 4.16 Try it without installing
 Open **[te-tee.github.io/Flashback](https://te-tee.github.io/Flashback/)**. It runs the real panel, ripple map and
-Release Radar with the real engine in your browser, on the same synthetic demo data. It also shows the pull
-request view, with the CI gate failing on the line that breaks a lesson, plus the Rovo and Claude Code views. Fixes and acceptances work but
+Release Radar with the real engine in your browser, on the same synthetic demo data. Three scenes tell the
+story: blocked, signed, it came back. Then type your own code, or your own lesson, into its pull request and watch the
+check answer. Rovo, Claude Code and the rest are under **More**. Fixes and acceptances work but
 are kept only in the page. Nothing is sent anywhere.
 
 ---

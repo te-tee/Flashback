@@ -2,9 +2,10 @@
 
 **Flashback remembers every risk you accepted, and tells you when it bites.**
 
-Atlassian's risk score tells you a change looks risky. Flashback tells you who already decided that exact risk was fine
-last time and what happened next, and it stops the change, in Jira and in the pull request, when it breaks a lesson
-your team wrote after an incident.
+Before anyone accepts a risk, Flashback shows them **the incident report they would be writing if it goes wrong**, copied
+from the last time it did. They add a plan and sign it. If an incident follows, the report opens on it, next to what
+really happened. And when a change breaks a lesson your team wrote after an incident, Flashback stops it, in Jira and on
+the line of code in the pull request.
 
 Built on Atlassian Forge for **Codegeist 2026, Apps for Software Teams**. Runs on Atlassian: no egress, no outside
 backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts and explains.
@@ -19,9 +20,8 @@ backend; the only model is Claude through Forge LLMs. Rules decide, AI drafts an
 
 ![Flashback](docs/media/cover-light.png)
 
-**The loop in 20 seconds:** GitLab.com's real incidents, a change blocked by a lesson, everything the check looked at,
-the same lessons in the pipeline, the incident that tests an accepted risk, how each accepted risk turned out, and the
-release manager's sign-off.
+**The story in 20 seconds:** a change blocked by a lesson, the incident report you sign before you accept a risk, that
+report opened when Friday goes wrong, and the same lessons on the lines of a pull request.
 
 ![The Flashback loop](docs/media/story.gif)
 
@@ -30,8 +30,9 @@ release manager's sign-off.
 
 | | |
 |---|---|
-| ![Welcome](docs/media/screens/01-welcome.png) Fault lines: GitLab.com's real incidents, replayed in 3D | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past under the verdict |
-| ![Pull request](docs/media/screens/03-pr-check.png) Two lessons fail the pull request, one on a setting, one on the code | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
+| ![Welcome](docs/media/screens/01-welcome.png) Start here: the idea, and two true stories | ![Blocked](docs/media/screens/02-panel-blocked.png) TIX-61 blocked by the INC-19 lesson, the area's past under the verdict |
+| ![The report to sign](docs/media/screens/19-report-to-sign.png) Accept a risk: the incident report you'd be writing | ![The report opened](docs/media/screens/20-report-opened.png) It came back: what was signed, next to what happened |
+| ![Pull request](docs/media/screens/03-pr-check.png) Type your own code: two lessons fail the pull request, one on a setting, one on the code | ![Change request](docs/media/screens/04-change-request.png) A JSM change request |
 | ![It bites](docs/media/screens/07-it-bites.png) The incident suggests its likely cause | ![Bit back](docs/media/screens/08-decision-bit-back.png) The decision that let it ship, and its plan |
 | ![Outcomes](docs/media/screens/09-outcomes.png) Outcomes: every accepted risk and tested plan | ![Sign-off](docs/media/screens/06-signoff.png) Release sign-off |
 | ![Timeline](docs/media/screens/05-radar-timeline.png) Replay of the project's history | ![Accuracy](docs/media/screens/11-accuracy-gitlab.png) The GitLab.com study: select a service for its numbers |
@@ -47,11 +48,20 @@ release manager's sign-off.
 Most outages start with a change. In Google's analysis of thousands of postmortems from 2010 to 2017, binary pushes
 triggered 37% of outages and configuration pushes another 31% ([SRE Workbook, Appendix C](https://sre.google/workbook/postmortem-analysis)).
 
+And the lesson often comes too late. On 20 June 2022 a change slowed one of GitLab.com's canary servers. The team wrote
+it up, reverted it and paused deploys there. **An hour later, the same change went out again**
+([first incident](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/7284),
+[second](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/7286)). In March 2024 a line was merged into Apache
+Airflow that could wait forever. It took [719 days](https://github.com/apache/airflow/commit/a15deac82c7dd31714c9416725caf6cc13e4232d)
+until someone added the timeout; a lesson written as one Flashback rule stops
+[that line](https://github.com/apache/airflow/commit/7776e9154d6f3577100b534b08f4131321360a0f) on day one. Neither project uses Flashback or is
+affiliated with it.
+
 And about half the time, the team has already written up an earlier incident in the same service. **We measured it on real data.** On GitLab.com's public production
 tracker, **191 of 385 incidents caused by a change (49.6%, 95% interval 44.6 to 54.6%) hit a service whose team had
 already written an incident review** before it happened. The study was [pre-registered](docs/prereg-2.md) before any
 data was fetched, and the [results](docs/gitlab-result.md) include the part that didn't work. **Fault lines**, on the
-sandbox's first screen and in Release Radar's Accuracy tab, replays those two years as a 3D city: one plate per service,
+sandbox's start page and in Release Radar's Accuracy tab, replays those two years as a 3D city: one plate per service,
 one block per incident, blue where a review was already on file.
 
 Reviewers see the code, not that history. It's spread across Jira, Jira Service Management and Confluence. And when
@@ -82,17 +92,23 @@ _"Same seat sold to two fans: 312 duplicate tickets at the gate"_ the team wrote
 \* Becomes a blocker when the area also has incident history. Every finding says how it matched ("the lesson's own rule", "same
 component", "component lead") and links its evidence.
 
-### 2. Makes accepting a risk a decision, with a name and a plan
-A review item can be accepted with a reason and a pre-mortem plan ("how would you notice, and what would you do?").
-That becomes a **decision record**, HMAC-signed and chained, so an edit made outside Flashback is detected. Blockers
-can't be signed away. Records are counted per change, never ranked per person.
+### 2. Shows you the incident report before you accept the risk
+Press **Accept risk…** on a finding that comes from an old incident, and Flashback puts **the incident report you'd be
+writing** in front of you: what broke, where, how long it lasted last time, the lesson you'd be skipping, and one empty
+line, your plan ("how would you notice, and what would you do?"). Every line is copied from the old incident, the lesson
+and this change. It is an "if", never a prediction, and no AI writes it.
+
+Sign it, and it becomes a **decision record**, HMAC-signed and chained, so an edit made outside Flashback is detected.
+The report stays **sealed** on the change, and anyone can read it. Blockers can't be signed away. Records are counted per
+change, never ranked per person.
 An acceptance covers **what the person saw**: the evidence behind it is signed with it, and when new evidence turns up
 later (another incident in the area, lessons written for the incident they accepted), the acceptance stays on record
 but stops counting, and the card says what is new. Less evidence never undoes an acceptance.
 
-### 3. Tells you when it bites
-When an incident is linked to the change that caused it, the incident shows the record: who accepted what, the plan
-they signed, the fix that was on the table. Every decision record carries its outcome: **Bit back**, **Incident
+### 3. Opens it when it bites
+When an incident is linked to the change that caused it, **the sealed report opens on the incident**: what was signed on
+one side, what happened on the other. Only what is literally the same is marked. Around it stands the record: who
+accepted what, the plan they signed, the fix that was on the table. Every decision record carries its outcome: **Bit back**, **Incident
 nearby**, **Held up** or **Watching** ("until 7 Jan: booking broke 5 to 7 days after past ships").
 
 ### 4. Lessons that check themselves, in Jira and in the pull request
@@ -112,6 +128,7 @@ A dry run shows which past changes a rule would have flagged. You approve; from 
 - **Jira:** any change that sets a lower value is Blocked, with the lesson quoted and a one-click fix.
 - **Bitbucket Pipelines and GitHub Actions:** settings and code. The [CI gate](docs/CI.md) fails the build when the diff breaks a lesson,
   with the lesson on the exact line: a Code Insights report and annotation on Bitbucket, an inline error on GitHub.
+  A word in a comment doesn't count: `release_seat(seat)  # TODO is_unpaid` still fails.
   History alone never fails a build, because both real-data studies say it doesn't predict which change breaks.
 - **Coding agents:** `check-diff` over MCP lets Claude Code ask before it pushes, or as a git pre-push hook.
 
@@ -178,6 +195,7 @@ Many Codegeist entries in this track touch the same question. By kind of tool, n
 | Incident search | Finds similar past incidents and postmortems by text | Quotes the lesson, checks it against the change (a setting, or the code itself), and blocks when it is broken, in Jira and in the pull request |
 | Sign-off tracker | Records who approved | Signs and chains each decision with its reason, plan and the evidence it saw; it lapses when that evidence grows, and shows how it turned out |
 | Pull-request gate | Checks the code against general rules | Checks the code against what the team learned from incidents, with the same lesson rules as the Jira panel |
+| Pre-mortem or decision log | Asks what could go wrong, and files the answer | Writes the report from what did go wrong last time, asks for the plan, and opens both on the incident that tests them |
 | Anything before release | Stops at the release | Knows when the code is already in production, links incidents to the decisions that let them ship, and tests its own rules on real data, publishing the results that failed too |
 
 ## Proof on real data
@@ -186,7 +204,8 @@ Many Codegeist entries in this track touch the same question. By kind of tool, n
 wrote it as a guard, and replayed it over **65,719 real commits** in Airflow, Zulip, Certbot and conda, through the same
 check that runs on a pull request. **199 of 217 stops were right (92%)**, and it caught 225 of the 243 calls added without
 a timeout. The [method](docs/code-rule-method.md) was written before the run; the [result](docs/code-rule-result.md) lists
-what it got wrong.
+what it got wrong. Those are the first run's numbers. The rule as it ships today makes three fewer wrong stops (199 of
+214).
 
 | Data | Question | Result |
 |---|---|---|
@@ -272,7 +291,9 @@ change when loading finishes (**Demo loaded. Start with TIX-…**).
    _"Same seat sold to two fans"_ (INC-19). Press **Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as
    reviewer**: Ship with care.
 2. On the card for _"Seat map showed sold seats as free"_ (INC-17, "already taught us something about booking") press
-   **Accept risk…**, write a plan and sign. Then **Mark as released…**.
+   **Accept risk…**: you see the incident report you'd be writing. Add your plan and sign. The report is now sealed under
+   **Accepted risks**. Then **Mark as released…**. To see it open, create an incident in the incidents project with the
+   component `booking` and link it to the hero as **is caused by**.
 3. **Release Radar → Outcomes**: every decision record with its stamp. **Sign-off** holds the release while the hero is
    blocked; **Publish to Confluence** writes the page for the change board. Open the change request _"Friday stadium
    on-sale: booking and ticket release"_ in the incidents project (CHG-12) to see the same verdicts on a JSM change
@@ -291,7 +312,8 @@ change when loading finishes (**Demo loaded. Start with TIX-…**).
 
 No site? The [sandbox](https://te-tee.github.io/Flashback/) runs the same steps, including the pull request, Rovo and
 Claude Code views. Its tour also fast-forwards to Friday's on-sale: the accepted load-test risk bites, the incident
-suggests TIX-61 as its cause, and you grade the plan that was signed for it.
+suggests TIX-61 as its cause, the sealed report opens, and you grade the plan that was signed for it. In its pull request
+you can type your own code and your own lesson.
 
 ## Run it
 

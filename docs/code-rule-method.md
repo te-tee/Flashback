@@ -30,4 +30,6 @@ not. Files that Python can't parse (Python 2) are reported apart.
 ## Corrections
 
 1. After the first run, the rule was changed to match from the start of a name, so `requests.get(` no longer matches
-   `pull_requests.get(`. Both runs are in the [result](code-rule-result.md); the first one is the headline.
+   `pull_requests.get(`. The runs are in the [result](code-rule-result.md); the first one is the headline.
+2. Later the same day, comments at the end of a line stopped counting as code, so a rule can't be met by a comment. The
+   replay was run a third time: the same 214 stops and 199 right as after the first correction.

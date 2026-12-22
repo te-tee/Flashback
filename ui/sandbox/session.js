@@ -5,7 +5,6 @@ import { createWorld, createResolvers, runCheck } from './world.js';
 let world = createWorld();
 let resolvers = createResolvers(world);
 let issueKey = 'TIX-61';
-let prRuns = []; // R30 sandbox pull request: each push's value and whether the Flashback check passed
 const listeners = new Set();
 const changeListeners = new Set();
 
@@ -20,7 +19,7 @@ export const session = {
   reset() {
     world = createWorld();
     resolvers = createResolvers(world);
-    prRuns = [];
+    session.prFiles = null;
     listeners.forEach((fn) => fn());
   },
   onReset(fn) {
@@ -41,14 +40,8 @@ export const session = {
     return { verdict: r.verdict, accepted: (r.acceptedRisks ?? []).length, released: !!world.issues.get(key)?.done, freshLesson: r.findings.some((f) => f.fresh), lessonBroken: r.findings.some((f) => f.checkId === 'lesson-broken' && !f.acknowledged), ownerMissing: r.findings.some((f) => f.checkId === 'owner-not-involved' && !f.acknowledged) };
   },
   has: (key) => world.issues.has(key),
-  markPrRun(value, checked, result) {
-    prRuns.push({ value, checked, pass: !!result.pass });
-    changeListeners.forEach((fn) => fn());
-  },
-  /** What was last pushed, so the pull request looks the same when a judge comes back to it. */
-  lastPr: () => ({ value: 3, checked: false, ...prRuns.at(-1), runs: prRuns.length + 1 }),
-  /** The tour's pull request step is done once a push turned the failing check green. */
-  prFixed: () => prRuns.some((r) => r.pass),
+  /** What a visitor typed into the pull request, so it is still there when they come back to it. */
+  prFiles: null,
   /** R14: the incident simulated after the hero shipped (null until then), and whether its cause is linked. */
   bite() {
     const i = [...world.issues.values()].find((x) => x.simulatedFrom === 'TIX-61');

@@ -4,6 +4,7 @@ import { pctText, proofLine, timesText } from '../../../src/engine/proof.js';
 import codeRule from '../proof/code-rule.json';
 import gitlab from '../proof/gitlab.json';
 import FaultLines from './FaultLines.jsx';
+import { AirflowStory } from './TrueStories.jsx';
 
 // R15 proof view: a code rule on real commits, GitLab.com's incidents, and this project's own replay next to the base
 // rate and the naive baseline. The Apache Flink study (docs/apache-result.md) is published there, not shown here.
@@ -58,6 +59,7 @@ export function CodeProof() {
         <li><strong>{r.addedWithoutTimeout - r.slipped} of {r.addedWithoutTimeout}</strong> calls added without a timeout were caught</li>
         <li><strong>{r.wrong}</strong> wrong stops in {n(r.commits)} commits, so the check can stay on</li>
       </ul>
+      <AirflowStory />
       <table className="proof-table">
         <caption className="small muted">Every commit to the Python code of four public projects, through the check that runs on a pull request.</caption>
         <thead><tr><th scope="col">Project</th><th scope="col">Commits</th><th scope="col">Stops</th><th scope="col">Right</th></tr></thead>

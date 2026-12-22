@@ -14,6 +14,7 @@ import { annotateLessons, approvalsFrom, builtInsFrom, checkBuiltIn, incidentLes
 import { verifyAcks, signAck, signEntry, sealLedger, verifyLedger, withIntegrity } from '../../src/engine/integrity.js';
 import { appendEntry, ledgerEntries, withLastFixes } from '../../src/engine/ledger.js';
 import { lastPlans } from '../../src/engine/premortem.js';
+import { expectedReport } from '../../src/engine/expected.js';
 import { basisOf } from '../../src/engine/basis.js';
 import { replaceValue, dryRunResults, guardedLines } from '../../src/engine/guards.js';
 import { lastRelease } from '../../src/engine/trend.js';
@@ -157,7 +158,7 @@ export function createWorld(now = Date.now()) {
     const { findings } = checkChange(asOf(contextOf(world, key), at));
     const f = findings.find((x) => x.checkId === a.check && x.canAcknowledge) ?? findings.find((x) => x.canAcknowledge);
     const planFor = a.plan ? (f?.evidence ?? []).find((e) => e.type === 'incident')?.key : null;
-    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(a.basis ? { basis: basisOf(f) } : {}), ...(planFor ? { planFor, plan: a.plan } : {}) });
+    if (f) addAck(world, key, f.id, { by: OWNER.accountId, byName: OWNER.displayName, at, reason: a.reason, title: f.title, level: f.level, quotes: f.quotes ?? null, via: 'demo data', ...(a.basis ? { basis: basisOf(f) } : {}), ...(planFor ? { planFor, plan: a.plan, expected: expectedReport({ finding: f, incidents: contextOf(world, key).incidents, area: contextOf(world, key).area?.name ?? null, changeKey: key }) } : {}) });
   }
   // R8 built-in marks on the incidents' ledgers (as seed.js 'built-in')
   for (const b of BUILT_IN) {
@@ -337,7 +338,7 @@ function mapData(ctx, hidden = 0) {
   return {
     hidden, // R17: as service.runCheck (a count of incidents in the area the viewer can't open)
     area: ctx.area,
-    incidents: ctx.incidents.map(({ key, summary, serious, resolved, occurredAt, synthetic, status }) => ({ key, summary, serious, resolved, occurredAt, synthetic, status })),
+    incidents: ctx.incidents.map(({ key, summary, serious, resolved, occurredAt, resolvedAt, synthetic, status }) => ({ key, summary, serious, resolved, occurredAt, resolvedAt, synthetic, status })),
     pages: ctx.pages.map(({ id, title, url, kind, lastReviewedAt, incidentKey }) => ({ id, title, url, kind, lastReviewedAt, incidentKey })),
     people: [ctx.area?.lead].filter(Boolean),
     related: ctx.related ?? [],
@@ -377,7 +378,7 @@ export function runCheck(world, key, { snippet, nested = false } = {}) {
     const self = ctx.incidents.find((x) => x.key === key);
     const changes = [...world.issues.values()].filter((x) => x.area === ctx.area?.name && x.done && !x.labels.includes('incident') && world.ledgers.has(x.key)).map((x) => ({ ...changeOf(world, x.key), areaIncidents: [self] }));
     const linked = history.length || causingChangeKeys(ctx.issue.links).length;
-    return { issueKey: key, incident: true, history, causes: causingChangeKeys(ctx.issue.links), suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
+    return { issueKey: key, incident: true, history, causes: causingChangeKeys(ctx.issue.links), suspects: linked ? null : suspectsFor(world, ctx, self), riskBefore: self ? acceptedBefore(self, changes) : [], lessons: incidentLessons(ctx), issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, occurredAt: self?.occurredAt ?? null, resolvedAt: self?.resolvedAt ?? null, area: ctx.area?.name ?? null }, verdict: 'ready', findings: [], searched: ctx.searched, _ctx: ctx };
   }
   // R35 (as service.runCheck): a JSM change request answers for the work behind it, one level deep
   if (!nested && !snippet && isChangeRequest(ctx.issue)) {
@@ -474,10 +475,13 @@ export function createResolvers(world) {
       const text = String(reason ?? '').trim();
       if (text.length < 5) throw new Error('Please give a reason (at least 5 characters). It is recorded in the risk ledger.');
       if (text.length > 500) throw new Error('Reason is too long (max 500 characters).');
-      const finding = runCheck(world, issueKey).findings.find((f) => f.id === findingId);
+      const res = runCheck(world, issueKey);
+      const finding = res.findings.find((f) => f.id === findingId);
       if (!finding) throw new Error('That finding no longer applies. Refresh to see the current state.');
       if (!finding.canAcknowledge) throw new Error('Blockers cannot be accepted. Fix them, or ask an admin to change the check level.');
-      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500) } : {}) });
+      // R53 (as service.acknowledgeFinding): the report they are signing for
+      const expected = expectedReport({ finding, incidents: res._ctx.incidents, area: res._ctx.area?.name ?? null, changeKey: issueKey });
+      addAck(world, issueKey, findingId, { by: YOU.accountId, byName: YOU.displayName, at: new Date().toISOString(), reason: text, title: finding.title, level: finding.level, quotes: finding.quotes ?? null, basis: basisOf(finding), ...(typeof premortem === 'string' && premortem.trim() ? { premortem: premortem.slice(0, 1000) } : {}), ...(typeof planFor === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(planFor) && typeof plan === 'string' && plan.trim() ? { planFor, plan: plan.trim().slice(0, 500), ...(expected?.incidentKey === planFor ? { expected } : {}) } : {}) });
       return pub(runCheck(world, issueKey));
     },
     markReleased: ({ issueKey }) => {
@@ -562,7 +566,9 @@ export function createResolvers(world) {
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
         .map((i) => ({ incidentKey: i.key, changeKey: i.causedBy[0], summary: i.summary, occurredAt: i.occurredAt, synthetic: true }));
       const ctxs = new Map();
-      const ctxOf = (k) => (ctxs.has(k) ? ctxs.get(k) : ctxs.set(k, contextOf(world, k)).get(k));
+      // the simulated incident stays off the timeline too: it would read as one without a causing release
+      const real = (ctx) => ({ ...ctx, incidents: ctx.incidents.filter((i) => !world.issues.get(i.key)?.simulatedFrom) });
+      const ctxOf = (k) => (ctxs.has(k) ? ctxs.get(k) : ctxs.set(k, real(contextOf(world, k))).get(k));
       const ships = all
         .filter((i) => i.projectKey === PROJECT && i.done && !world.releasedHere?.has(i.key))
         .map((i) => {
