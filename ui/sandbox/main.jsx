@@ -155,13 +155,13 @@ function Welcome({ onStart }) {
       <div className="sb-proof">
         <div className="sb-hero-viz">
           <FaultLines compact onExplore={() => { window.location.hash = '#/radar/gitlab'; }} />
-          <p className="small muted sb-hero-cap">Every incident a change caused on GitLab.com in 2023 and 2024. Blue means that team had already written an incident review.</p>
+          <p className="small muted sb-hero-cap">Every incident a change caused on GitLab.com in 2023 and 2024. Blue means that team had already written an incident review: about half, the same as for other incidents.</p>
         </div>
         <div className="sb-proof-text">
           <p className="sb-band-h">What we measured</p>
           <dl className="sb-facts">
+            <div><dt>374 days</dt><dd>is how long a risky line stayed in the code before its own team fixed it: the middle of 26 later fixes in the replay below. <strong>One written lesson stops it on day one.</strong></dd></div>
             <div><dt>92%</dt><dd>of its stops were right when one lesson, written as a rule about code, was replayed over <strong>65,719 real commits</strong>.</dd></div>
-            <div><dt>49.6%</dt><dd>of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>. Incidents with other causes: 48.0%, because reviews pile up where things keep breaking.</dd></div>
             <div><dt>6 places</dt><dd><strong>run the same rules</strong>: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code. A pipeline stops only for a broken lesson.</dd></div>
           </dl>
         </div>
@@ -178,7 +178,7 @@ const NAV = [
     { href: '#/bite', label: 'Friday’s incident', icon: '▲', is: (r) => r.view === 'bite' || (!!r.key && r.key === session.bite()?.key) },
   ] },
   { group: 'Try it yourself', items: [
-    { href: '#/pr', label: 'Type your own code', icon: '⑂', is: (r) => r.view === 'pr' },
+    { href: '#/pr', label: 'Type your own code', icon: '✎', is: (r) => r.view === 'pr' },
     { href: '#/radar', label: 'Release sign-off', icon: '◎', is: (r) => r.view === 'radar' },
   ] },
   { group: 'More', fold: true, items: [

@@ -91,7 +91,7 @@ export default function LessonsWriter({ incidentKey, lessons, rovoOn, onAsk, onS
         <p className="muted small">Resolve the incident first, then write what the next change in {area} should do differently.</p>
       ) : stage === 'idle' ? (
         <div className="actions">
-          <button className="btn btn-primary" onClick={() => setStage('edit')}>{page ? 'Edit the lessons' : 'Write the lessons'}</button>
+          <button className={`btn ${existing.length ? 'btn-subtle' : 'btn-primary'}`} onClick={() => setStage('edit')}>{page ? 'Edit the lessons' : existing.length ? 'Add a lesson' : 'Write the lessons'}</button>
           {ai?.available && !page && (
             <button className="btn btn-subtle" disabled={ai.drafting} onClick={draftAi}>{ai.drafting ? 'Drafting…' : 'Draft from the facts with AI'}</button>
           )}
