@@ -47,7 +47,7 @@ release manager's sign-off.
 Most outages start with a change. In Google's analysis of thousands of postmortems from 2010 to 2017, binary pushes
 triggered 37% of outages and configuration pushes another 31% ([SRE Workbook, Appendix C](https://sre.google/workbook/postmortem-analysis)).
 
-And the warning is usually already written down. **We measured it on real data.** On GitLab.com's public production
+And about half the time, the team has already written up an earlier incident in the same service. **We measured it on real data.** On GitLab.com's public production
 tracker, **191 of 385 incidents caused by a change (49.6%, 95% interval 44.6 to 54.6%) hit a service whose team had
 already written an incident review** before it happened. The study was [pre-registered](docs/prereg-2.md) before any
 data was fetched, and the [results](docs/gitlab-result.md) include the part that didn't work. **Fault lines**, on the
@@ -118,7 +118,7 @@ A dry run shows which past changes a rule would have flagged. You approve; from 
 ### 5. Proves itself on your own history first
 **Release Radar → Timeline** replays your project: drag back to any day and the checks rebuild with only what the team
 knew then. On the demo data, 4 of 5 incidents caused by a release had a warning first; the miss was the first incident
-ever in that area, and Flashback says so. **Accuracy** puts every score next to chance and a naive baseline, for the
+ever in that area, and Flashback says so. **Accuracy** puts every score next to chance and a naive baseline, for
 your own project, beside the replay over real commits and the GitLab.com study.
 
 ### 6. Grades the plan, not the person
@@ -145,7 +145,8 @@ looks, Flashback says who already decided that risk was fine and what happened n
 ### 9. Same answer everywhere
 Ten actions power a **Rovo agent**, three reusable **Rovo skills** (release sign-off, lessons after an incident,
 the coding-agent pre-check) and an **MCP server**. Panel, release gate, Radar, Rovo, Claude Code and the CI gate
-all call the same engine, so they give the same verdict.
+all run the same rules on the same evidence. One difference is on purpose: a pipeline fails only when the diff breaks a
+written lesson, so a build can pass while Jira still says Blocked for another reason, such as an owner who isn't involved.
 
 **Also:** a verdict lozenge in the issue's side panel and a searchable verdict (`flashbackVerdict = blocked` in any
 filter or board), kept current in the background whenever a change is created or edited, a Confluence byline on runbooks and postmortems, an optional workflow validator that refuses the
@@ -176,7 +177,7 @@ Many Codegeist entries in this track touch the same question. By kind of tool, n
 | Release-readiness score | Scores fields and statuses, or asks a model how risky a change sounds | Rules over the team's own incidents, lessons and runbooks decide; every finding links its evidence; AI only drafts lessons |
 | Incident search | Finds similar past incidents and postmortems by text | Quotes the lesson, checks it against the change (a setting, or the code itself), and blocks when it is broken, in Jira and in the pull request |
 | Sign-off tracker | Records who approved | Signs and chains each decision with its reason, plan and the evidence it saw; it lapses when that evidence grows, and shows how it turned out |
-| Pull-request gate | Checks the code against general rules | Checks the code against what the team learned from incidents, with the same verdict as the Jira panel |
+| Pull-request gate | Checks the code against general rules | Checks the code against what the team learned from incidents, with the same lesson rules as the Jira panel |
 | Anything before release | Stops at the release | Knows when the code is already in production, links incidents to the decisions that let them ship, and tests its own rules on real data, publishing the results that failed too |
 
 ## Proof on real data
@@ -190,7 +191,7 @@ what it got wrong.
 | Data | Question | Result |
 |---|---|---|
 | **65,719 commits** in four open-source projects ([method](docs/code-rule-method.md), [result](docs/code-rule-result.md)) | Does a lesson about code stop the right line? | **Yes.** 199 of 217 stops were right (92%); 18 wrong stops in all |
-| **GitLab.com** production tracker, 2023–24 ([prereg](docs/prereg-2.md), [result](docs/gitlab-result.md)) | Was the warning already written down? | **Go.** 191 of 385 change-caused incidents (49.6%) hit a service with an earlier incident review |
+| **GitLab.com** production tracker, 2023–24 ([prereg](docs/prereg-2.md), [result](docs/gitlab-result.md)) | Did the service already have an incident review? | **Go.** 191 of 385 change-caused incidents (49.6%) hit a service with an earlier incident review |
 | GitLab.com, same data | Can a lessons rule predict which change breaks? | **No-go.** 1.91× the base rate, but 1.497× the naive baseline, short of the 1.5× bar |
 | Demo data (synthetic) | Replay of the last 5 incidents | 4 of 5 warned before; numbers pinned by `test/proof-parity.test.js` |
 

@@ -524,7 +524,8 @@ export function createResolvers(world) {
     // returns the page it would create, so the sign-off screen can show it.
     radarSignoff: () => {
       const results = [...world.issues.values()].filter((i) => i.projectKey === PROJECT && !i.done && !i.labels.includes('incident')).map((i) => runCheck(world, i.key));
-      return { ...signoffView({ projectKey: PROJECT, results, ledger: r.radarLedger() }), versions: [], version: null, spaceKey: SPACE.key };
+      const code = Object.fromEntries(results.map((x) => [x.issueKey, linkedCodeOf(world, x.issueKey)]));
+      return { ...signoffView({ projectKey: PROJECT, results, ledger: r.radarLedger(), code }), versions: [], version: null, spaceKey: SPACE.key };
     },
     publishSignoff: () => {
       const view = r.radarSignoff();

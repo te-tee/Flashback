@@ -21,9 +21,10 @@ Copy each section into the matching Devpost field. Fill in the links marked TO F
 ## Inspiration
 
 Most outages start with a change. In Google's analysis of thousands of postmortems, binary and configuration pushes
-triggered 68% of outages (SRE Workbook, Appendix C). And the warning is usually written down already: when we replayed
+triggered 68% of outages (SRE Workbook, Appendix C). And about half the time, the team has already written up an earlier incident in the same service: when we replayed
 GitLab.com's public production tracker for 2023 and 2024, 191 of 385 incidents caused by a change (49.6%) hit a service
-whose team had already written an incident review.
+whose team had already written an incident review. Incidents with other causes look the same (48.0%): reviews pile up where
+things keep breaking, and nobody puts them in front of the next change.
 
 Nobody reads last quarter's postmortem before Friday's release. And when someone waves a risk through ("no time for
 the load test"), nobody records it, so nobody learns whether that call was right. We wanted the team's own memory to
@@ -73,7 +74,7 @@ says this could break, and who accepted that risk?*
   warning first, and the miss is explained. And one lesson about code, replayed over
   65,719 real commits in four open-source projects, was right in 92% of its stops.
 - **Same answer everywhere.** A Rovo agent and an MCP server share ten actions with the panel, so Rovo, Claude Code
-  (`check-diff` before a push) and the CI gate give the same verdict. Rules decide; the AI explains.
+  (`check-diff` before a push) and the CI gate run the same rules. A pipeline fails only on a broken lesson; other blockers stay in Jira. Rules decide; the AI explains.
 - **It checks its own install.** One button on the admin page runs the ten checks a judge would make by hand, one
   call each, and says how to fix anything that fails. The sandbox runs axe-core on every one of its screens in light and
   dark instead.
@@ -94,10 +95,10 @@ Decision records live in Jira issue properties, HMAC-signed with a key only the 
 before. The CI gate is inbound only: the pipeline calls a Forge web trigger with an admin-issued token (only its hash is
 stored), so the app makes no outside call and stays Runs on Atlassian.
 
-We test with Node's test runner: 306 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
+We test with Node's test runner: 307 tests cover every check, guards and dry runs, the verdict rules, as-of replay, the
 scorecard and proof, ledger integrity, rules about code, the CI gate's diff parsing and outputs, prompt injection, sandbox parity with the
 Forge build and the published numbers of the real-data studies. The same engine runs in a browser sandbox on GitHub Pages,
-so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (44 end-to-end checks, from
+so anyone can try it without a site, and an end-to-end script drives the whole sandbox story (45 end-to-end checks, from
 the blocked change to the published sign-off) in a headless DOM on every run, then runs axe-core
 on all 18 screens. In a real browser the sandbox's own accessibility check finds no issues on any screen, light or dark,
 colour contrast included. Fault lines is drawn on a plain 2D canvas with its own projection, so it works where WebGL
@@ -117,7 +118,7 @@ doesn't, and falls back to a table where no canvas can be drawn.
 
 ## Challenges we ran into
 
-- **Not pretending to predict.** We pre-registered two real-data studies. The lesson was often already written down, but
+- **Not pretending to predict.** We pre-registered two real-data studies. About half the time the service already had an incident review, but
   history didn't predict which change breaks well enough to clear our own bar. We published both and changed the product:
   history informs, only a broken lesson blocks a build. Then we tested that part on 65,719 real commits.
 - **Replay without hindsight.** Rebuilding what the team knew on each day meant versioned pages, incidents resolved
@@ -129,7 +130,7 @@ doesn't, and falls back to a table where no canvas can be drawn.
 
 ## Accomplishments that we're proud of
 
-- One engine, every surface (panel, change request, sign-off, validator, Radar, Rovo, MCP, CI gate), one verdict.
+- One engine, every surface (panel, change request, sign-off, validator, Radar, Rovo, MCP, CI gate), one set of rules.
 - A risk accepted in Jira, an incident three days later, and the plan graded from the incident: the loop closes.
 - A lesson written once in a postmortem that blocks the exact line in a pull request months later.
 - A plain-text rule that reads real code: 92% of its stops right over 65,719 commits, with 18 wrong stops in all.

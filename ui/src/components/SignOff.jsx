@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { router } from '@forge/bridge';
 import { call } from '../api.js';
 import { Verdict } from './Verdict.jsx';
-import { pathToGo, signoffMarkdown } from '../../../src/engine/pathToGo.js';
+import { pathToGo, signoffMarkdown, stepText } from '../../../src/engine/pathToGo.js';
 
 // R34 Release sign-off: one page for the person who signs off the release. Decision first, then what blocks it, the
 // risks accepted with their owners and signed plans, and how risks accepted in the same areas turned out before.
@@ -84,7 +84,7 @@ export function SignOff({ state, onReload, IssueLink }) {
             <ol className="small">
               {path.steps.map((st) => (
                 <li key={st.key}>
-                  <IssueLink k={st.key} />: fix {st.fix === 1 ? 'this blocker' : `these ${st.fix} blockers`} ({st.blockers.join('; ') || 'a blocker is open'}), or move it to the next release.
+                  <IssueLink k={st.key} />: {stepText(st)}
                 </li>
               ))}
             </ol>

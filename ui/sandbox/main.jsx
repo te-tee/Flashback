@@ -98,8 +98,8 @@ function Issue({ k, route, tour }) {
   );
 }
 
-/** R14: before the incident exists, what jumping ahead to Friday will do. */
-function Bite() {
+/** R14: before the incident exists, what jumping ahead to Friday will do. With the tour closed, the way on is here. */
+function Bite({ tourOpen }) {
   const shipped = session.progress('TIX-61').released;
   return (
     <section className="sb-bite" aria-labelledby="sb-bite-h">
@@ -117,6 +117,7 @@ function Bite() {
         <li><strong>Flashback suggests the change behind it.</strong> <span className="muted">You confirm it with one click.</span></li>
         <li><strong>The accepted risk comes back.</strong> <span className="muted">Who signed it, their plan, and one question: did the plan work?</span></li>
       </ol>
+      {!tourOpen && <p className="sb-bite-go">{STEPS.find((st) => st.href === '#/bite').action()}</p>}
     </section>
   );
 }
@@ -147,7 +148,7 @@ function Welcome({ onStart }) {
       <div className="sb-welcome-stats">
         <div className="sb-stat">
           <p className="sb-stat-n">49.6%</p>
-          <p className="sb-stat-t">of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>.</p>
+          <p className="sb-stat-t">of 385 change-caused incidents on GitLab.com hit a service whose team had <strong>already written an incident review</strong>. Incidents with other causes: 48.0%, because reviews pile up where things keep breaking.</p>
         </div>
         <div className="sb-stat">
           <p className="sb-stat-n">92%</p>
@@ -155,7 +156,7 @@ function Welcome({ onStart }) {
         </div>
         <div className="sb-stat">
           <p className="sb-stat-n">6 places</p>
-          <p className="sb-stat-t">give the same verdict: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code.</p>
+          <p className="sb-stat-t"><strong>run the same rules</strong>: the Jira panel, release gate, Bitbucket and GitHub pipelines, Rovo and Claude Code. A pipeline stops only for a broken lesson.</p>
         </div>
       </div>
       <ol className="sb-welcome-steps" aria-label="What the tour shows">
@@ -247,7 +248,7 @@ function Shell() {
   const tour = <Tour route={route} open={tourOpen} setOpen={setTourOpen} docked={route.view !== 'issue'} />;
   const view =
     route.view === 'welcome' ? <Welcome onStart={() => setTourOpen(true)} /> :
-    route.view === 'bite' ? <Bite /> :
+    route.view === 'bite' ? <Bite tourOpen={tourOpen} /> :
     route.view === 'a11y' ? (
       <section aria-label="Sandbox checks" className="sb-admin">
         <h1 className="sb-h1">Check accessibility</h1>

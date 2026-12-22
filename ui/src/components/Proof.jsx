@@ -120,8 +120,8 @@ export function GitLabProof() {
       />
       <p className="small proof-scope">
         <strong>Prediction: no-go by the pre-registered bar.</strong> {timesText(q2.flashback.lift)} the base rate but {q2.liftOverBaseline}× the naive baseline, short of the 1.5×
-        bar, and a simple “busy service” count does as well. So Flashback doesn’t claim to predict which change breaks. It claims what this data supports: the lesson
-        was often already written down.
+        bar, and a simple “busy service” count does as well. So Flashback doesn’t claim to predict which change breaks. It claims what this data supports: about half the time, the
+        same service already had an incident review nobody had put in front of the change.
         </p>
       </details>
       <p className="small muted">

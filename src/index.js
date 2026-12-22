@@ -64,8 +64,8 @@ resolver.define('radarLedger', safe(async (req) => radarLedger(projectKeyOf(req)
 resolver.define('radarReplay', safe(async (req) => radarReplay(projectKeyOf(req), { refresh: !!req.payload?.refresh })));
 // R50 dashboard gadget's settings: the projects the person can browse (asUser), for the project picker
 resolver.define('gadgetProjects', safe(async () => gadgetProjects()));
-resolver.define('radarSignoff', safe(async (req) => radarSignoff(projectKeyOf(req), { version: req.payload?.version ?? null })));
-resolver.define('publishSignoff', safe(async (req) => publishSignoff(projectKeyOf(req), { version: req.payload?.version ?? null }, req.context.accountId)));
+resolver.define('radarSignoff', safe(async (req) => radarSignoff(projectKeyOf(req), { version: req.payload?.version ?? null, cloudId: req.context?.cloudId ?? null })));
+resolver.define('publishSignoff', safe(async (req) => publishSignoff(projectKeyOf(req), { version: req.payload?.version ?? null, cloudId: req.context?.cloudId ?? null }, req.context.accountId)));
 resolver.define('pageTextAt', safe(async (req) => pageTextAt(req.payload?.pageIds, req.payload?.at)));
 resolver.define('getConfig', safe(async () => getConfig()));
 resolver.define('runbookByline', safe(async (req) => runbookByline(req.context?.extension?.content?.id)));

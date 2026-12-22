@@ -7,8 +7,8 @@ build if README.md, JUDGES.md, this page or docs/DEVPOST.md state a count that t
 
 | Fact | Value | Checked by |
 |---|---|---|
-| Unit tests (`npm test`) | 306 tests | `test/facts.test.js` counts every `test(` in `test/` |
-| Sandbox story (`npm run e2e`) | 44 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
+| Unit tests (`npm test`) | 307 tests | `test/facts.test.js` counts every `test(` in `test/` |
+| Sandbox story (`npm run e2e`) | 45 end-to-end checks | `test/facts.test.js` counts every `check(` in `test/e2e/sandbox.e2e.cjs` |
 | Accessibility | 18 screens, light and dark: 36 screen checks, axe 4.14 (WCAG 2.2 A and AA plus best practice) | `ui/sandbox/a11yScreens.js`, run by `npm run e2e` and by the sandbox's own Check accessibility page |
 | Rovo | 10 actions, 3 Rovo skills, one MCP server | `manifest.yml`, counted by `test/facts.test.js` |
 | Surfaces in Jira, JSM and Confluence | Issue panel, side-panel verdict, searchable verdict, workflow validator, Release Radar, dashboard gadget, admin page, Confluence byline, Rovo agent, MCP server, CI gate web trigger | `manifest.yml` |

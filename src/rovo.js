@@ -168,13 +168,13 @@ export const signoffTool = tool('release-signoff-summary', async (payload) => {
   if (!PROJECT_KEY_RE.test(key)) return { error: 'Which project? Give a Jira project key, for example TIX.' };
   runAsUser();
   try {
-    const v = await radarSignoff(key, { version: typeof payload.version === 'string' ? payload.version : null });
+    const v = await radarSignoff(key, { version: typeof payload.version === 'string' ? payload.version : null, cloudId: payload.context?.cloudId ?? null });
     return {
       decision: v.decision,
       headline: v.headline,
       scope: v.scope,
       counts: v.counts,
-      changes: v.changes.map((c) => ({ key: c.key, summary: c.summary, verdict: c.verdict, blockers: c.blockers, toReview: c.toReview })),
+      changes: v.changes.map((c) => ({ key: c.key, summary: c.summary, verdict: c.verdict, blockers: c.blockers, toReview: c.toReview, alreadyInProduction: c.live })),
       acceptedRisks: v.risks.map((r) => ({ change: r.key, risk: r.title, acceptedBy: r.byName, plan: r.plan, reason: r.plan ? null : r.reason })),
       trackRecord: v.record.map((t) => (t.plans ? `${t.sentence} ${t.plans}.` : t.sentence)),
       pathToGo: pathToGo(v)?.sentence ?? null,

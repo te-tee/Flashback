@@ -6,6 +6,7 @@ import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import MemoryStrip from '../components/MemoryStrip.jsx';
+import { shipState } from '../../../src/engine/shipState.js';
 import ShipState, { useLinkedCode } from '../components/ShipState.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
@@ -361,7 +362,7 @@ export default function Panel({ context }) {
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result)} />
+          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result, shipState(code, { verdict: result.verdict })?.stage === 'in-production')} />
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
