@@ -13,6 +13,7 @@ import { indexQuery, indexDecision } from './indexWait.js';
 import { markSeeded } from '../receipt.js';
 import { AREAS, BLOCKER, SPACE, PROJECTS, COMPONENTS, SYNTH_NOTE, CAUSING_CHANGES, INCIDENTS, HISTORY, DEMO_CHANGES, CHANGE_REQUEST, ACCEPTED_RISKS, BUILT_IN, runbooks, postmortemBody } from './scenario.js';
 import { DEMO_LABEL, DEMO_LABELS, STALE_LABEL } from '../engine/labels.js';
+import { deleteOr } from './deleteOr.js';
 
 // "Load demo scenario" — runs as a sequence of small steps invoked one by one from the UI, so each stays
 // well inside the 25 s resolver limit and the user sees progress. State lives in KVS under `seed`.
@@ -139,16 +140,15 @@ const STALE_PREFIX = '[stale demo';
 // trashed page KEEPS its title reserved in the space: deleting without renaming made the fresh demo fail with
 // "A page with this title already exists". Use v2 DELETE (scope delete:page:confluence): the v1
 // DELETE /wiki/rest/api/content/{id} answers 410 Gone to apps (it still works from a browser session, which hides it).
-// If deleting is refused (a judge's site may not allow it), the page is retired instead (below).
+// If deleting is refused (a judge's site may not allow it) or Confluence keeps failing, the page is retired instead (below).
 async function removePage(id) {
   try {
     await renamePage(id);
-    await confluence.del(route`/wiki/api/v2/pages/${id}`);
   } catch (e) {
     if (e.status === 404) return; // already gone
-    if (e.status !== 403) throw e;
-    await retirePage(id);
+    throw e;
   }
+  await deleteOr(() => confluence.del(route`/wiki/api/v2/pages/${id}`), () => retirePage(id));
 }
 // Titles must be unique per space (trash included), and the space is reused; the page id keeps a page renamed by this
 // reset from clashing with the same page renamed by an earlier one.
