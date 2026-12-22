@@ -1,14 +1,19 @@
 // Shapes check results for AI callers (Rovo agent, MCP clients). Pure, unit-tested from test/toolResult.test.js.
 // Rules decide, AI explains: the output carries the verdict and evidence; the model only puts it into words.
 import { hiddenText } from './evidence.js';
+import { isShipped, shippedText } from './shipState.js';
 
 export const RULES_NOTE =
   'Verdict and findings come from fixed, deterministic rules over Jira and Confluence data. Do not add, drop or soften findings; explain them and cite the evidence.';
 
-const VERDICT_TEXT = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready to ship' };
+const VERDICT_TEXT = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready to ship', shipped: 'Shipped' };
+
+const SHIPPED_NOTE =
+  'This change is already released, so do not say whether it can ship. Say what shipping it did, then the findings that are still open.';
 
 /** One sentence, same wording as the issue panel. */
 export function headline(r) {
+  if (isShipped(r)) return shippedText(r);
   const open = r.findings.filter((f) => !f.acknowledged);
   const must = open.filter((f) => f.level === 'must').length;
   const should = open.length - must;
@@ -69,6 +74,7 @@ export function checkOut(r) {
       verdict: VERDICT_TEXT[c.verdict] ?? c.verdict,
       headline: c.empty ? 'No linked work items to check. Link the Jira work this change request ships.' : c.headline,
       workItems: c.changes.map((x) => ({ key: x.key, summary: x.summary, verdict: VERDICT_TEXT[x.verdict] ?? x.verdict, blockers: x.blockers, toReview: x.toReview })),
+      ...(c.shipped?.length ? { alreadyShipped: c.shipped } : {}),
       acceptedRisks: c.risks.map((x) => ({ change: x.key, risk: x.title, acceptedBy: x.byName, plan: x.plan })),
       note: c.alongside,
       rules: RULES_NOTE,
@@ -80,8 +86,9 @@ export function checkOut(r) {
     summary: r.issue?.summary,
     status: r.issue?.status,
     area: r.map?.area?.name ?? null,
-    verdict: VERDICT_TEXT[r.verdict] ?? r.verdict,
+    verdict: isShipped(r) ? VERDICT_TEXT.shipped : VERDICT_TEXT[r.verdict] ?? r.verdict,
     headline: headline(r),
+    ...(isShipped(r) ? { released: SHIPPED_NOTE } : {}),
     findings: r.findings.map((f, i) => findingOut(f, i)),
     integrity: integrityOut(r),
     searched: r.searched,

@@ -56,7 +56,7 @@ Small text on screen: "Public incident records, one canary server. GitLab doesn'
 ### 2. Blocked by a lesson (0:25–0:55)
 
 On screen: the hero change. **Blocked**, and right under it the seat-hold card with the postmortem's own words. Press
-**Set seat_hold_minutes to 5**, then **Add Robin Ito (demo) as reviewer**. The verdict slides to **Ship with care**.
+**Set seat_hold_minutes to 5**, then **Add … as reviewer** (your own name on the live site, Robin Ito in the sandbox). The verdict slides to **Ship with care**.
 
 > This is Flashback, inside Jira, for the person who signs off Friday's release. A developer shortens a seat hold to
 > three minutes. Last time a hold ran out too early, one seat was sold to two fans, and the team wrote down why.
@@ -78,7 +78,8 @@ again. Then type the plan: "The seat-map error alert fires, so we switch to the 
 ### 4. It came back (1:40–2:25)
 
 Off camera, right after scene 3: create an incident in INC with component **booking**, label `incident` and the summary
-"Seat map froze under Friday's on-sale load: fans saw sold seats as free". (Or record this scene in the sandbox: step 3,
+"Seat map froze under Friday's on-sale load: fans saw sold seats as free". Jira shows an app's panel on a new issue only
+after its icon is pressed once, so press the **Flashback** icon under the title before you record. (Or record this scene in the sandbox: step 3,
 **Simulate Friday's on-sale**, which is labelled as a simulation.)
 
 On screen: the new incident suggests the hero change. Press **Link as cause**. **Bit back** stamps the record and **the

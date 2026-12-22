@@ -99,6 +99,7 @@ body { background: var(--surface); }
 .sb-lozenge-blocked { background: var(--must-bg); color: var(--must); }
 .sb-lozenge-care { background: var(--should-bg); color: var(--should); }
 .sb-lozenge-ready { background: var(--ok-bg); color: var(--ok); }
+.sb-lozenge-shipped { background: var(--neutral-bg); color: inherit; }
 
 /* ---- R25 Jira-like frame: top bar, project sidebar, floating guided tour ---- */
 .sb-top { gap: 12px; }
@@ -129,6 +130,7 @@ body { background: var(--surface); }
 .sb-tour.is-docked .sb-step { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .sb-tour.is-docked .sb-step-k { flex: 0 0 100%; }
 .sb-tour.is-docked .sb-step-todo { flex: 1 1 420px; max-width: 90ch; }
+@media (min-width: 900px) { .sb-tour.is-docked .sb-step > .sb-next { margin-left: auto; } }
 .sb-tour-closed { margin-top: 20px; }
 .sb-tour-closed.is-docked { margin: 0 0 4px; }
 .sb-tour .sb-step { margin: 8px 0 0; }

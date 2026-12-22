@@ -76,3 +76,13 @@ test('sandbox R19: the verdict property follows the verdict and is not rewritten
   assert.ok(g.noLessons.some((x) => x.key === 'INC-21'), 'the incident nobody wrote lessons for');
   assert.ok(g.noGuard.length > 0);
 });
+
+test('a released change reads Shipped, so flashbackVerdict = blocked lists only work that can still be stopped', () => {
+  const done = { ...res('blocked', [f('must')]), issue: { status: 'Done', statusCategory: 'done' } };
+  assert.deepEqual(verdictLozenge(done), { type: 'lozenge', value: { label: 'Shipped', type: 'default' } });
+  assert.equal(verdictLozenge({ changeRequest: {}, verdict: 'shipped', findings: [] }).value.label, 'Shipped'); // all its work is out
+  const rec = verdictRecord(done, 't');
+  assert.deepEqual([rec.verdict, rec.must], ['shipped', 0]);
+  assert.equal(lozengeFromRecord(rec).value.label, 'Shipped');
+  assert.equal(needsVerdictWrite({ verdict: 'blocked', must: 1, rules: rec.rules }, rec), true);
+});

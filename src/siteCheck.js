@@ -9,6 +9,7 @@ import { ledgerHmac } from './integrityKey.js';
 import { aiStatus } from './ai.js';
 import { ciStatus } from './ci.js';
 import { SITE_CHECKS, judge } from './engine/siteCheck.js';
+import { verdictRecord } from './engine/glance.js';
 
 async function seed() {
   const s = await getSeed();
@@ -44,9 +45,11 @@ const PROBES = {
   },
   async search() {
     const s = await hero();
-    const r = await runCheck(s.heroKey); // writes the verdict property when it changed, as the panel does
-    const found = await searchJql(`issuekey = ${jqlQuote(s.heroKey)} AND flashbackVerdict = ${jqlQuote(r.verdict)}`, ['summary'], [], 1).catch(() => []);
-    return { key: s.heroKey, verdict: r.verdict, found: found.length > 0 };
+    // the check writes the verdict property when it changed, as the panel does (a released hero is stored as shipped)
+    const { verdict } = verdictRecord(await runCheck(s.heroKey)) ?? {};
+    if (!verdict) return { key: s.heroKey, verdict: null, found: false };
+    const found = await searchJql(`issuekey = ${jqlQuote(s.heroKey)} AND flashbackVerdict = ${jqlQuote(verdict)}`, ['summary'], [], 1).catch(() => []);
+    return { key: s.heroKey, verdict, found: found.length > 0 };
   },
   async replay() {
     const s = await hero();

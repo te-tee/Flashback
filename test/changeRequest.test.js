@@ -22,3 +22,15 @@ test('a change request is blocked when any work item is, and says so first', () 
   assert.match(v.alongside, /Jira Service Management scores this change request/);
   assert.equal(changeRequestView({ key: 'CHG-1', results: [] }).empty, true);
 });
+
+test('work that already shipped is listed, not counted: nothing is left to approve on it', () => {
+  const r = (key, verdict, done, links = []) => ({ issueKey: key, verdict, issue: { summary: key, status: done ? 'Done' : 'In Progress', statusCategory: done ? 'done' : 'indeterminate' }, map: { area: { name: 'booking' }, links }, findings: verdict === 'blocked' ? [{ title: 'Breaks a lesson', level: 'must' }] : [], acceptedRisks: [] });
+  const v = changeRequestView({ key: 'CHG-12', results: [r('TIX-61', 'blocked', true, [{ key: 'INC-22', relation: 'causes' }]), r('TIX-62', 'ready', false)] });
+  assert.equal(v.verdict, 'ready');
+  assert.equal(v.counts.changes, 1);
+  assert.deepEqual(v.shipped.map((s) => [s.key, s.text]), [['TIX-61', 'This release caused INC-22. 1 blocker still open']]);
+  const all = changeRequestView({ key: 'CHG-12', results: [r('TIX-61', 'care', true)] });
+  assert.equal(all.verdict, 'shipped');
+  assert.equal(all.empty, false);
+  assert.equal(all.headline, 'Nothing left to approve: the linked change has shipped.');
+});

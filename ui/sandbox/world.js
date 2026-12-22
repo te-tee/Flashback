@@ -178,7 +178,7 @@ export function linkedCodeOf(world, key) {
   const issue = world.issues.get(key);
   const pr = (n, status, title) => ({ id: `PR-${n}`, title: `[demo] ${title}`, status, url: null });
   const dep = (env, type, h) => ({ name: `[demo] ${env} deploy`, state: 'successful', environment: env, environmentType: type, at: ago(h), url: null });
-  if (id === 'hero') return { available: true, pullRequests: [pr(42, 'open', 'Seat hold: 10 to 3 minutes')], deployments: [dep('Staging', 'staging', 3)] };
+  if (id === 'hero') return { available: true, pullRequests: [pr(42, issue?.done ? 'merged' : 'open', 'Seat hold: 10 to 3 minutes')], deployments: [dep('Staging', 'staging', 3), ...(issue?.done ? [dep('Production', 'production', 0)] : [])] };
   if (id === 'blocked-dep') return { available: true, pullRequests: [pr(398, 'merged', 'Gate number on mobile tickets')], deployments: [dep('Staging', 'staging', 26), dep('Production', 'production', 2)] };
   if (id === 'contrast') return { available: true, pullRequests: [pr(405, 'merged', 'Buy tickets → Get tickets')], deployments: [dep('Production', 'production', 20)] };
   if (issue?.done && key.startsWith('TIX-')) return { available: true, pullRequests: [pr(300 + (Number(key.split('-')[1]) || 0), 'merged', issue.summary)], deployments: [dep('Production', 'production', 24 * 3)] };
@@ -402,7 +402,7 @@ export function runCheck(world, key, { snippet, nested = false } = {}) {
     .map((k) => ({ ...changeOf(world, k), areaIncidents: ctx.incidents }));
   const receipt = pastReceipt(acceptedOutcomes(areaShips), { exclude: key });
   // R19 (as service.indexVerdict): the searchable verdict property, rewritten only when it changed
-  const rec = verdictRecord({ ...result, rules: rulesHash(ctx.config) });
+  const rec = verdictRecord({ ...result, issue: ctx.issue, rules: rulesHash(ctx.config) });
   if (!snippet && needsVerdictWrite(world.issues.get(key).verdictProp, rec)) world.issues.get(key).verdictProp = rec;
   return { issueKey: key, history, issue: { key, summary: ctx.issue.summary, status: ctx.issue.status, statusCategory: ctx.issue.statusCategory }, ...result, rules: rulesHash(ctx.config), pastReceipt: receipt, findings: withLastFixes(findings, ledgerOf(world, key)), map: mapData(ctx, RESTRICTED_INCIDENTS[ctx.area.name] ?? 0), _ctx: ctx };
 }

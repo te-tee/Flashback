@@ -84,3 +84,11 @@ test('findings: a recent ping is reported as already done, not offered again; wa
   assert.equal(f.alreadyDone, 'Pinged Robin on TIX-166 (2026-12-11)');
   assert.deepEqual(f.waitingOn, ['TIX-166']);
 });
+
+test('Rovo and MCP never answer "can it ship?" for a change that already shipped', () => {
+  const out = checkOut({ ...r, issue: { ...r.issue, status: 'Done', statusCategory: 'done' }, map: { ...r.map, links: [{ key: 'INC-22', relation: 'causes' }] } });
+  assert.equal(out.verdict, 'Shipped');
+  assert.equal(out.headline, 'This release caused INC-22. 1 blocker still open');
+  assert.match(out.released, /already released/);
+  assert.equal(checkOut(r).released, undefined);
+});

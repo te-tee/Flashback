@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shipState, agoText } from '../src/engine/shipState.js';
+import { shipState, agoText, isShipped, shippedText } from '../src/engine/shipState.js';
 import { toLinkedCode } from '../src/devGraph.js';
 import { createWorld, createResolvers } from '../ui/sandbox/world.js';
 
@@ -57,4 +57,31 @@ test('sandbox R48: the gate change is merged and in production while still block
   assert.equal(c.verdict, 'blocked');
   assert.equal(s.tone, 'negative');
   assert.equal(shipState(r.linkedCode({ issueKey: 'TIX-61' }), { verdict: 'blocked', now: NOW }).stage, 'deployed');
+});
+
+// After release: no screen may keep answering "can this ship?".
+const DONE = { status: 'Done', statusCategory: 'done' };
+
+test('released: only a Done change counts, never an incident or a change request', () => {
+  assert.equal(isShipped({ issue: DONE }), true);
+  assert.equal(isShipped({ issue: { status: 'In Progress', statusCategory: 'indeterminate' } }), false);
+  assert.equal(isShipped({ incident: true, issue: DONE }), false);
+  assert.equal(isShipped({ changeRequest: {}, issue: DONE }), false);
+  assert.equal(isShipped(null), false);
+});
+
+test('released: the line names what it caused, and blockers that are still open', () => {
+  const map = { links: [{ key: 'INC-22', relation: 'causes' }, { key: 'CHG-12', relation: 'relates to' }] };
+  assert.equal(shippedText({ issue: DONE, map, findings: [] }), 'This release caused INC-22');
+  assert.equal(shippedText({ issue: DONE, map, findings: [{ level: 'must' }] }), 'This release caused INC-22. 1 blocker still open');
+  assert.equal(shippedText({ issue: DONE }), 'Released (Done)');
+});
+
+test('released: "still time to fix" and "the check came after the deploy" are both gone', () => {
+  const staging = shipState({ pullRequests: [], deployments: [dep('staging', 3)] }, { verdict: 'blocked', blockers: 1, released: true, now: NOW });
+  assert.equal(staging.warning, null);
+  assert.match(staging.line, /no production deployment linked$/);
+  const prod = shipState({ pullRequests: [], deployments: [dep('production', 2)] }, { verdict: 'blocked', blockers: 1, released: true, now: NOW });
+  assert.equal(prod.warning, null);
+  assert.equal(prod.tone, 'neutral');
 });

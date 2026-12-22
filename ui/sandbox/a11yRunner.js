@@ -16,6 +16,13 @@ export function onA11y(f) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Check the settled screen: a background tab pauses entrance animations, and a half-faded card fails on contrast. */
+const settled = async () => {
+  for (const a of document.getAnimations()) {
+    try { a.finish(); } catch { /* endless ones can't be finished, and don't fade text */ }
+  }
+  await sleep(50);
+};
 const pressTab = (label) => {
   const b = [...document.querySelectorAll('main button, main [role=tab]')].find((x) => x.textContent.trim().startsWith(label));
   b?.click();
@@ -45,6 +52,7 @@ export async function runA11y({ themes = ['light', 'dark'], settle = 1500 } = {}
           pressTab(sc.tab);
           await sleep(settle);
         }
+        await settled();
         const r = await axe.run({ exclude: [['.sb-a11y-run']] }, { runOnly: A11Y_TAGS, resultTypes: ['violations'] });
         passes += r.passes?.length ?? 0;
         for (const v of r.violations) {

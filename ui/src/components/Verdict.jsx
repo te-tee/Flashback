@@ -31,21 +31,15 @@ export function Verdict({ verdict, compact }) {
   );
 }
 
-/** After release the question is no longer "can this ship?" but "what did shipping it do?". */
-export function shippedCopy(result) {
-  const caused = result.map.links.filter((l) => /^causes$/i.test(l.relation ?? '')).map((l) => l.key);
-  const must = result.findings.filter((f) => !f.acknowledged && f.level === 'must').length;
-  const head = caused.length ? `This release caused ${caused.join(', ')}` : `Released (${result.issue.status})`;
-  return must ? `${head}. ${must} blocker${must > 1 ? 's' : ''} still open` : head;
-}
-
 /** One plain-English sentence summarising the verdict. `live`: its code is already in production (R48). */
 export function verdictCopy(result, live = false) {
   const open = result.findings.filter((f) => !f.acknowledged);
   const must = open.filter((f) => f.level === 'must').length;
   const should = open.length - must;
   const accepted = result.findings.length - open.length;
-  if (result.verdict === 'blocked') return `${must} blocker${must > 1 ? 's' : ''} ${live ? 'open, and this is already in production' : 'before this can ship'}${should ? `, ${should} to review` : ''}`;
+  const review = should ? `, ${should} to review` : '';
+  const blockers = `${must} blocker${must > 1 ? 's' : ''}`;
+  if (result.verdict === 'blocked') return live ? `Already in production with ${blockers}${review}` : `${blockers} before this can ship${review}`;
   if (result.verdict === 'care') return `${should} thing${should > 1 ? 's' : ''} the team already knows about this area`;
   return accepted ? `Ready, with ${accepted} accepted risk${accepted > 1 ? 's' : ''} on record` : 'Ready to ship';
 }

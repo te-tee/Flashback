@@ -20,6 +20,8 @@ stopped (93%).**
 - **Slipped through** (18): the word `timeout` stood nearby in the same hunk, but not in that call.
 - **Fixed later** (26 of 199): the same call got a timeout in the same file in a later commit. This is a minimum, because moved
   files and rewritten calls are not followed. Most of these calls were never changed in place.
+- **How long they waited:** half of those 26 lines waited 374 days or more for the timeout (from the same day to 2,573 days;
+  14 waited over a year). A rule stops the line on the day it is written.
 - 14 more stops are not counted: Python 3 can't parse those old files.
 
 ## What it does and doesn't show

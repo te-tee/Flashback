@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { call } from '../api.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { verdictLozenge } from '../../../src/engine/glance.js';
+import { isShipped, shippedText } from '../../../src/engine/shipState.js';
 
 // R19 verdict glance (jira:issueContext): the verdict at a glance in the issue's right column. Collapsed, Jira shows the
 // lozenge from the indexed verdict; opened, this runs a fresh check as the viewer and names the first thing to do.
@@ -24,13 +25,16 @@ export default function Glance() {
   const open = r.findings.filter((f) => !f.acknowledged);
   const first = open.find((f) => f.level === 'must') ?? open[0];
   const label = verdictLozenge(r)?.value.label;
+  const shipped = isShipped(r);
   return (
     <div className="pc glance">
       <div className="glance-head">
-        <Verdict verdict={r.verdict} compact />
+        <Verdict verdict={shipped ? 'shipped' : r.verdict} compact />
         {label && label.includes('·') && <span className="small muted">{label.split('·')[1].trim()}</span>}
       </div>
-      {first ? (
+      {shipped ? (
+        <p className="small glance-first">{shippedText(r)}.</p>
+      ) : first ? (
         <p className="small glance-first">
           <span className="muted">{first.level === 'must' ? 'Blocker first: ' : 'Review: '}</span>
           {first.title}
