@@ -5,7 +5,7 @@ import { atFromPath } from '../format.js';
 import { Verdict } from '../components/Verdict.jsx';
 import { RiskTrend } from '../components/RiskTrend.jsx';
 import { Scorecard } from '../components/Scorecard.jsx';
-import { ApacheProof, DemoProof, GitLabProof } from '../components/Proof.jsx';
+import { CodeProof, DemoProof, GitLabProof } from '../components/Proof.jsx';
 import { Scrubber } from '../components/Scrubber.jsx';
 import { Receipts, BuiltInReceipts } from '../components/Receipts.jsx';
 import { SignOff } from '../components/SignOff.jsx';
@@ -235,20 +235,19 @@ function Cases({ replays, skipped }) {
 /** Accuracy tab: the scorecard first, then the evidence it is built from. */
 function Accuracy({ replay, onRerun, initialData = 'here' }) {
   const d = replay.data;
-  // R15: the same comparison on this project's data or on real Apache Flink history (offline snapshot)
   const [data, setData] = useState(initialData);
   const synthetic = !!d?.evaluation?.summary?.synthetic;
   const switcher = (
     <div className="proof-switch" role="group" aria-label="Which data">
       <span className="small muted">Data:</span>
       <span className="seg">
-        <button aria-pressed={data === 'here'} onClick={() => setData('here')}>{synthetic ? 'Demo (synthetic)' : 'This project'}</button>
-        <button aria-pressed={data === 'gitlab'} onClick={() => setData('gitlab')}>GitLab.com (real)</button>
-        <button aria-pressed={data === 'apache'} onClick={() => setData('apache')}>Apache Flink (real)</button>
+        <button aria-pressed={data === 'code'} onClick={() => setData('code')}>Real code</button>
+        <button aria-pressed={data === 'gitlab'} onClick={() => setData('gitlab')}>GitLab.com incidents</button>
+        <button aria-pressed={data === 'here'} onClick={() => setData('here')}>{synthetic ? 'Demo project' : 'This project'}</button>
       </span>
     </div>
   );
-  if (data === 'apache') return <div className="hwc-body">{switcher}<ApacheProof /></div>;
+  if (data === 'code') return <div className="hwc-body">{switcher}<CodeProof /></div>;
   if (data === 'gitlab') return <div className="hwc-body">{switcher}<GitLabProof /></div>;
   return (
     <div className="hwc-body">
@@ -366,8 +365,8 @@ export default function Radar({ initial = {} }) {
       {/* layout: blank (manifest) means Jira renders no page title, so the app owns it */}
       <h1 className="radar-h1">Release Radar</h1>
       <p className="muted small radar-intro">
-        Flashback remembers every risk you accepted, and tells you when it bites. An area is a Jira component: incidents,
-        lessons and changes meet when they share one.
+        What this project’s past says about what you ship next. An area is a Jira component: incidents, lessons and changes
+        meet when they share one.
       </p>
       <div role="tablist" aria-label="Release Radar" className="tabs" onKeyDown={onKey}>
         {TABS.map((t) => (

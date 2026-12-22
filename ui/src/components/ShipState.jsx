@@ -10,15 +10,22 @@ import { shipState } from '../../../src/engine/shipState.js';
 const STAGE = { 'in-review': 'In review', merged: 'Merged', deployed: 'Deployed', 'in-production': 'In production' };
 const STEPS = ['in-review', 'merged', 'deployed', 'in-production'];
 
-export default function ShipState({ verdict, blockers }) {
+/** The linked code, read once the panel shows a checked change. */
+export function useLinkedCode(on) {
   const [code, setCode] = useState(null);
   useEffect(() => {
+    if (!on) return undefined;
     let live = true;
     call('linkedCode').then((c) => live && setCode(c)).catch(() => live && setCode(null));
     return () => { live = false; };
-  }, []);
+  }, [on]);
+  return code;
+}
+
+/** `lead`: only the red case, above the findings. Otherwise the calm ones, below them. */
+export default function ShipState({ code, verdict, blockers, lead = false }) {
   const s = shipState(code, { verdict, blockers });
-  if (!s) return null;
+  if (!s || (s.tone === 'negative') !== lead) return null;
   const at = STEPS.indexOf(s.stage);
   return (
     <section className={`ship-state ship-${s.tone}`} aria-label="Where the code stands">

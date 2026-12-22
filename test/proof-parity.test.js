@@ -5,11 +5,12 @@ import { createWorld, createResolvers } from '../ui/sandbox/world.js';
 import { apacheClaim, pctText, proofLine, timesText } from '../src/engine/proof.js';
 
 // R15 done-when: the same numbers in the app (Accuracy tab), the sandbox and the README. The app and the sandbox run the
-// same assembleReplay → proofOf; the Apache view reads ui/src/proof/flink.json. This pins all three to the README.
+// same assembleReplay → proofOf; the Apache summary is data/apache/flink-summary.json. This pins the demo to the README and the Apache study to its result page.
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const readme = read('../README.md');
-const flink = JSON.parse(read('../ui/src/proof/flink.json'));
+const apache = read('../docs/apache-result.md');
+const flink = JSON.parse(read('../data/apache/flink-summary.json'));
 const results = JSON.parse(read('../data/apache/flink-results.json'));
 const demo = createResolvers(createWorld(Date.parse('2026-12-03T10:00:00Z'))).radarReplay().evaluation.proof;
 
@@ -33,12 +34,12 @@ test('parity: the shipped Apache summary is a faithful copy of the evaluation ou
   assert.equal(flink.prereg.commit, '9da8d07');
 });
 
-test('parity: README says what the app and the sandbox say (demo + Apache), word for word', () => {
+test('parity: the README states the demo numbers and docs/apache-result.md the Apache ones, word for word', () => {
   assert.ok(readme.includes(proofLine(demo)), `README is missing: ${proofLine(demo)}`);
-  assert.ok(readme.includes(apacheClaim(flink)), `README is missing: ${apacheClaim(flink)}`);
-  assert.ok(readme.includes(`offline snapshot ${flink.snapshot}`));
+  assert.ok(apache.includes(apacheClaim(flink)), `docs/apache-result.md is missing: ${apacheClaim(flink)}`);
+  assert.ok(apache.includes(`offline snapshot ${flink.snapshot}`));
   for (const line of [row('Flashback', demo, demo.flashback), row('Naive baseline', demo, demo.baseline), chance(demo)]) assert.ok(readme.includes(line), `README demo table is missing: ${line}`);
-  for (const line of [row('Flashback (history checks only)', flink, flink.flashback), row('Naive baseline', flink, flink.baseline), chance(flink)]) assert.ok(readme.includes(line), `README Apache table is missing: ${line}`);
+  for (const line of [row('Flashback (history checks only)', flink, flink.flashback), row('Naive baseline', flink, flink.baseline), chance(flink)]) assert.ok(apache.includes(line), `Apache table is missing: ${line}`);
 });
 
 test('parity: the Apache claim keeps the pre-registered wording (history half only, never "would have warned")', () => {

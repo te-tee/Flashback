@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// R15: the ~2 KB summary of the Apache Flink evaluation that ships with the UI (the Accuracy tab's "Apache Flink" view).
+// R15: the ~2 KB summary of the Apache Flink evaluation that docs/apache-result.md states.
 // Same shape as engine/proof.js proofOf(), so demo and real data render with one component. Numbers are copied, never
 // recomputed here: data/apache/flink-results.json (from scripts/apache-eval.mjs) stays the single source.
-// Usage: node scripts/apache-summary.mjs [data/apache/flink-results.json] [ui/src/proof/flink.json]
+// Usage: node scripts/apache-summary.mjs [data/apache/flink-results.json] [data/apache/flink-summary.json]
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-const [src = 'data/apache/flink-results.json', out = 'ui/src/proof/flink.json'] = process.argv.slice(2);
+const [src = 'data/apache/flink-results.json', out = 'data/apache/flink-summary.json'] = process.argv.slice(2);
 const r = JSON.parse(await readFile(src, 'utf8'));
 
 const rule = (x) => ({ flagged: x.flagged, flagRate: x.flagRate, caught: x.caught, recall: x.recall, precision: x.precision, lift: x.lift });

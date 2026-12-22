@@ -6,7 +6,7 @@ import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
 import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
 import MemoryStrip from '../components/MemoryStrip.jsx';
-import ShipState from '../components/ShipState.jsx';
+import ShipState, { useLinkedCode } from '../components/ShipState.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
 import LessonsWriter from '../components/LessonsWriter.jsx';
@@ -16,7 +16,7 @@ import { fmtDate } from '../format.js';
 import { premortem } from '../../../src/engine/premortem.js';
 import { guardText, parseLessonLine } from '../../../src/engine/guards.js';
 import { foldAway, leavesOpenList, reducedMotion, rollIn, sleep, traceTarget, traceVerdict } from '../motion.js';
-import { leadFinding, foldFindings } from '../../../src/engine/panel.js';
+import { foldFindings } from '../../../src/engine/panel.js';
 import { askPrompt, filterCounts, findingStatus, findingsForNode, matchesFilter, nodesForFinding } from '../mapLinks.js';
 
 // R6: say where an "area" comes from, so the word is never a mystery.
@@ -128,6 +128,7 @@ export default function Panel({ context }) {
   // R13b moment 2: an action that clears a finding confirms on the card, the card folds away, then the new result
   // lands (map node dims, the sentence rolls, the chip slides). Buttons stay clickable throughout.
   const [confirm, setConfirm] = useState(null); // { id, label }
+  const code = useLinkedCode(!!result?.findings?.length);
   const [freshLink, setFreshLink] = useState(null); // R14: the cause just linked here (its receipt unfolds once)
   const settle = async (id, r, label) => {
     setBusy(null);
@@ -330,7 +331,7 @@ export default function Panel({ context }) {
   const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
   const lit = hovered ? nodesForFinding(hovered) : null;
   const done = result.issue.statusCategory === 'done';
-  const lead = done ? null : leadFinding(result.findings);
+  const blockers = result.findings.filter((f) => f.level === 'must' && !f.acknowledged).length;
   const s = result.searched;
 
   // Quiet when fine: one green line, nothing else to read.
@@ -355,8 +356,7 @@ export default function Panel({ context }) {
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <RollText className="head-title" text={done ? shippedCopy(result) : lead ? lead.title : verdictCopy(result)} />
-          {lead && <div className="head-counts small">{verdictCopy(result)}</div>}
+          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result)} />
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
@@ -372,11 +372,9 @@ export default function Panel({ context }) {
 
       <MemoryStrip map={result.map} receipt={result.pastReceipt} />
 
-      <ShipState verdict={result.verdict} blockers={result.findings.filter((f) => f.level === 'must' && !f.acknowledged).length} />
+      <ShipState lead code={code} verdict={result.verdict} blockers={blockers} />
 
       <IncidentHistory items={result.history} />
-
-      {!done && <PastReceipt entry={result.pastReceipt} area={result.map.area.name} IssueLink={PanelIssueLink} />}
 
       {showMap && (
         <BlastMap
@@ -451,6 +449,10 @@ export default function Panel({ context }) {
           ))}
         </section>
       )}
+
+      {/* context, after what needs doing: what the team decided here last time, and where the code stands */}
+      {!done && <PastReceipt entry={result.pastReceipt} area={result.map.area.name} IssueLink={PanelIssueLink} />}
+      <ShipState code={code} verdict={result.verdict} blockers={blockers} />
 
       {notice?.at === 'release' && <Notice n={notice} placed />}
       <footer className="foot">
