@@ -60,8 +60,10 @@ export async function draftLessonsAi(incidentKey) {
       { role: 'user', content: [{ type: 'text', text: lessonsPrompt(material) }] },
     ],
     temperature: 0,
-    max_completion_tokens: 700,
+    max_completion_tokens: 2000, // four lessons with quotes and guards; 700 could cut the JSON off
   });
   const { lessons, dropped } = parseLessons(textOf(res), material);
+  // counts only, never the words: enough to see why a draft came back empty
+  console.info('lesson draft', JSON.stringify({ model: status.model, finish: res?.choices?.[0]?.finish_reason ?? null, chars: textOf(res).length, kept: lessons.length, dropped }));
   return { available: true, model: status.model, lessons, dropped, text: draftLines(lessons) };
 }
