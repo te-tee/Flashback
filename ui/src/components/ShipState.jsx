@@ -23,8 +23,8 @@ export function useLinkedCode(on) {
 }
 
 /** `lead`: only the red case, above the findings. Otherwise the calm ones, below them. */
-export default function ShipState({ code, verdict, blockers, lead = false }) {
-  const s = shipState(code, { verdict, blockers });
+export default function ShipState({ code, verdict, blockers, released = false, lead = false }) {
+  const s = shipState(code, { verdict, blockers, released });
   if (!s || (s.tone === 'negative') !== lead) return null;
   const at = STEPS.indexOf(s.stage);
   return (

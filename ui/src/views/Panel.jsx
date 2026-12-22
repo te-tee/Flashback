@@ -4,9 +4,9 @@ import { call } from '../api.js';
 import BlastMap from '../components/BlastMap.jsx';
 import FindingCard from '../components/FindingCard.jsx';
 import SeedRunner from '../components/SeedRunner.jsx';
-import { Verdict, shippedCopy, verdictCopy } from '../components/Verdict.jsx';
+import { Verdict, verdictCopy } from '../components/Verdict.jsx';
 import MemoryStrip from '../components/MemoryStrip.jsx';
-import { shipState } from '../../../src/engine/shipState.js';
+import { shipState, isShipped, shippedText } from '../../../src/engine/shipState.js';
 import ShipState, { useLinkedCode } from '../components/ShipState.jsx';
 import IncidentHistory, { RiskBefore } from '../components/IncidentHistory.jsx';
 import { PastReceipt } from '../components/Receipts.jsx';
@@ -340,7 +340,7 @@ export default function Panel({ context }) {
   // look the hovered finding up again by id: after an accept the stored object is stale and would miss the new decision record
   const hovered = hoverFinding && (result.findings.find((f) => f.id === hoverFinding.id) ?? hoverFinding);
   const lit = hovered ? nodesForFinding(hovered) : null;
-  const done = result.issue.statusCategory === 'done';
+  const done = isShipped(result);
   const blockers = result.findings.filter((f) => f.level === 'must' && !f.acknowledged).length;
   const s = result.searched;
 
@@ -366,7 +366,7 @@ export default function Panel({ context }) {
       <header className="head">
         <Verdict verdict={done ? 'shipped' : result.verdict} />
         <div className="head-text">
-          <RollText className="head-title" text={done ? shippedCopy(result) : verdictCopy(result, shipState(code, { verdict: result.verdict })?.stage === 'in-production')} />
+          <RollText className="head-title" text={done ? shippedText(result) : verdictCopy(result, shipState(code, { verdict: result.verdict })?.stage === 'in-production')} />
           <div className="muted small">
             Searched {n(s.issues, 'issue')}, {n(s.incidents, 'incident')}, {n(s.pages, 'page')} and {n(s.people, 'person', 'people')} around <strong>{result.map.area.name}</strong>
             {AREA_FROM[result.map.area.source] && <span className="area-from"> ({AREA_FROM[result.map.area.source]})</span>}
@@ -404,7 +404,7 @@ export default function Panel({ context }) {
         )}
       </section>
 
-      <ShipState lead code={code} verdict={result.verdict} blockers={blockers} />
+      <ShipState lead code={code} verdict={result.verdict} blockers={blockers} released={done} />
 
       <IncidentHistory items={result.history} />
 
@@ -474,7 +474,7 @@ export default function Panel({ context }) {
 
       {/* context, after what needs doing: what the team decided here last time, and where the code stands */}
       {!done && <PastReceipt entry={result.pastReceipt} area={result.map.area.name} IssueLink={PanelIssueLink} />}
-      <ShipState code={code} verdict={result.verdict} blockers={blockers} />
+      <ShipState code={code} verdict={result.verdict} blockers={blockers} released={done} />
 
       {notice?.at === 'release' && <Notice n={notice} placed />}
       <footer className="foot">

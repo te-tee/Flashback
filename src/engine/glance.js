@@ -2,10 +2,11 @@
 // suggested cause links and the Loop's gaps line all decide here; the app and the sandbox only fetch and render.
 
 import { parseLessonLine } from './guards.js';
+import { isShipped } from './shipState.js';
 
 export const VERDICT_PROP = 'flashback.verdict';
-const LOZENGE = { blocked: 'removed', care: 'moved', ready: 'success' }; // Jira lozenge appearances: red, yellow, green
-const WORD = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready' };
+const LOZENGE = { blocked: 'removed', care: 'moved', ready: 'success', shipped: 'default' }; // Jira lozenge appearances: red, yellow, green, grey
+const WORD = { blocked: 'Blocked', care: 'Ship with care', ready: 'Ready', shipped: 'Shipped' };
 
 const openMust = (r) => (r.findings ?? []).filter((f) => f.level === 'must' && !f.acknowledged).length;
 const openShould = (r) => (r.findings ?? []).filter((f) => f.level !== 'must' && !f.acknowledged).length;
@@ -13,9 +14,10 @@ const openShould = (r) => (r.findings ?? []).filter((f) => f.level !== 'must' &&
 /** The glance's collapsed lozenge: "Blocked · 2 must-fix" / "Ship with care · 3 to review" / "Ready". */
 export function verdictLozenge(r) {
   if (!r || r.incident || r.noArea || !WORD[r.verdict]) return null;
+  if (isShipped(r)) return lozengeFromRecord({ verdict: 'shipped' });
   const must = openMust(r);
   const should = openShould(r);
-  const label = r.verdict === 'blocked' ? `Blocked · ${must} blocker${must > 1 ? 's' : ''}` : r.verdict === 'care' ? `Ship with care · ${should} to review` : 'Ready';
+  const label = r.verdict === 'blocked' ? `Blocked · ${must} blocker${must > 1 ? 's' : ''}` : r.verdict === 'care' ? `Ship with care · ${should} to review` : WORD[r.verdict];
   return { type: 'lozenge', value: { label, type: LOZENGE[r.verdict] } };
 }
 
@@ -26,9 +28,11 @@ export function lozengeFromRecord(rec) {
   return { type: 'lozenge', value: { label, type: LOZENGE[rec.verdict] } };
 }
 
-/** What the JQL property stores: the verdict as a lower-case word plus when and by which rules. */
+/** What the JQL property stores: the verdict as a lower-case word plus when and by which rules. A Done change is
+ * `shipped`, so `flashbackVerdict = blocked` lists only work that can still be stopped. */
 export function verdictRecord(r, now = new Date().toISOString()) {
   if (!r || r.incident || r.noArea || !WORD[r.verdict]) return null;
+  if (isShipped(r)) return { verdict: 'shipped', must: 0, at: now, rules: r.rules ?? null };
   return { verdict: r.verdict, must: openMust(r), at: now, rules: r.rules ?? null };
 }
 

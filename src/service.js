@@ -193,7 +193,7 @@ export async function runCheck(issueKey, { cache, snippet, nested = false } = {}
   const checked = withIntegrity(checkChange(ctx, acks.trusted), acks);
   const result = { ...checked, findings: withLastFixes(checked.findings, ledger) }; // "Pinged Robin · 11 Dec
   // R19: keep the JQL-searchable verdict current (flashbackVerdict = blocked). Never for a what-if diff check.
-  if (!snippet) await indexVerdict(issueKey, gathered.issue.verdictProp, { ...result, rules: rulesHash(ctx.config) });
+  if (!snippet) await indexVerdict(issueKey, gathered.issue.verdictProp, { ...result, issue: ctx.issue, rules: rulesHash(ctx.config) });
   return {
     issueKey,
     history,

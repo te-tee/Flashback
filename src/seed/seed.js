@@ -495,7 +495,7 @@ const steps = {
     await setConfig({ incidentJql: 'labels = incident', demo: { changesKey: state.changesKey, incidentsKey: state.incidentsKey, spaceKey: state.spaceKey } });
     state.heroKey = state.keys.hero;
     state.contrastKey = state.keys.contrast;
-    await openPanels([...DEMO_CHANGES.map((c) => state.keys[c.id]), ...Object.values(state.incidentKeys ?? {})]);
+    await openPanels([...DEMO_CHANGES.map((c) => state.keys[c.id]), ...Object.values(state.incidentKeys ?? {}), state.changeRequestKey]);
     state.done = true;
   },
 };

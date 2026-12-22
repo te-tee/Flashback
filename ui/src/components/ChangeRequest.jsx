@@ -23,7 +23,7 @@ export default function ChangeRequest({ cr }) {
         <Verdict verdict={cr.verdict} />
         <div className="head-text">
           <div className="head-title">{cr.reason}</div>
-          <div className="small muted">{cr.counts.changes} linked work items · {cr.risks.length} accepted risk{cr.risks.length === 1 ? '' : 's'}</div>
+          <div className="small muted">{cr.counts.changes} work item{cr.counts.changes === 1 ? '' : 's'} going out{cr.shipped.length > 0 && ` · ${cr.shipped.length} already shipped`} · {cr.risks.length} accepted risk{cr.risks.length === 1 ? '' : 's'}</div>
         </div>
       </div>
       <ul className="cr-items">
@@ -33,6 +33,13 @@ export default function ChangeRequest({ cr }) {
             <Verdict verdict={c.verdict} compact />
             {c.blockers.length > 0 && <span className="block small st-text-bad">{c.blockers.join(' · ')}</span>}
             {!c.blockers.length && c.toReview > 0 && <span className="block small muted">{c.toReview} to review in its own panel</span>}
+          </li>
+        ))}
+        {cr.shipped.map((c) => (
+          <li key={c.key}>
+            <span className="cr-item-head"><Key k={c.key} /> <span className="muted small">{c.summary}</span></span>
+            <Verdict verdict="shipped" compact />
+            <span className="block small muted">{c.text}</span>
           </li>
         ))}
       </ul>

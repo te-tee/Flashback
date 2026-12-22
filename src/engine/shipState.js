@@ -11,14 +11,25 @@ const OK = new Set(['successful', 'success', 'deployed']);
 const MERGED = new Set(['merged']);
 const OPEN = new Set(['open', 'draft', 'in_review', 'reviewing']);
 
+/** Moved to Done: from here on nobody asks "can this ship?", so no screen may answer that. */
+export const isShipped = (r) => !!r && !r.incident && !r.changeRequest && r.issue?.statusCategory === 'done';
+
+/** What shipping it did, in one line: the panel, the glance, Rovo and the change request all say the same. */
+export function shippedText(r) {
+  const caused = (r.map?.links ?? []).filter((l) => /^causes$/i.test(l.relation ?? '')).map((l) => l.key);
+  const must = (r.findings ?? []).filter((f) => !f.acknowledged && f.level === 'must').length;
+  const head = caused.length ? `This release caused ${caused.join(', ')}` : `Released (${r.issue?.status ?? 'Done'})`;
+  return must ? `${head}. ${must} blocker${must > 1 ? 's' : ''} still open` : head;
+}
+
 const newest = (list) => [...list].sort((a, b) => (String(a.at ?? '') < String(b.at ?? '') ? 1 : -1))[0] ?? null;
 
 /**
  * @param {{ pullRequests?: Array, deployments?: Array, available?: boolean }} code
- * @param {{ verdict: string, blockers?: number, now?: number|string }} check
+ * @param {{ verdict: string, blockers?: number, released?: boolean, now?: number|string }} check  released: moved to Done
  * @returns {{ stage, line, warning, tone, pullRequests, production, latest } | null} null when the graph gave nothing
  */
-export function shipState(code, { verdict, blockers = 0, now = Date.now() } = {}) {
+export function shipState(code, { verdict, blockers = 0, released = false, now = Date.now() } = {}) {
   if (!code || code.available === false) return null;
   const prs = code.pullRequests ?? [];
   const deps = (code.deployments ?? []).filter((d) => OK.has(String(d.state).toLowerCase()));
@@ -38,7 +49,7 @@ export function shipState(code, { verdict, blockers = 0, now = Date.now() } = {}
   if (production) {
     stage = 'in-production';
     line = `Deployed to ${production.environment || 'production'} ${ago(production.at)}`;
-    if (verdict === 'blocked') {
+    if (verdict === 'blocked' && !released) {
       warning = `Already in ${production.environment || 'production'} with ${blockers || 'open'} blocker${blockers === 1 ? '' : 's'}. The check came after the deploy: roll back, or fix forward on this change.`;
       tone = 'negative';
     } else if (verdict === 'care') {
@@ -47,9 +58,10 @@ export function shipState(code, { verdict, blockers = 0, now = Date.now() } = {}
     }
   } else if (latest) {
     stage = 'deployed';
-    line = `Deployed to ${latest.environment || latest.environmentType} ${ago(latest.at)}, not in production yet`;
-    tone = verdict === 'blocked' ? 'attention' : 'neutral';
-    if (verdict === 'blocked') warning = 'Not in production yet, so there is still time to fix the blockers before it goes out.';
+    line = `Deployed to ${latest.environment || latest.environmentType} ${ago(latest.at)}, ${released ? 'no production deployment linked' : 'not in production yet'}`;
+    const early = verdict === 'blocked' && !released;
+    tone = early ? 'attention' : 'neutral';
+    if (early) warning = 'Not in production yet, so there is still time to fix the blockers before it goes out.';
   } else if (merged) {
     stage = 'merged';
     line = 'Merged, not deployed yet';
